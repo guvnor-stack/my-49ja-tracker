@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>49ja Live Extractor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 p-4">
+  <div class="max-w-5xl mx-auto space-y-5">
+    <header class="flex flex-wrap gap-3 justify-between items-center border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-xl font-bold">49ja Draw Tracker</h1>
+        <p id="status" class="text-xs text-emerald-400">Syncing...</p>
+      </div>
+      <div class="flex gap-2 items-center">
+        <select id="pdf-limit" class="bg-slate-800 text-sm rounded-lg px-2 py-2 border border-slate-700">
+          <option value="50">Last 50</option>
+          <option value="200" selected>Last 200</option>
+          <option value="500">Last 500</option>
+          <option value="2000">Last 2000</option>
+        </select>
+        <button onclick="downloadPDF()" class="bg-emerald-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+          Download PDF
+        </button>
+      </div>
+    </header>
+
+    <section id="stats-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></section>
+
+    <section class="bg-slate-900 rounded-xl border border-slate-800 overflow-x-auto">
+      <table class="w-full text-left text-xs md:text-sm">
+        <thead class="bg-slate-800 text-slate-300">
+          <tr>
+            <th class="p-3">Draw ID</th>
+            <th class="p-3">Balls</th>
+            <th class="p-3">Sum</th>
+            <th class="p-3">Hi/Lo</th>
+            <th class="p-3">R/B/G</th>
+            <th class="p-3">Win</th>
+          </tr>
+        </thead>
+        <tbody id="draws-body" class="divide-y divide-slate-800"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const colorBadge = {
+      Red: "bg-red-600",
+      Blue: "bg-blue-600",
+      Green: "bg-emerald-600",
+      Special49: "bg-amber-500 text-black",
+    };
+
+    function downloadPDF() {
+      const limit = document.getElementById("pdf-limit").value;
+      window.location.href = `/api/export-pdf?limit=${limit}`;
+    }
+
+    function render(draws, stats, offlineMode = false) {
+      document.getElementById("status").textContent = offlineMode
+        ? "Offline (Showing saved copy)"
+        : "Online • Live";
+
+      document.getElementById("stats-grid").innerHTML = `
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
+          <p class="text-slate-400 text-xs">Hi / Mid / Lo (Last ${stats.sample_size})</p>
+          <p class="font-semibold mt-1">Hi: ${stats.hilo_counts.Hi} • Mid: ${stats.hilo_counts.Mid} • Lo: ${stats.hilo_counts.Lo}</p>
+        </div>
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
+          <p class="text-slate-400 text-xs">Hot Numbers</p>
+          <p class="text-sm mt-1">${stats.hot_numbers.map(([n, c]) => `#${n}(${c}x)`).join(", ") || "Waiting..."}</p>
+        </div>
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
+          <p class="text-slate-400 text-xs">Longest Droughts</p>
+          <p class="text-sm mt-1">${stats.longest_droughts.map(([n, d]) => `#${n}(${d})`).join(", ") || "Waiting..."}</p>
+        </div>
+      `;
+
+      document.getElementById("draws-body").innerHTML = draws.map(d => `
+        <tr>
+          <td class="p-3 font-mono">${d.draw_id}</td>
+          <td class="p-3 flex gap-1">
+            ${d.balls.map((b, i) => `<span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${colorBadge[d.ball_colors[i]]}">${b}</span>`).join("")}
+          </td>
+          <td class="p-3 font-semibold">${d.total_sum}</td>
+          <td class="p-3">${d.hilo}</td>
+          <td class="p-3 font-mono">${d.color_counts.Red}/${d.color_counts.Blue}/${d.color_counts.Green}</td>
+          <td class="p-3 font-semibold">${d.winning_color}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadDashboard() {
+      try {
+        const [drawsRes, statsRes] = await Promise.all([
+          fetch("/api/draws?limit=30"),
+          fetch("/api/stats?window=100"),
+        ]);
+        const draws = await drawsRes.json();
+        const stats = await statsRes.json();
+        localStorage.setItem("cached_draws", JSON.stringify(draws));
+        localStorage.setItem("cached_stats", JSON.stringify(stats));
+        render(draws, stats, false);
+      } catch {
+        const draws = JSON.parse(localStorage.getItem("cached_draws") || "[]");
+        const stats = JSON.parse(localStorage.getItem("cached_stats") || '{"sample_size":0,"hilo_counts":{"Hi":0,"Mid":0,"Lo":0},"hot_numbers":[],"longest_droughts":[]}');
+        render(draws, stats, true);
+      }
+    }
+
+    loadDashboard();
+    setInterval(loadDashboard, 10000);
+  </script>
+</body>
+</html>

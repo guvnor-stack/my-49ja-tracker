@@ -4,17 +4,19 @@ import os
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime
+import httpx
 from fastapi import FastAPI, Response
 from fastapi.responses import FileResponse
 from fpdf import FPDF
-from playwright.async_api import async_playwright
 from analytics import analyze_draw
 
 DB_PATH = os.getenv("DB_PATH", "49ja_draws.db")
+FEED_URL = "https://kurosofthub.com/api/49ja-draws"
 
 
 def init_db():
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True) if os.path.dirname(DB_PATH) else None
+    if os.path.dirname(DB_PATH):
+        os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS draws (
@@ -32,6 +34,15 @@ def init_db():
     """)
     conn.commit()
     conn.close()
+
+
+def get_latest_draw_id() -> int:
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute(
+        "SELECT MAX(CAST(draw_id AS INTEGER)) FROM draws"
+    ).fetchone()
+    conn.close()
+    return row[0] if row and row[0] is not None else 0
 
 
 def save_draw(data: dict):
@@ -56,34 +67,26 @@ def save_draw(data: dict):
 
 
 async def extractor_loop():
-    # IMPORTANT: You must replace these 3 lines with the real page & labels (see Step 4!)
-    TARGET_URL = "https://example.com/49ja-live-feed"
-    DRAW_ID_SELECTOR = ".latest-draw-id"
-    BALLS_SELECTOR = ".latest-draw-balls .ball"
+    headers = {"User-Agent": "Mozilla/5.0"}
+    async with httpx.AsyncClient(timeout=20.0, headers=headers) as client:
+        while True:
+            try:
+                since_id = get_latest_draw_id()
+                resp = await client.get(f"{FEED_URL}?since={since_id}")
+                if resp.status_code == 200:
+                    payload = resp.json()
+                    draws = payload.get("draws", [])
+                    if draws:
+                        # Save oldest to newest so history stays in order
+                        for d in sorted(draws, key=lambda x: int(x["id"])):
+                            draw_id = str(d["id"])
+                            balls = [int(n) for n in d["numbers"]]
+                            if len(balls) == 6:
+                                save_draw(analyze_draw(draw_id, balls))
+            except Exception as err:
+                print(f"Sync error: {err}")
 
-    while True:
-        try:
-            async with async_playwright() as p:
-                browser = await p.chromium.launch(headless=True)
-                page = await browser.new_page()
-                await page.goto(TARGET_URL, wait_until="networkidle", timeout=60000)
-
-                while True:
-                    try:
-                        draw_id_el = await page.query_selector(DRAW_ID_SELECTOR)
-                        ball_els = await page.query_selector_all(BALLS_SELECTOR)
-
-                        if draw_id_el and len(ball_els) == 6:
-                            draw_id = (await draw_id_el.inner_text()).strip()
-                            balls = [int((await b.inner_text()).strip()) for b in ball_els]
-                            save_draw(analyze_draw(draw_id, balls))
-                    except Exception as inner_err:
-                        print(f"Read error: {inner_err}")
-
-                    await asyncio.sleep(20)
-        except Exception as outer_err:
-            print(f"Browser error, retrying in 30s: {outer_err}")
-            await asyncio.sleep(30)
+            await asyncio.sleep(20)
 
 
 @asynccontextmanager
@@ -107,7 +110,8 @@ def get_draws(limit: int = 50):
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     rows = conn.execute(
-        "SELECT * FROM draws ORDER BY rowid DESC LIMIT ?", (limit,)
+        "SELECT * FROM draws ORDER BY CAST(draw_id AS INTEGER) DESC LIMIT ?",
+        (limit,),
     ).fetchall()
     conn.close()
 
@@ -127,9 +131,13 @@ def get_stats(window: int = 100):
     freq = {n: 0 for n in range(1, 50)}
     last_seen = {n: None for n in range(1, 50)}
     hilo_counts = {"Hi": 0, "Mid": 0, "Lo": 0}
+    win_colors = {"Red": 0, "Blue": 0, "Green": 0, "Draw": 0}
 
     for idx, d in enumerate(draws):
         hilo_counts[d["hilo"]] += 1
+        wc = d["winning_color"]
+        if wc in win_colors:
+            win_colors[wc] += 1
         for b in d["balls"]:
             freq[b] += 1
             if last_seen[b] is None:
@@ -145,6 +153,7 @@ def get_stats(window: int = 100):
     return {
         "sample_size": len(draws),
         "hilo_counts": hilo_counts,
+        "win_colors": win_colors,
         "hot_numbers": hot,
         "longest_droughts": droughts,
     }
@@ -153,41 +162,50 @@ def get_stats(window: int = 100):
 @app.get("/api/export-pdf")
 def export_pdf(limit: int = 200):
     draws = get_draws(limit=limit)
+    stats = get_stats(window=limit)
 
     pdf = FPDF(orientation="L", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=12)
     pdf.add_page()
 
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, f"49ja Extracted Draws Report (Last {len(draws)} Draws)", ln=True)
+    pdf.cell(0, 9, f"49ja Extracted Draws Report ({len(draws)} Draws)", ln=True)
     pdf.set_font("Helvetica", size=9)
     pdf.cell(0, 6, f"Generated: {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}", ln=True)
+
+    hc = stats["hilo_counts"]
+    wc = stats["win_colors"]
+    hot_txt = ", ".join(f"#{n}({c}x)" for n, c in stats["hot_numbers"])
+    pdf.set_font("Helvetica", "B", 9)
+    pdf.cell(
+        0,
+        6,
+        f"Hi/Mid/Lo: {hc['Hi']} / {hc['Mid']} / {hc['Lo']}   |   "
+        f"Win Colours -> Red:{wc['Red']}  Blue:{wc['Blue']}  Green:{wc['Green']}  Draw:{wc['Draw']}",
+        ln=True,
+    )
+    pdf.cell(0, 6, f"Hot Numbers: {hot_txt}", ln=True)
     pdf.ln(3)
 
-    col_widths = [32, 68, 18, 22, 46, 36, 28]
-    headers = ["Draw ID", "6 Balls", "Sum", "Hi/Lo", "Colours (R/B/G)", "Win Colour", "Even/Odd"]
+    col_widths = [26, 56, 16, 18, 40, 28, 24, 38]
+    headers = ["Draw ID", "6 Balls", "Sum", "Hi/Lo", "Colours (R/B/G)", "Win Colour", "Even/Odd", "Rainbow"]
 
-    pdf.set_fill_color(30, 41, 59)
-    pdf.set_text_color(255, 255, 255)
-    pdf.set_font("Helvetica", "B", 9)
-    for w, h in zip(col_widths, headers):
-        pdf.cell(w, 8, h, border=1, align="C", fill=True)
-    pdf.ln()
+    def draw_header():
+        pdf.set_fill_color(30, 41, 59)
+        pdf.set_text_color(255, 255, 255)
+        pdf.set_font("Helvetica", "B", 9)
+        for w, h in zip(col_widths, headers):
+            pdf.cell(w, 8, h, border=1, align="C", fill=True)
+        pdf.ln()
+        pdf.set_text_color(0, 0, 0)
+        pdf.set_font("Helvetica", size=9)
 
-    pdf.set_text_color(0, 0, 0)
-    pdf.set_font("Helvetica", size=9)
+    draw_header()
 
     for idx, d in enumerate(draws):
         if pdf.get_y() > 185:
             pdf.add_page()
-            pdf.set_fill_color(30, 41, 59)
-            pdf.set_text_color(255, 255, 255)
-            pdf.set_font("Helvetica", "B", 9)
-            for w, h in zip(col_widths, headers):
-                pdf.cell(w, 8, h, border=1, align="C", fill=True)
-            pdf.ln()
-            pdf.set_text_color(0, 0, 0)
-            pdf.set_font("Helvetica", size=9)
+            draw_header()
 
         fill = idx % 2 == 1
         if fill:
@@ -199,6 +217,14 @@ def export_pdf(limit: int = 200):
         if cc.get("Special49", 0) > 0:
             colours_str += f" 49:{cc['Special49']}"
 
+        main_vals = [cc["Red"], cc["Blue"], cc["Green"]]
+        rainbow_tags = []
+        if 0 in main_vals:
+            rainbow_tags.append("Zero")
+        if max(main_vals) >= 3:
+            rainbow_tags.append(f"{max(main_vals)}+")
+        rainbow_str = ", ".join(rainbow_tags) if rainbow_tags else "2+"
+
         row = [
             str(d["draw_id"]),
             balls_str,
@@ -207,6 +233,7 @@ def export_pdf(limit: int = 200):
             colours_str,
             d["winning_color"],
             f"{d['even_count']}E / {d['odd_count']}O",
+            rainbow_str,
         ]
 
         for w, val in zip(col_widths, row):

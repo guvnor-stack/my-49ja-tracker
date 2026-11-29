@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>49ja Live Extractor</title>
+  <title>49ja 19-Strategy Lab</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 p-4">
-  <div class="max-w-5xl mx-auto space-y-5">
+  <div class="max-w-6xl mx-auto space-y-5">
     <header class="flex flex-wrap gap-3 justify-between items-center border-b border-slate-800 pb-4">
       <div>
-        <h1 class="text-xl font-bold">49ja Draw Tracker</h1>
+        <h1 class="text-xl font-bold">49ja Strategy Lab & Tracker</h1>
         <p id="status" class="text-xs text-emerald-400">Syncing...</p>
       </div>
       <div class="flex gap-2 items-center">
@@ -28,16 +28,80 @@
 
     <section id="stats-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></section>
 
+    <!-- Live Signals Across All 19 Strategies -->
+    <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-2">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-bold text-emerald-400">Live Signals Right Now (Next Draw)</h2>
+        <span id="sig-pool" class="text-xs text-slate-400">Loading...</span>
+      </div>
+      <div id="live-signals" class="space-y-1.5 text-xs text-slate-300">Checking 19 strategies...</div>
+    </section>
+
+    <!-- 19-Strategy Verifier -->
+    <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-4">
+      <div class="flex flex-wrap gap-2 justify-between items-center">
+        <h2 class="text-base font-bold text-amber-400">Verify Strategy & Top-3 Staking</h2>
+        <button onclick="scanAll19()" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+          Rank All 19 Now
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="md:col-span-2">
+          <label class="block text-slate-400 mb-1">Select Strategy (Rank #1 – #19)</label>
+          <select id="st-id" onchange="onStrategyChange()" class="w-full bg-slate-800 rounded-lg p-2.5 border border-slate-700"></select>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Staking Approach</label>
+          <select id="st-mode" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700">
+            <option value="maxwin">#1 Max-Win Optimizer</option>
+            <option value="comp">Snowball Compounding</option>
+            <option value="prog">Win-Back Progression</option>
+            <option value="flat">Flat Staking</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Smart Recovery (Prog Mode)</label>
+          <select id="st-smart" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700">
+            <option value="false">Standard (100% Recovery)</option>
+            <option value="true">Smart Recovery ON (Drawdown Shield)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Start Bankroll (NGN)</label>
+          <input id="st-bank" type="number" min="500" value="500000" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700" />
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Base Bet / Pick (NGN)</label>
+          <input id="st-base" type="number" min="10" value="500" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700" />
+        </div>
+      </div>
+
+      <p id="st-meta" class="text-xs text-slate-400 bg-slate-800/60 p-2.5 rounded-lg"></p>
+
+      <button onclick="verifySelected()" class="w-full bg-amber-500 text-black font-bold text-sm py-2.5 rounded-lg">
+        Verify Selected Strategy (All 4 Staking Modes)
+      </button>
+
+      <div id="st-results" class="hidden space-y-3 pt-2 border-t border-slate-800 text-xs"></div>
+      <div id="all19-results" class="hidden space-y-2 pt-2 border-t border-slate-800 text-xs"></div>
+    </section>
+
+    <!-- Live Draws Table -->
     <section class="bg-slate-900 rounded-xl border border-slate-800 overflow-x-auto">
       <table class="w-full text-left text-xs md:text-sm">
         <thead class="bg-slate-800 text-slate-300">
           <tr>
             <th class="p-3">Draw ID</th>
-            <th class="p-3">Balls</th>
+            <th class="p-3">Balls (49=Gold)</th>
             <th class="p-3">Sum</th>
             <th class="p-3">Hi/Lo</th>
             <th class="p-3">R/B/G</th>
-            <th class="p-3">Win</th>
+            <th class="p-3">Win Col</th>
           </tr>
         </thead>
         <tbody id="draws-body" class="divide-y divide-slate-800"></tbody>
@@ -46,16 +110,674 @@
   </div>
 
   <script>
+    // Strict Spec Section 1 Colour Rules (49 is strictly GOLD)
+    function classifyBall(n) {
+      if (n === 49) return "Gold";
+      if (n % 3 === 1) return "Red";
+      if (n % 3 === 2) return "Blue";
+      return "Green";
+    }
+
+    function enrichDraw(raw) {
+      const balls = raw.balls.map(Number);
+      let R = 0, B = 0, G = 0;
+      const ball_colors = balls.map(n => {
+        const c = classifyBall(n);
+        if (c === "Red") R++;
+        else if (c === "Blue") B++;
+        else if (c === "Green") G++;
+        return c;
+      });
+      let winCol = "DRAW";
+      if (R > G && R > B) winCol = "RED";
+      else if (G > R && G > B) winCol = "GREEN";
+      else if (B > R && B > G) winCol = "BLUE";
+      return {
+        ...raw,
+        balls,
+        ball_colors,
+        R, B, G,
+        R2: R >= 2, G2: G >= 2, B2: B >= 2,
+        winCol,
+      };
+    }
+
     const colorBadge = {
       Red: "bg-red-600",
       Blue: "bg-blue-600",
       Green: "bg-emerald-600",
-      Special49: "bg-amber-500 text-black",
+      Gold: "bg-amber-500 text-black",
     };
 
-    function downloadPDF() {
-      const limit = document.getElementById("pdf-limit").value;
-      window.location.href = `/api/export-pdf?limit=${limit}`;
+    // Helpers
+    const cnt = (arr, fn) => arr.reduce((a, x) => a + (fn(x) ? 1 : 0), 0);
+    const sumBy = (arr, fn) => arr.reduce((a, x) => a + fn(x), 0);
+    function streakTail(arr, fn) {
+      let k = 0;
+      for (let i = arr.length - 1; i >= 0; i--) {
+        if (fn(arr[i])) k++;
+        else break;
+      }
+      return k;
+    }
+    function topBalls(histSlice, W, sortByRecent) {
+      const sl = histSlice.slice(-W);
+      const map = new Map();
+      sl.forEach((d, idx) => {
+        for (const b of d.balls) {
+          const prev = map.get(b) || { ball: b, count: 0, recent: -1 };
+          prev.count++;
+          prev.recent = idx;
+          map.set(b, prev);
+        }
+      });
+      return [...map.values()].sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count;
+        if (sortByRecent && b.recent !== a.recent) return b.recent - a.recent;
+        return a.ball - b.ball;
+      });
+    }
+
+    // All 19 Strategies (Exact Specification)
+    const STRATEGIES = [
+      {
+        id: "rb0_blue_gap20", rank: 1, name: "RB0 BLUE 20d (12.0x)", picks: 1, odds: 12.0,
+        top3: ["maxwin", "prog", "comp"], removed: "flat", compPct: 0.25,
+        mw: { type: "regime_adapt", basePct: 0.25, hotAdd: 0.25, maxHotW: 4, coldMult: 1 },
+        initState: () => ({}),
+        eval: (hist) => hist.length >= 20 && streakTail(hist, d => d.B >= 1) >= 20 ? { pick: "RB0 BLUE", check: d => d.B === 0 } : null,
+      },
+      {
+        id: "rb0_blue_gap18_p5", rank: 2, name: "RB0 BLUE P5 Shield (12.0x)", picks: 1, odds: 12.0,
+        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 0.50,
+        mw: { type: "dal_eq", basePct: 0.1, maxUnits: 6 },
+        initState: () => ({ paused: false, blockLosses: 0, nz: 0 }),
+        eval: (hist, st) => (!st.paused && st.nz >= 18) ? { pick: "RB0 BLUE", check: d => d.B === 0 } : null,
+        after: (d, sig, won, st) => {
+          if (sig) {
+            if (won) { st.blockLosses = 0; st.nz = 0; }
+            else { st.blockLosses++; st.nz++; if (st.blockLosses >= 5) { st.paused = true; st.blockLosses = 0; } }
+          } else {
+            if (d.B === 0) { st.paused = false; st.blockLosses = 0; st.nz = 0; }
+            else st.nz++;
+          }
+        },
+      },
+      {
+        id: "rb2_red_cold_surge", rank: 3, name: "RB2+ RED Surge (1.50x)", picks: 1, odds: 1.5,
+        top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 5.0,
+        mw: { type: "pos_cycle_eq", basePct: 3.0, ladder: [1, 1.5, 2.25, 3.25] },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 18) return null;
+          const ok = cnt(hist.slice(-12), d => d.R2) <= 4 || cnt(hist.slice(-16), d => d.R2) <= 6 ||
+                     cnt(hist.slice(-18), d => d.R2) <= 7 || streakTail(hist, d => !d.R2) >= 4;
+          return ok ? { pick: "RB2+ RED", check: d => d.R2 } : null;
+        },
+      },
+      {
+        id: "col3_pause2_prog", rank: 4, name: "3-Col 5+ Pause2 (85x / 3 picks)", picks: 3, odds: 85.0,
+        top3: ["maxwin", "flat", "prog"], removed: "comp", compPct: 0.25,
+        mw: { type: "dal_eq", basePct: 0.1, maxUnits: 4 },
+        initState: () => ({ paused: false, blockLosses: 0 }),
+        eval: (hist, st) => !st.paused ? { pick: "R5+ / G5+ / B5+", check: d => d.R >= 5 || d.G >= 5 || d.B >= 5 } : null,
+        after: (d, sig, won, st) => {
+          const hit5 = d.R >= 5 || d.G >= 5 || d.B >= 5;
+          if (sig) {
+            if (hit5) st.blockLosses = 0;
+            else { st.blockLosses++; if (st.blockLosses >= 2) { st.paused = true; st.blockLosses = 0; } }
+          } else if (hit5) {
+            st.paused = false; st.blockLosses = 0;
+          }
+        },
+      },
+      {
+        id: "rb2_sovereign_crown", rank: 5, name: "Sovereign Crown (1.50x)", picks: 1, odds: 1.5,
+        top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 2.0,
+        mw: { type: "rebound_eq", basePct: 1.5, mult: 3, capL: 1 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 14) return null;
+          const last = hist[hist.length - 1];
+          const rb12 = sumBy(hist.slice(-12), d => d.R), rb10 = sumBy(hist.slice(-10), d => d.R);
+          const r2p = sumBy(hist.slice(-2), d => d.R);
+          const p1 = rb12 <= 16 || (r2p <= 3 && (rb12 <= 18 || rb10 <= 14)) ||
+            (last.R === 2 && (cnt(hist.slice(-6), d => d.R2) <= 2 || cnt(hist.slice(-8), d => d.R2) <= 3)) ||
+            cnt(hist.slice(-14), d => d.R2) <= 6 || cnt(hist.slice(-12), d => d.R2) <= 4 ||
+            cnt(hist.slice(-10), d => d.R2) <= 3 || cnt(hist.slice(-5), d => d.R2) <= 1 ||
+            (cnt(hist.slice(-8), d => d.G2) - cnt(hist.slice(-8), d => d.R2)) >= 5;
+          if (p1) return { pick: "RB2+ RED", check: d => d.R2 };
+          const g2p = sumBy(hist.slice(-2), d => d.G);
+          const p2 = cnt(hist.slice(-10), d => d.G2) >= 9 || cnt(hist.slice(-12), d => d.G2) >= 11 ||
+            (g2p <= 3 && cnt(hist.slice(-14), d => d.G2) <= 5) ||
+            (last.G >= 4 && cnt(hist.slice(-8), d => d.G2) >= 7);
+          if (p2) return { pick: "RB2+ GREEN", check: d => d.G2 };
+          if (last.B <= 1 && sumBy(hist.slice(-8), d => d.B) >= 20) return { pick: "RB2+ BLUE", check: d => d.B2 };
+          return null;
+        },
+      },
+      {
+        id: "dom_col_w8_lead5", rank: 6, name: "8-Dr Col 5+ Lead (3.80x)", picks: 1, odds: 3.8,
+        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 3.0,
+        mw: { type: "hybrid_surge", basePct: 2.5, rec1Mult: 2, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 8) return null;
+          const w8 = hist.slice(-8);
+          const arr = [
+            { col: "RED", c: cnt(w8, d => d.winCol === "RED") },
+            { col: "GREEN", c: cnt(w8, d => d.winCol === "GREEN") },
+            { col: "BLUE", c: cnt(w8, d => d.winCol === "BLUE") },
+          ].sort((a, b) => b.c - a.c);
+          if (arr[0].c - arr[1].c >= 5) return { pick: `WinCol ${arr[0].col}`, check: d => d.winCol === arr[0].col };
+          return null;
+        },
+      },
+      {
+        id: "bet_zero3_super_compound", rank: 7, name: "BZ3 Super-Comp (1.45x)", picks: 1, odds: 1.45,
+        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 7.0,
+        mw: { type: "regime_adapt", basePct: 5.0, hotAdd: 0.25, maxHotW: 4, coldMult: 1 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 8) return null;
+          const last = hist[hist.length - 1];
+          const t7 = topBalls(hist, 7, true).slice(0, 3);
+          if (t7.length === 3 && t7[0].count >= 5 && sumBy(t7, x => x.count) >= 12 &&
+              cnt(t7, x => last.balls.includes(x.ball)) >= 2) {
+            const set = t7.map(x => x.ball);
+            return { pick: `BZ3 [${set.join(",")}]`, check: d => set.every(b => !d.balls.includes(b)) };
+          }
+          const t6 = topBalls(hist, 6, true).slice(0, 3);
+          if (t6.length === 3 && t6[0].count >= 5 && (sumBy(t6, x => x.count) >= 10 ||
+              cnt(t6, x => last.balls.includes(x.ball)) === 3)) {
+            const set = t6.map(x => x.ball);
+            return { pick: `BZ3 [${set.join(",")}]`, check: d => set.every(b => !d.balls.includes(b)) };
+          }
+          const t8 = topBalls(hist, 8, true).slice(0, 3);
+          if (t8.length === 3 && t8[0].count >= 6 && sumBy(t8, x => x.count) >= 8 &&
+              cnt(t8, x => last.balls.includes(x.ball)) === 3) {
+            const set = t8.map(x => x.ball);
+            return { pick: `BZ3 [${set.join(",")}]`, check: d => set.every(b => !d.balls.includes(b)) };
+          }
+          return null;
+        },
+      },
+      {
+        id: "rb2_green_9of10", rank: 8, name: "RB2+ GREEN 9/10 (1.50x)", picks: 1, odds: 1.5,
+        top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 3.0,
+        mw: { type: "dal_eq", basePct: 1.5, maxUnits: 6 },
+        initState: () => ({}),
+        eval: (hist) => (hist.length >= 10 && cnt(hist.slice(-10), d => d.G2) >= 9) ? { pick: "RB2+ GREEN", check: d => d.G2 } : null,
+      },
+      {
+        id: "rb2_nexus_rebound", rank: 9, name: "RB2+ MW Nexus (1.50x)", picks: 1, odds: 1.5,
+        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 2.5,
+        mw: { type: "rebound_eq", basePct: 2.0, mult: 2, capL: 1 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 14) return null;
+          const last = hist[hist.length - 1];
+          const p1 = cnt(hist.slice(-10), d => d.R2) <= 3 || cnt(hist.slice(-12), d => d.R2) <= 4 ||
+                     cnt(hist.slice(-14), d => d.R2) <= 6 || streakTail(hist, d => !d.R2) >= 3;
+          if (p1) return { pick: "RB2+ RED", check: d => d.R2 };
+          const p2 = cnt(hist.slice(-10), d => d.G2) >= 9 ||
+                     (last.G <= 1 && cnt(hist.slice(-10), d => d.G2) <= 3) ||
+                     (last.G >= 4 && cnt(hist.slice(-8), d => d.G2) >= 7);
+          return p2 ? { pick: "RB2+ GREEN", check: d => d.G2 } : null;
+        },
+      },
+      {
+        id: "rb2_tri_wave_fast", rank: 10, name: "RB2+ Tri-Wave (1.50x)", picks: 1, odds: 1.5,
+        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 2.5,
+        mw: { type: "dal_eq", basePct: 1.5, maxUnits: 4 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 14) return null;
+          if (cnt(hist.slice(-14), d => d.R2) <= 6 || streakTail(hist, d => !d.R2) >= 3)
+            return { pick: "RB2+ RED", check: d => d.R2 };
+          if (cnt(hist.slice(-10), d => d.G2) >= 9)
+            return { pick: "RB2+ GREEN", check: d => d.G2 };
+          return null;
+        },
+      },
+      {
+        id: "rb2_rapid_5draw_pulse", rank: 11, name: "RB2+ 5-Dr Pulse (1.50x)", picks: 1, odds: 1.5,
+        top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 2.0,
+        mw: { type: "rebound_eq", basePct: 1.5, mult: 2, capL: 2 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 15) return null;
+          if (cnt(hist.slice(-15), d => d.R2) <= 7) return { pick: "RB2+ RED", check: d => d.R2 };
+          if (cnt(hist.slice(-9), d => d.G2) >= 8) return { pick: "RB2+ GREEN", check: d => d.G2 };
+          return null;
+        },
+      },
+      {
+        id: "rb2_dual_blitz", rank: 12, name: "RB2+ Dual Blitz (1.50x)", picks: 1, odds: 1.5,
+        top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 1.5,
+        mw: { type: "dd_ratchet", basePct: 2.0, ddTrig: 10, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 6) return null;
+          if (streakTail(hist, d => !d.R2) >= 3) return { pick: "RB2+ RED", check: d => d.R2 };
+          if (streakTail(hist, d => d.G2) >= 6) return { pick: "RB2+ GREEN", check: d => d.G2 };
+          return null;
+        },
+      },
+      {
+        id: "antidraw_cluster_shield", rank: 13, name: "Anti-DRAW Shield (3.80x / 3 picks)", picks: 3, odds: 3.8,
+        top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 5.0,
+        mw: { type: "rebound_eq", basePct: 5.0, mult: 3, capL: 2 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 17) return null;
+          if (cnt(hist.slice(-13), d => d.winCol === "DRAW") >= 7 || cnt(hist.slice(-17), d => d.winCol === "DRAW") >= 9)
+            return { pick: "WinCol R+G+B", check: d => d.winCol !== "DRAW" };
+          return null;
+        },
+      },
+      {
+        id: "rb2_green_hot_7", rank: 14, name: "RB2+ GREEN 7d (1.50x)", picks: 1, odds: 1.5,
+        top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 2.5,
+        mw: { type: "dal_eq", basePct: 1.5, maxUnits: 6 },
+        initState: () => ({}),
+        eval: (hist) => (hist.length >= 7 && streakTail(hist, d => d.G2) >= 7) ? { pick: "RB2+ GREEN", check: d => d.G2 } : null,
+      },
+      {
+        id: "rb2_red_green_twin", rank: 15, name: "RB2+ 4-Dr Twin (1.50x)", picks: 1, odds: 1.5,
+        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 1.5,
+        mw: { type: "linear_step_eq", basePct: 1.5, stepAdd: 0.5, maxCapL: 4 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 15) return null;
+          if (cnt(hist.slice(-15), d => d.R2) <= 7 || cnt(hist.slice(-4), d => d.R2) <= 1)
+            return { pick: "RB2+ RED", check: d => d.R2 };
+          if (cnt(hist.slice(-10), d => d.G2) >= 9 || streakTail(hist, d => d.G2) >= 6)
+            return { pick: "RB2+ GREEN", check: d => d.G2 };
+          return null;
+        },
+      },
+      {
+        id: "dragon_15_pause20", rank: 16, name: "Dragon 15 P20 (175.0x)", picks: 1, odds: 175.0,
+        top3: ["flat", "prog", "maxwin"], removed: "comp", compPct: 0.08,
+        mw: { type: "linear_step_eq", basePct: 0.03, stepAdd: 0.5, maxCapL: 4 },
+        initState: () => ({ paused: false, blockLosses: 0 }),
+        eval: (hist, st) => {
+          if (hist.length < 25) return null;
+          const t15 = topBalls(hist, 25, false).slice(0, 15).map(x => x.ball);
+          if (st.paused) return null;
+          return { pick: `D15 [${t15.slice(0, 5).join(",")}..]`, check: d => cnt(d.balls, b => t15.includes(b)) >= 5 };
+        },
+        after: (d, sig, won, st, hist) => {
+          if (hist.length < 25) return;
+          const t15 = topBalls(hist, 25, false).slice(0, 15).map(x => x.ball);
+          const hit = cnt(d.balls, b => t15.includes(b)) >= 5;
+          if (sig) {
+            if (hit) st.blockLosses = 0;
+            else { st.blockLosses++; if (st.blockLosses >= 20) { st.paused = true; st.blockLosses = 0; } }
+          } else if (st.paused && hit) {
+            st.paused = false; st.blockLosses = 0;
+          }
+        },
+      },
+      {
+        id: "antidraw_rapid_velocity", rank: 17, name: "Anti-DRAW 81% Fast (3.80x / 3 picks)", picks: 3, odds: 3.8,
+        top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 3.0,
+        mw: { type: "paroli_eq", basePct: 1.5, mult: 2, capW: 3 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 13) return null;
+          const ok = cnt(hist.slice(-8), d => d.winCol === "RED") >= 5 ||
+                     cnt(hist.slice(-8), d => d.winCol === "BLUE") >= 5 ||
+                     cnt(hist.slice(-5), d => d.winCol === "GREEN") >= 4 ||
+                     cnt(hist.slice(-10), d => d.winCol === "DRAW") >= 6 ||
+                     cnt(hist.slice(-13), d => d.winCol === "DRAW") >= 7;
+          return ok ? { pick: "WinCol R+G+B", check: d => d.winCol !== "DRAW" } : null;
+        },
+      },
+      {
+        id: "bet_zero_burst_fade", rank: 18, name: "BZ2 Burst Fade (1.25x)", picks: 1, odds: 1.25,
+        top3: ["maxwin", "prog", "comp"], removed: "flat", compPct: 6.0,
+        mw: { type: "rebound_eq", basePct: 7.0, mult: 3, capL: 2 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 6) return null;
+          const last = hist[hist.length - 1];
+          const t6 = topBalls(hist, 6, false).slice(0, 2);
+          if (t6.length === 2 && t6[0].count >= 5) {
+            const set = t6.map(x => x.ball);
+            return { pick: `BZ2 [${set.join(",")}]`, check: d => set.every(b => !d.balls.includes(b)) };
+          }
+          const t4 = topBalls(hist, 4, false).slice(0, 2);
+          if (t4.length === 2 && t4[0].count === 4 && last.balls.includes(t4[1].ball)) {
+            const set = t4.map(x => x.ball);
+            return { pick: `BZ2 [${set.join(",")}]`, check: d => set.every(b => !d.balls.includes(b)) };
+          }
+          return null;
+        },
+      },
+      {
+        id: "antidraw_momentum_shield", rank: 19, name: "Anti-DRAW 82% Comp (3.80x / 3 picks)", picks: 3, odds: 3.8,
+        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 3.5,
+        mw: { type: "dd_ratchet", basePct: 4.0, ddTrig: 10, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 17) return null;
+          const ok = cnt(hist.slice(-8), d => d.winCol === "RED") >= 5 ||
+                     cnt(hist.slice(-5), d => d.winCol === "GREEN") >= 4 ||
+                     cnt(hist.slice(-13), d => d.winCol === "DRAW") >= 7 ||
+                     cnt(hist.slice(-17), d => d.winCol === "DRAW") >= 9;
+          return ok ? { pick: "WinCol R+G+B", check: d => d.winCol !== "DRAW" } : null;
+        },
+      },
+    ];
+
+    const MODE_NAMES = { maxwin: "Max-Win", comp: "Compounding", prog: "Progression", flat: "Flat" };
+
+    function roundDynamicPerPick(rawPerPick) {
+      const unit = rawPerPick < 250 ? 10 : 50;
+      return Math.max(10, Math.round(rawPerPick / unit) * unit);
+    }
+
+    function simulateStrategy(s, drawsChrono, mode, startBank, baseBet, smartRecovery) {
+      const effOdds = s.odds / s.picks;
+      const stepRoundUnit = (baseBet >= 50 && baseBet % 50 === 0) ? 50 : 10;
+      const st = s.initState();
+
+      let bankroll = startBank, peak = startBank, maxDD = 0;
+      let bets = 0, wins = 0, losses = 0, maxW = 0, maxL = 0, curW = 0, curL = 0;
+      let busted = false;
+
+      // Progression state
+      let cumLoss = 0, progStep = 1, progStakePick = Math.max(10, baseBet);
+      // Max-Win state
+      let dalUnits = 1, posIdx = 0;
+
+      const logs = [];
+
+      for (let i = 0; i < drawsChrono.length; i++) {
+        const hist = drawsChrono.slice(0, i);
+        const d = drawsChrono[i];
+        const sig = s.eval(hist, st);
+        let won = false;
+
+        if (sig && !busted) {
+          let stakePick = Math.max(10, baseBet);
+
+          if (mode === "flat") {
+            stakePick = Math.max(10, baseBet);
+          } else if (mode === "prog") {
+            stakePick = progStakePick;
+          } else if (mode === "comp") {
+            const desiredTotal = bankroll * (s.compPct / 100);
+            stakePick = roundDynamicPerPick(desiredTotal / s.picks);
+          } else if (mode === "maxwin") {
+            const mw = s.mw;
+            let pct = mw.basePct;
+            if (mw.type === "rebound_eq") {
+              if (curL > 0) pct = mw.basePct * Math.pow(mw.mult, Math.min(curL, mw.capL));
+            } else if (mw.type === "dal_eq") {
+              pct = mw.basePct * dalUnits;
+            } else if (mw.type === "pos_cycle_eq") {
+              pct = mw.basePct * mw.ladder[posIdx];
+            } else if (mw.type === "regime_adapt") {
+              if (curL >= 2) pct = mw.basePct * mw.coldMult;
+              else if (curW > 0) pct = mw.basePct * (1 + mw.hotAdd * Math.min(curW, mw.maxHotW));
+            } else if (mw.type === "hybrid_surge") {
+              if (curL === 1) pct = mw.basePct * mw.rec1Mult;
+              else if (curL >= 2) pct = mw.basePct * mw.cold2Mult;
+              else if (curW > 0) pct = mw.basePct * (1 + mw.winAdd * Math.min(curW, mw.maxWinBoost));
+            } else if (mw.type === "linear_step_eq") {
+              pct = mw.basePct * (1 + Math.min(curL, mw.maxCapL) * mw.stepAdd);
+            } else if (mw.type === "paroli_eq") {
+              if (curW > 0) pct = mw.basePct * Math.pow(mw.mult, Math.min(curW, mw.capW));
+            } else if (mw.type === "dd_ratchet") {
+              const curDD = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
+              if (curDD >= mw.ddTrig) pct = mw.basePct * mw.shieldMult;
+              else if (curL === 1) pct = mw.basePct * mw.rec1Mult;
+              else if (curL >= 2) pct = mw.basePct * mw.cold2Mult;
+              else if (curW > 0) pct = mw.basePct * (1 + mw.winAdd * Math.min(curW, mw.maxWinBoost));
+            }
+            stakePick = roundDynamicPerPick((bankroll * (pct / 100)) / s.picks);
+          }
+
+          let totalStake = stakePick * s.picks;
+          if (totalStake > bankroll) {
+            const maxAffordable = Math.floor((bankroll / s.picks) / 10) * 10;
+            if (maxAffordable < 10) {
+              busted = true;
+            } else {
+              stakePick = maxAffordable;
+              totalStake = stakePick * s.picks;
+            }
+          }
+
+          if (!busted) {
+            bets++;
+            bankroll -= totalStake;
+            won = sig.check(d);
+            const payout = won ? totalStake * effOdds : 0;
+            bankroll += payout;
+            const roundPnl = payout - totalStake;
+
+            if (won) {
+              wins++; curW++; curL = 0; maxW = Math.max(maxW, curW);
+              dalUnits = Math.max(1, dalUnits - 1);
+              posIdx = (posIdx + 1) % (s.mw.ladder ? s.mw.ladder.length : 1);
+              if (mode === "prog") {
+                if (!smartRecovery || roundPnl >= cumLoss) {
+                  cumLoss = 0; progStep = 1; progStakePick = Math.max(10, baseBet);
+                } else {
+                  cumLoss = Math.max(0, cumLoss - roundPnl);
+                  progStep = Math.max(1, progStep - 1);
+                }
+              }
+            } else {
+              losses++; curL++; curW = 0; maxL = Math.max(maxL, curL);
+              dalUnits = Math.min(s.mw.maxUnits || 1, dalUnits + 1);
+              posIdx = 0;
+              if (mode === "prog") {
+                cumLoss += Math.abs(roundPnl);
+                progStep++;
+                const denom = Math.max(0.15, effOdds - 1);
+                const baseProfit = baseBet * s.picks * (effOdds - 1);
+                let recL = 1, recP = 1;
+                if (smartRecovery) {
+                  const dd = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
+                  if (dd <= 5) { recL = 1.0; recP = 1.0; }
+                  else if (dd <= 15) { recL = 0.65; recP = 0.50; }
+                  else if (dd <= 30) { recL = 0.40; recP = 0.25; }
+                  else { recL = 0.20; recP = 0.0; }
+                }
+                const needed = Math.ceil(((cumLoss * recL + baseProfit * recP) / denom) * 100) / 100;
+                let nextPick = Math.max(baseBet, Math.ceil((needed / s.picks) / stepRoundUnit) * stepRoundUnit);
+                if (smartRecovery) {
+                  const capTot = Math.min(0.25 * bankroll, Math.max(baseBet * s.picks, 0.15 * peak));
+                  nextPick = Math.max(10, Math.min(nextPick, Math.floor((capTot / s.picks) / 10) * 10));
+                }
+                progStakePick = nextPick;
+              }
+            }
+
+            if (bankroll > peak) peak = bankroll;
+            const ddNow = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
+            if (ddNow > maxDD) maxDD = ddNow;
+            logs.push({ id: d.draw_id, pick: sig.pick, stake: totalStake, won, bal: bankroll });
+          }
+        }
+
+        if (s.after) s.after(d, sig, won, st, hist);
+      }
+
+      const roi = ((bankroll - startBank) / startBank) * 100;
+      const winRate = bets > 0 ? (wins / bets) * 100 : 0;
+      return {
+        mode, bets, wins, losses, winRate, maxW, maxL, maxDD, busted,
+        finalBank: bankroll, roi, logs: logs.slice(-10).reverse(),
+        currentState: st,
+      };
+    }
+
+    // Populate dropdown
+    const sel = document.getElementById("st-id");
+    STRATEGIES.forEach(s => {
+      const opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = `#${s.rank} ${s.name}`;
+      sel.appendChild(opt);
+    });
+
+    function onStrategyChange() {
+      const s = STRATEGIES.find(x => x.id === sel.value);
+      const topTxt = s.top3.map((m, i) => `#${i + 1} ${MODE_NAMES[m]}`).join(" · ");
+      document.getElementById("st-meta").innerHTML =
+        `<b>Top 3:</b> ${topTxt} &nbsp;|&nbsp; <span class="text-rose-400"><b>Removed:</b> ${MODE_NAMES[s.removed]}</span>`;
+      document.getElementById("st-mode").value = s.top3[0];
+    }
+    onStrategyChange();
+
+    async function fetchAllDraws() {
+      try {
+        const res = await fetch("/api/draws?limit=5000");
+        const data = await res.json();
+        const enriched = data.map(enrichDraw);
+        localStorage.setItem("cached_all_draws", JSON.stringify(data));
+        return enriched;
+      } catch {
+        const raw = JSON.parse(localStorage.getItem("cached_all_draws") || "[]");
+        return raw.map(enrichDraw);
+      }
+    }
+
+    async function verifySelected() {
+      const all = await fetchAllDraws();
+      const box = document.getElementById("st-results");
+      box.classList.remove("hidden");
+      if (all.length < 10) {
+        box.innerHTML = `<p class="text-rose-400">Need at least 10 saved draws (currently ${all.length}).</p>`;
+        return;
+      }
+      const chrono = [...all].reverse();
+      const s = STRATEGIES.find(x => x.id === sel.value);
+      const selectedMode = document.getElementById("st-mode").value;
+      const bank = parseFloat(document.getElementById("st-bank").value) || 500000;
+      const base = parseFloat(document.getElementById("st-base").value) || 500;
+      const smart = document.getElementById("st-smart").value === "true";
+
+      const allModes = [...s.top3, s.removed].map(m => ({
+        isRemoved: m === s.removed,
+        rankTag: m === s.removed ? "REMOVED" : `#${s.top3.indexOf(m) + 1}`,
+        ...simulateStrategy(s, chrono, m, bank, base, smart),
+      }));
+      const mainRes = allModes.find(r => r.mode === selectedMode);
+
+      box.innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div class="bg-slate-800 p-2.5 rounded-lg">
+            <p class="text-slate-400">${MODE_NAMES[selectedMode]} Balance</p>
+            <p class="text-sm font-bold ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">₦${mainRes.finalBank.toFixed(0)} (${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(2)}%)</p>
+          </div>
+          <div class="bg-slate-800 p-2.5 rounded-lg">
+            <p class="text-slate-400">Bets / Win Rate</p>
+            <p class="text-sm font-bold">${mainRes.bets} • ${mainRes.winRate.toFixed(1)}% (${mainRes.wins}W/${mainRes.losses}L)</p>
+          </div>
+          <div class="bg-slate-800 p-2.5 rounded-lg">
+            <p class="text-slate-400">Max Streaks</p>
+            <p class="text-sm font-bold text-amber-400">${mainRes.maxW}W / ${mainRes.maxL}L</p>
+          </div>
+          <div class="bg-slate-800 p-2.5 rounded-lg">
+            <p class="text-slate-400">Max Drawdown</p>
+            <p class="text-sm font-bold">${mainRes.busted ? '<span class="text-rose-500">BUSTED</span>' : mainRes.maxDD.toFixed(2) + "%"}</p>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <p class="text-slate-400 font-semibold">All 4 Staking Modes Compared (${chrono.length} draws):</p>
+          ${allModes.map(r => `
+            <div class="flex justify-between items-center px-2.5 py-1.5 rounded ${r.isRemoved ? "bg-rose-950/30 border border-rose-900/50" : "bg-slate-800/70"}">
+              <span><b>${r.rankTag}</b> ${MODE_NAMES[r.mode]} (${r.bets} bets, MaxDD ${r.maxDD.toFixed(1)}%)</span>
+              <span class="font-bold ${r.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(2)}%</span>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="space-y-1">
+          <p class="text-slate-400 font-semibold">Last ${mainRes.logs.length} Triggered Signals (${MODE_NAMES[selectedMode]}):</p>
+          ${mainRes.logs.map(t => `
+            <div class="flex justify-between bg-slate-800/50 px-2.5 py-1 rounded">
+              <span class="font-mono">#${t.id} • ${t.pick} (₦${t.stake.toFixed(0)})</span>
+              <span class="font-bold ${t.won ? "text-emerald-400" : "text-rose-400"}">${t.won ? "WIN" : "LOSS"} -> ₦${t.bal.toFixed(0)}</span>
+            </div>
+          `).join("") || '<p class="text-slate-500">No signals triggered in the saved draws yet.</p>'}
+        </div>
+      `;
+    }
+
+    async function scanAll19() {
+      const all = await fetchAllDraws();
+      const box = document.getElementById("all19-results");
+      box.classList.remove("hidden");
+      if (all.length < 10) {
+        box.innerHTML = `<p class="text-rose-400">Need more draws first.</p>`;
+        return;
+      }
+      const chrono = [...all].reverse();
+      const bank = parseFloat(document.getElementById("st-bank").value) || 500000;
+      const base = parseFloat(document.getElementById("st-base").value) || 500;
+      const smart = document.getElementById("st-smart").value === "true";
+
+      const ranked = STRATEGIES.map(s => {
+        const res = simulateStrategy(s, chrono, s.top3[0], bank, base, smart);
+        return { s, res };
+      }).sort((a, b) => b.res.roi - a.res.roi);
+
+      box.innerHTML = `
+        <p class="text-indigo-400 font-bold">All 19 Ranked on Your ${chrono.length} Saved Draws (#1 Staking Each):</p>
+        ${ranked.map(({ s, res }, idx) => `
+          <div class="flex justify-between items-center bg-slate-800/60 px-2.5 py-1.5 rounded">
+            <span>${idx + 1}. <b>#${s.rank} ${s.name}</b> [${MODE_NAMES[s.top3[0]]}] (${res.bets} bets, ${res.winRate.toFixed(0)}%W)</span>
+            <span class="font-bold ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${res.roi >= 0 ? "+" : ""}${res.roi.toFixed(2)}%</span>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function updateLiveSignals(allDraws) {
+      const sigBox = document.getElementById("live-signals");
+      document.getElementById("sig-pool").textContent = `${allDraws.length} draws scanned`;
+      if (allDraws.length < 2) {
+        sigBox.textContent = "Waiting for more draws...";
+        return;
+      }
+      const chrono = [...allDraws].reverse();
+      const active = [];
+      const pausedList = [];
+
+      for (const s of STRATEGIES) {
+        const st = s.initState();
+        // Walk history to sync stateful pause flags up to latest draw
+        for (let i = 0; i < chrono.length; i++) {
+          const hist = chrono.slice(0, i);
+          const d = chrono[i];
+          const sig = s.eval(hist, st);
+          const won = sig ? sig.check(d) : false;
+          if (s.after) s.after(d, sig, won, st, hist);
+        }
+        const nextSig = s.eval(chrono, st);
+        if (nextSig) active.push({ s, pick: nextSig.pick });
+        else if (st.paused) pausedList.push(`#${s.rank} ${s.name}`);
+      }
+
+      if (active.length === 0) {
+        sigBox.innerHTML = `<p class="text-slate-400">No active signals right now on the next draw.${pausedList.length ? " Paused: " + pausedList.join(", ") : ""}</p>`;
+      } else {
+        sigBox.innerHTML = active.map(({ s, pick }) => `
+          <div class="flex justify-between items-center bg-emerald-950/40 border border-emerald-800/50 px-2.5 py-1.5 rounded">
+            <span><b class="text-emerald-300">#${s.rank} ${s.name}</b> -> <b>${pick}</b></span>
+            <span class="text-amber-300 font-semibold">${MODE_NAMES[s.top3[0]]}</span>
+          </div>
+        `).join("") + (pausedList.length ? `<p class="text-slate-500 pt-1">Paused: ${pausedList.join(", ")}</p>` : "");
+      }
     }
 
     function render(draws, stats, offlineMode = false) {
@@ -86,32 +808,43 @@
           </td>
           <td class="p-3 font-semibold">${d.total_sum}</td>
           <td class="p-3">${d.hilo}</td>
-          <td class="p-3 font-mono">${d.color_counts.Red}/${d.color_counts.Blue}/${d.color_counts.Green}</td>
-          <td class="p-3 font-semibold">${d.winning_color}</td>
+          <td class="p-3 font-mono">${d.R}/${d.B}/${d.G}</td>
+          <td class="p-3 font-semibold">${d.winCol}</td>
         </tr>
       `).join("");
     }
 
+    function downloadPDF() {
+      const limit = document.getElementById("pdf-limit").value;
+      window.location.href = `/api/export-pdf?limit=${limit}`;
+    }
+
     async function loadDashboard() {
       try {
-        const [drawsRes, statsRes] = await Promise.all([
+        const [drawsRes, statsRes, allRes] = await Promise.all([
           fetch("/api/draws?limit=30"),
           fetch("/api/stats?window=100"),
+          fetch("/api/draws?limit=5000"),
         ]);
-        const draws = await drawsRes.json();
+        const draws = (await drawsRes.json()).map(enrichDraw);
         const stats = await statsRes.json();
+        const allRaw = await allRes.json();
         localStorage.setItem("cached_draws", JSON.stringify(draws));
         localStorage.setItem("cached_stats", JSON.stringify(stats));
+        localStorage.setItem("cached_all_draws", JSON.stringify(allRaw));
         render(draws, stats, false);
+        updateLiveSignals(allRaw.map(enrichDraw));
       } catch {
-        const draws = JSON.parse(localStorage.getItem("cached_draws") || "[]");
+        const draws = JSON.parse(localStorage.getItem("cached_draws") || "[]").map(enrichDraw);
         const stats = JSON.parse(localStorage.getItem("cached_stats") || '{"sample_size":0,"hilo_counts":{"Hi":0,"Mid":0,"Lo":0},"hot_numbers":[],"longest_droughts":[]}');
+        const allRaw = JSON.parse(localStorage.getItem("cached_all_draws") || "[]");
         render(draws, stats, true);
+        updateLiveSignals(allRaw.map(enrichDraw));
       }
     }
 
     loadDashboard();
-    setInterval(loadDashboard, 10000);
+    setInterval(loadDashboard, 15000);
   </script>
 </body>
 </html>

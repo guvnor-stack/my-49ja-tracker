@@ -13,11 +13,16 @@ from analytics import analyze_draw
 DB_PATH = os.getenv("DB_PATH", "49ja_draws.db")
 FEED_URL = "https://kurosofthub.com/api/49ja-draws"
 
+sync_status = {
+    "last_sync_utc": None,
+    "last_error": None,
+}
+
 
 def init_db():
     if os.path.dirname(DB_PATH):
         os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS draws (
             draw_id TEXT PRIMARY KEY,
@@ -37,7 +42,7 @@ def init_db():
 
 
 def get_latest_draw_id() -> int:
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
     row = conn.execute(
         "SELECT MAX(CAST(draw_id AS INTEGER)) FROM draws"
     ).fetchone()
@@ -46,7 +51,7 @@ def get_latest_draw_id() -> int:
 
 
 def save_draw(data: dict):
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.execute("""
         INSERT OR IGNORE INTO draws
         (draw_id, balls, ball_colors, total_sum, hilo, color_counts, winning_color, even_count, odd_count)
@@ -67,26 +72,34 @@ def save_draw(data: dict):
 
 
 async def extractor_loop():
-    headers = {"User-Agent": "Mozilla/5.0"}
-    async with httpx.AsyncClient(timeout=20.0, headers=headers) as client:
-        while True:
-            try:
-                since_id = get_latest_draw_id()
+    headers = {
+        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+        "Accept": "application/json",
+    }
+    while True:
+        try:
+            since_id = get_latest_draw_id()
+            async with httpx.AsyncClient(timeout=20.0, headers=headers) as client:
                 resp = await client.get(f"{FEED_URL}?since={since_id}")
-                if resp.status_code == 200:
-                    payload = resp.json()
-                    draws = payload.get("draws", [])
-                    if draws:
-                        # Save oldest to newest so history stays in order
-                        for d in sorted(draws, key=lambda x: int(x["id"])):
-                            draw_id = str(d["id"])
-                            balls = [int(n) for n in d["numbers"]]
-                            if len(balls) == 6:
-                                save_draw(analyze_draw(draw_id, balls))
-            except Exception as err:
-                print(f"Sync error: {err}")
 
-            await asyncio.sleep(20)
+            if resp.status_code == 200:
+                payload = resp.json()
+                draws = payload.get("draws", [])
+                if draws:
+                    for d in sorted(draws, key=lambda x: int(x["id"])):
+                        draw_id = str(d["id"])
+                        balls = [int(n) for n in d["numbers"]]
+                        if len(balls) == 6:
+                            save_draw(analyze_draw(draw_id, balls))
+                sync_status["last_sync_utc"] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+                sync_status["last_error"] = None
+            else:
+                sync_status["last_error"] = f"HTTP {resp.status_code}"
+        except Exception as err:
+            sync_status["last_error"] = str(err)
+            print(f"Sync error: {err}")
+
+        await asyncio.sleep(45)
 
 
 @asynccontextmanager
@@ -105,9 +118,23 @@ def home():
     return FileResponse("index.html")
 
 
+@app.get("/api/health")
+def health():
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    total = conn.execute("SELECT COUNT(*) FROM draws").fetchone()[0]
+    conn.close()
+    return {
+        "status": "ok",
+        "total_draws": total,
+        "latest_draw_id": get_latest_draw_id(),
+        "last_sync_utc": sync_status["last_sync_utc"],
+        "last_error": sync_status["last_error"],
+    }
+
+
 @app.get("/api/draws")
 def get_draws(limit: int = 50):
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
     rows = conn.execute(
         "SELECT * FROM draws ORDER BY CAST(draw_id AS INTEGER) DESC LIMIT ?",
@@ -244,6 +271,9 @@ def export_pdf(limit: int = 200):
     filename = f"49ja_draws_{datetime.utcnow().strftime('%Y%m%d_%H%M')}.pdf"
     return Response(
         content=pdf_bytes,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Length": str(len(pdf_bytes)),
+        },
     )

@@ -2,20 +2,25 @@ import asyncio
 import json
 import os
 import sqlite3
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 import httpx
+import psycopg
 from fastapi import FastAPI, Response
 from fastapi.responses import FileResponse
 from fpdf import FPDF
 from analytics import analyze_draw
 
 DB_PATH = os.getenv("DB_PATH", "49ja_draws.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 FEED_URL = "https://kurosofthub.com/api/49ja-draws"
 
 sync_status = {
     "last_sync_utc": None,
     "last_error": None,
+    "last_neon_sync_utc": None,
+    "neon_error": None,
 }
 
 
@@ -41,6 +46,83 @@ def init_db():
     conn.close()
 
 
+def load_from_neon():
+    if not DATABASE_URL:
+        return
+    try:
+        with psycopg.connect(DATABASE_URL, connect_timeout=15) as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS draws (
+                    draw_id TEXT PRIMARY KEY,
+                    balls TEXT NOT NULL,
+                    ball_colors TEXT NOT NULL,
+                    total_sum INTEGER NOT NULL,
+                    hilo TEXT NOT NULL,
+                    color_counts TEXT NOT NULL,
+                    winning_color TEXT NOT NULL,
+                    even_count INTEGER NOT NULL,
+                    odd_count INTEGER NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            conn.commit()
+            rows = conn.execute("""
+                SELECT draw_id, balls, ball_colors, total_sum, hilo, color_counts, winning_color, even_count, odd_count
+                FROM draws
+                ORDER BY CAST(draw_id AS INTEGER) DESC
+                LIMIT 5000
+            """).fetchall()
+
+        if rows:
+            local = sqlite3.connect(DB_PATH, timeout=30.0)
+            for r in rows:
+                local.execute("""
+                    INSERT OR IGNORE INTO draws
+                    (draw_id, balls, ball_colors, total_sum, hilo, color_counts, winning_color, even_count, odd_count)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, r)
+            local.commit()
+            local.close()
+
+        sync_status["last_neon_sync_utc"] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+        sync_status["neon_error"] = None
+    except Exception as err:
+        sync_status["neon_error"] = str(err)
+        print(f"Neon load error: {err}")
+
+
+def push_to_neon(rows: list[dict]) -> bool:
+    if not DATABASE_URL or not rows:
+        return False
+    try:
+        with psycopg.connect(DATABASE_URL, connect_timeout=15) as conn:
+            for data in rows:
+                conn.execute("""
+                    INSERT INTO draws
+                    (draw_id, balls, ball_colors, total_sum, hilo, color_counts, winning_color, even_count, odd_count)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (draw_id) DO NOTHING
+                """, (
+                    data["draw_id"],
+                    json.dumps(data["balls"]),
+                    json.dumps(data["ball_colors"]),
+                    data["sum"],
+                    data["hilo"],
+                    json.dumps(data["color_counts"]),
+                    data["winning_color"],
+                    data["even_count"],
+                    data["odd_count"],
+                ))
+            conn.commit()
+        sync_status["last_neon_sync_utc"] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+        sync_status["neon_error"] = None
+        return True
+    except Exception as err:
+        sync_status["neon_error"] = str(err)
+        print(f"Neon push error: {err}")
+        return False
+
+
 def get_latest_draw_id() -> int:
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
     row = conn.execute(
@@ -50,7 +132,7 @@ def get_latest_draw_id() -> int:
     return row[0] if row and row[0] is not None else 0
 
 
-def save_draw(data: dict):
+def save_draw_local(data: dict):
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.execute("""
         INSERT OR IGNORE INTO draws
@@ -76,6 +158,9 @@ async def extractor_loop():
         "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
         "Accept": "application/json",
     }
+    pending_neon: list[dict] = []
+    last_neon_push = 0.0
+
     while True:
         try:
             since_id = get_latest_draw_id()
@@ -90,7 +175,9 @@ async def extractor_loop():
                         draw_id = str(d["id"])
                         balls = [int(n) for n in d["numbers"]]
                         if len(balls) == 6:
-                            save_draw(analyze_draw(draw_id, balls))
+                            analyzed = analyze_draw(draw_id, balls)
+                            save_draw_local(analyzed)
+                            pending_neon.append(analyzed)
                 sync_status["last_sync_utc"] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
                 sync_status["last_error"] = None
             else:
@@ -99,12 +186,19 @@ async def extractor_loop():
             sync_status["last_error"] = str(err)
             print(f"Sync error: {err}")
 
+        if DATABASE_URL and pending_neon and (last_neon_push == 0.0 or (time.monotonic() - last_neon_push) >= 900):
+            ok = await asyncio.to_thread(push_to_neon, list(pending_neon))
+            if ok:
+                pending_neon.clear()
+                last_neon_push = time.monotonic()
+
         await asyncio.sleep(45)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    await asyncio.to_thread(load_from_neon)
     task = asyncio.create_task(extractor_loop())
     yield
     task.cancel()
@@ -129,6 +223,9 @@ def health():
         "latest_draw_id": get_latest_draw_id(),
         "last_sync_utc": sync_status["last_sync_utc"],
         "last_error": sync_status["last_error"],
+        "neon_connected": bool(DATABASE_URL),
+        "last_neon_sync_utc": sync_status["last_neon_sync_utc"],
+        "neon_error": sync_status["neon_error"],
     }
 
 

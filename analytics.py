@@ -1,13 +1,13 @@
 def get_ball_color(ball: int) -> str:
     if ball == 49:
-        return "Special49"
+        return "Special49"  # GOLD (excluded from Red/Blue/Green)
     rem = ball % 3
     if rem == 1:
         return "Red"
     elif rem == 2:
-        return "Green"
-    else:
         return "Blue"
+    else:
+        return "Green"
 
 
 def analyze_draw(draw_id: str, balls: list[int]) -> dict:

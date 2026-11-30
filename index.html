@@ -537,6 +537,24 @@
           return null;
         },
       },
+      {
+        id: "antidraw_paroli_velocity", rank: 22, name: "Paroli R+G+B Velocity (3.80x / 3 picks)", picks: 3, odds: 3.8,
+        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 2.5,
+        mw: { type: "paroli_eq", basePct: 2.0, mult: 1.75, capW: 3 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 12) return null;
+          const last = hist[hist.length - 1];
+          if (last.balls.includes(49)) return null;
+          const w7 = hist.slice(-7);
+          const hotCol = cnt(w7, d => d.winCol === "RED") >= 4 ||
+                         cnt(w7, d => d.winCol === "BLUE") >= 4 ||
+                         cnt(w7, d => d.winCol === "GREEN") >= 4;
+          const nonDraw10 = cnt(hist.slice(-10), d => d.winCol !== "DRAW") >= 7;
+          const dblDraw = streakTail(hist, d => d.winCol === "DRAW") >= 2;
+          return (hotCol || nonDraw10 || dblDraw) ? { pick: "WinCol R+G+B", check: d => d.winCol !== "DRAW" } : null;
+        },
+      },
     ];
 
     const MODE_NAMES = { maxwin: "Max-Win", comp: "Compounding", prog: "Progression", flat: "Flat" };

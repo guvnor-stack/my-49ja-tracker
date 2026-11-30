@@ -485,6 +485,31 @@
           return ok ? { pick: "WinCol R+G+B", check: d => d.winCol !== "DRAW" } : null;
         },
       },
+      {
+        id: "gold49_sum_mirror_sniper", rank: 20, name: "Gold-49 & Sum-Mirror (1.50x)", picks: 1, odds: 1.5,
+        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 2.0,
+        mw: { type: "dd_ratchet", basePct: 1.5, ddTrig: 8, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+        initState: () => ({}),
+        eval: (hist) => {
+          if (hist.length < 5) return null;
+          const last = hist[hist.length - 1];
+          const lastSum = last.total_sum || sumBy(last.balls, x => x);
+          const hasGold = last.balls.includes(49);
+          if (!hasGold && lastSum > 130 && lastSum < 170) return null;
+
+          const w5 = hist.slice(-5);
+          const candidates = [
+            { col: "RED", cur: last.R, s5: sumBy(w5, d => d.R), check: d => d.R2 },
+            { col: "BLUE", cur: last.B, s5: sumBy(w5, d => d.B), check: d => d.B2 },
+            { col: "GREEN", cur: last.G, s5: sumBy(w5, d => d.G), check: d => d.G2 },
+          ].filter(c => c.cur <= 1 && c.s5 <= 8 && last.winCol !== c.col)
+           .sort((a, b) => a.s5 - b.s5 || a.cur - b.cur);
+
+          if (candidates.length === 0) return null;
+          const pick = candidates[0];
+          return { pick: `RB2+ ${pick.col}`, check: pick.check };
+        },
+      },
     ];
 
     const MODE_NAMES = { maxwin: "Max-Win", comp: "Compounding", prog: "Progression", flat: "Flat" };

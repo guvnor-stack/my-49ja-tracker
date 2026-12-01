@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>49ja Live Stake Advisor & 19-Strategy Lab</title>
+  <title>49ja Live Stake Advisor & Strategy Lab</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 p-3 md:p-5">
@@ -15,7 +15,7 @@
         <p id="status" class="text-xs text-emerald-400">Syncing...</p>
       </div>
       <div class="flex gap-2 items-center">
-      <select id="pdf-limit" class="bg-slate-800 text-xs md:text-sm rounded-lg px-2 py-2 border border-slate-700">
+        <select id="pdf-limit" class="bg-slate-800 text-xs md:text-sm rounded-lg px-2 py-2 border border-slate-700">
           <option value="50">Last 50</option>
           <option value="200" selected>Last 200</option>
           <option value="500">Last 500</option>
@@ -47,7 +47,7 @@
       </button>
     </nav>
 
-    <!-- Global Bankroll / Base Bet Controls -->
+    <!-- Global Controls -->
     <section class="bg-slate-900 rounded-xl border border-slate-800 p-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
       <div>
         <label class="block text-slate-400 mb-1">Start Bankroll (NGN)</label>
@@ -78,19 +78,15 @@
 
     <!-- ==================== TAB 1: LIVE STAKES & LEDGER ==================== -->
     <div id="tab-advisor" class="space-y-4">
-      <!-- Strategy Selector & Next Stake Advisor Card -->
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <h2 class="text-sm font-bold text-amber-400">Next Draw Stake Advisor</h2>
           <span id="adv-pool" class="text-xs text-slate-400">Loading draws...</span>
         </div>
-
         <select id="adv-strat" onchange="refreshAdvisor()" class="w-full bg-slate-800 rounded-lg p-2.5 text-xs border border-slate-700"></select>
-
         <div id="adv-next-card" class="space-y-3 text-xs"></div>
       </section>
 
-      <!-- Full Draw-by-Draw Win/Loss Ledger for Selected Strategy -->
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <h2 class="text-sm font-bold text-slate-200">Every Win & Loss Draw-by-Draw</h2>
@@ -103,13 +99,15 @@
         <div id="adv-ledger" class="overflow-x-auto max-h-96 overflow-y-auto"></div>
       </section>
 
-      <!-- All-19 Live Control Board -->
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
-        <div class="flex justify-between items-center">
-          <h2 class="text-sm font-bold text-emerald-400">All 19 Strategies Live Control Board</h2>
-          <span class="text-xs text-slate-400">Tap any row to inspect</span>
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h2 class="text-sm font-bold text-emerald-400">All Strategies Control Board</h2>
+          <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+            <input id="hide-weak" type="checkbox" onchange="refreshViews()" class="rounded bg-slate-800 border-slate-700" />
+            Hide Zero / &lt;1% ROI
+          </label>
         </div>
-        <div id="all19-board" class="overflow-x-auto"></div>
+        <div id="all-board" class="overflow-x-auto"></div>
       </section>
     </div>
 
@@ -118,8 +116,8 @@
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-4">
         <div class="flex flex-wrap gap-2 justify-between items-center">
           <h2 class="text-base font-bold text-amber-400">Compare All 4 Staking Modes</h2>
-          <button onclick="scanAll19()" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-            Rank All 19 Now
+          <button onclick="scanAll()" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+            Rank All Strategies
           </button>
         </div>
 
@@ -131,7 +129,7 @@
         </button>
 
         <div id="st-results" class="hidden space-y-3 pt-2 border-t border-slate-800 text-xs"></div>
-        <div id="all19-results" class="hidden space-y-2 pt-2 border-t border-slate-800 text-xs"></div>
+        <div id="all-results" class="hidden space-y-2 pt-2 border-t border-slate-800 text-xs"></div>
       </section>
     </div>
 
@@ -157,7 +155,6 @@
   </div>
 
   <script>
-    // Strict Section 1 Colour Rules (49 is strictly GOLD)
     function classifyBall(n) {
       if (n === 49) return "Gold";
       if (n % 3 === 1) return "Red";
@@ -508,14 +505,9 @@
             (sumBy(hist.slice(-6), d => d.G) - sumBy(hist.slice(-6), d => d.R)) >= 10 ||
             (sumBy(hist.slice(-18), d => d.G) - sumBy(hist.slice(-18), d => d.R)) >= 14;
           if (p1) return { pick: "RB2+ RED", check: d => d.R2 };
-
-          const p2 =
-            cnt(hist.slice(-10), d => d.G2) >= 9 ||
-            cnt(hist.slice(-12), d => d.G2) >= 11;
+          const p2 = cnt(hist.slice(-10), d => d.G2) >= 9 || cnt(hist.slice(-12), d => d.G2) >= 11;
           if (p2) return { pick: "RB2+ GREEN", check: d => d.G2 };
-
-          if (last.B <= 1 && sumBy(hist.slice(-8), d => d.B) >= 20)
-            return { pick: "RB2+ BLUE", check: d => d.B2 };
+          if (last.B <= 1 && sumBy(hist.slice(-8), d => d.B) >= 20) return { pick: "RB2+ BLUE", check: d => d.B2 };
           return null;
         },
       },
@@ -533,14 +525,9 @@
             cnt(hist.slice(-12), d => d.R2) <= 4 ||
             (cnt(hist.slice(-14), d => d.B2) - cnt(hist.slice(-14), d => d.R2)) >= 6;
           if (p1) return { pick: "RB2+ RED", check: d => d.R2 };
-
-          const p2 =
-            cnt(hist.slice(-10), d => d.G2) >= 9 ||
-            cnt(hist.slice(-12), d => d.G2) >= 11;
+          const p2 = cnt(hist.slice(-10), d => d.G2) >= 9 || cnt(hist.slice(-12), d => d.G2) >= 11;
           if (p2) return { pick: "RB2+ GREEN", check: d => d.G2 };
-
-          if (last.B <= 1 && sumBy(hist.slice(-8), d => d.B) >= 20)
-            return { pick: "RB2+ BLUE", check: d => d.B2 };
+          if (last.B <= 1 && sumBy(hist.slice(-8), d => d.B) >= 20) return { pick: "RB2+ BLUE", check: d => d.B2 };
           return null;
         },
       },
@@ -707,12 +694,10 @@
         if (s.after) s.after(d, sig, won, st, hist);
       }
 
-      // Compute exact NEXT DRAW state & stakes
       const nextSig = s.eval(drawsChrono, st);
       let nextPickStake = busted ? 0 : computeStakePerPick(s, mode, bankroll, peak, baseBet, progStakePick, curW, curL, dalUnits, posIdx);
       let nextTotalStake = Math.min(bankroll, nextPickStake * s.picks);
 
-      // Compute "If Win" and "If Loss" preview stakes
       let ifWinStake = 0, ifLossStake = 0;
       if (!busted && nextTotalStake >= 10 * s.picks) {
         const winBal = bankroll - nextTotalStake + nextTotalStake * effOdds;
@@ -741,11 +726,10 @@
         finalBank: bankroll, roi,
         logs: [...logs].reverse(),
         nextSig, nextPickStake, nextTotalStake, ifWinStake, ifLossStake,
-        paused: !!st.paused, progStep, dalUnits,
+        paused: !!st.paused,
       };
     }
 
-    // Populate dropdowns
     const advSel = document.getElementById("adv-strat");
     const btSel = document.getElementById("st-id");
     STRATEGIES.forEach(s => {
@@ -763,6 +747,7 @@
         base: Math.max(10, parseFloat(document.getElementById("st-base").value) || 500),
         modeSel: document.getElementById("st-mode").value,
         smart: document.getElementById("st-smart").value === "true",
+        hideWeak: document.getElementById("hide-weak").checked,
       };
     }
 
@@ -773,8 +758,7 @@
     function switchTab(tab) {
       ["advisor", "backtest", "draws"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById(`tab-btn-${t}`);
-        btn.className = t === tab
+        document.getElementById(`tab-btn-${t}`).className = t === tab
           ? "py-2 rounded-lg bg-amber-500 text-black"
           : "py-2 rounded-lg text-slate-300";
       });
@@ -783,8 +767,7 @@
     function setLedgerFilter(f) {
       ledgerFilter = f;
       ["all", "win", "loss"].forEach(x => {
-        const b = document.getElementById(`flt-${x}`);
-        b.className = x === f
+        document.getElementById(`flt-${x}`).className = x === f
           ? "px-2.5 py-1 rounded bg-slate-600 font-bold text-white"
           : `px-2.5 py-1 rounded bg-slate-800 ${x === "win" ? "text-emerald-400" : x === "loss" ? "text-rose-400" : "text-slate-300"}`;
       });
@@ -795,6 +778,13 @@
       advSel.value = id;
       refreshAdvisor();
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function inspectFromRank(id) {
+      btSel.value = id;
+      onStrategyChange();
+      verifySelected();
+      document.getElementById("st-results").scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function refreshAdvisor() {
@@ -817,7 +807,7 @@
 
       let badgeHtml = `<span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">WAIT (No Signal)</span>`;
       if (res.busted) badgeHtml = `<span class="px-2 py-0.5 rounded bg-rose-700 text-white font-bold">BUSTED (Balance Too Low)</span>`;
-      else if (res.paused) badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-900 text-amber-300 font-bold">PAUSED (Waiting Natural Reset)</span>`;
+      else if (res.paused) badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-900 text-amber-300 font-bold">PAUSED (Waiting Reset)</span>`;
       else if (res.nextSig) badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold">BET NOW</span>`;
 
       const pickTxt = res.nextSig ? res.nextSig.pick : (res.paused ? "Standby until natural hit" : "Wait for next trigger");
@@ -862,12 +852,7 @@
         <p class="text-slate-400">Current Streak: <b>${res.curW > 0 ? res.curW + "W" : res.curL + "L"}</b> • Max Streaks: <b>${res.maxW}W / ${res.maxL}L</b> • Current DD: <b>${res.curDD.toFixed(1)}%</b> (Max ${res.maxDD.toFixed(1)}%)</p>
       `;
 
-      // Filter ledger rows
-      const rows = res.logs.filter(r => {
-        if (ledgerFilter === "win") return r.won;
-        if (ledgerFilter === "loss") return !r.won;
-        return true;
-      });
+      const rows = res.logs.filter(r => ledgerFilter === "win" ? r.won : ledgerFilter === "loss" ? !r.won : true);
 
       if (rows.length === 0) {
         ledgerBox.innerHTML = `<p class="text-slate-500 text-xs py-3">No matching triggered draws yet for this strategy.</p>`;
@@ -901,21 +886,24 @@
       }
     }
 
-    function refreshAll19Board() {
-      const board = document.getElementById("all19-board");
+    function refreshAllBoard() {
+      const board = document.getElementById("all-board");
       if (cachedAllChrono.length < 2) {
         board.innerHTML = `<p class="text-slate-500 text-xs">Waiting for draws...</p>`;
         return;
       }
-      const { bank, base, modeSel, smart } = getGlobalInputs();
+      const { bank, base, modeSel, smart, hideWeak } = getGlobalInputs();
 
-      const items = STRATEGIES.map(s => {
+      let items = STRATEGIES.map(s => {
         const mode = resolveMode(s, modeSel);
         const res = simulateStrategy(s, cachedAllChrono, mode, bank, base, smart);
         return { s, mode, res };
       });
+      if (hideWeak) items = items.filter(x => x.res.bets > 0 && x.res.roi >= 1.0);
 
-      board.innerHTML = `
+      board.innerHTML = items.length === 0
+        ? `<p class="text-slate-400 text-xs">No strategies cleared +1% ROI yet in this mode.</p>`
+        : `
         <table class="w-full text-left text-xs">
           <thead class="bg-slate-800 text-slate-300">
             <tr>
@@ -951,10 +939,11 @@
 
     function refreshViews() {
       refreshAdvisor();
-      refreshAll19Board();
+      refreshAllBoard();
+      if (!document.getElementById("st-results").classList.contains("hidden")) verifySelected();
+      if (!document.getElementById("all-results").classList.contains("hidden")) scanAll();
     }
 
-    // Backtester Tab Functions
     function onStrategyChange() {
       const s = STRATEGIES.find(x => x.id === btSel.value);
       const topTxt = s.top3.map((m, i) => `#${i + 1} ${MODE_NAMES[m]}`).join(" · ");
@@ -1013,26 +1002,45 @@
       `;
     }
 
-    function scanAll19() {
-      const box = document.getElementById("all19-results");
+    function scanAll() {
+      const box = document.getElementById("all-results");
       box.classList.remove("hidden");
       if (cachedAllChrono.length < 10) {
         box.innerHTML = `<p class="text-rose-400">Need more draws first.</p>`;
         return;
       }
-      const { bank, base, smart } = getGlobalInputs();
-      const ranked = STRATEGIES.map(s => ({
-        s, res: simulateStrategy(s, cachedAllChrono, s.top3[0], bank, base, smart),
-      })).sort((a, b) => b.res.roi - a.res.roi);
+      const { bank, base, modeSel, smart, hideWeak } = getGlobalInputs();
+      let ranked = STRATEGIES.map(s => {
+        const activeMode = resolveMode(s, modeSel);
+        const all4 = ["maxwin", "comp", "prog", "flat"].map(m =>
+          simulateStrategy(s, cachedAllChrono, m, bank, base, smart)
+        );
+        const mainRes = all4.find(r => r.mode === activeMode);
+        return { s, activeMode, mainRes, all4 };
+      }).sort((a, b) => b.mainRes.roi - a.mainRes.roi);
 
+      if (hideWeak) ranked = ranked.filter(x => x.mainRes.bets > 0 && x.mainRes.roi >= 1.0);
+
+      const modeTitle = modeSel === "auto" ? "#1 Recommended Each" : MODE_NAMES[modeSel];
       box.innerHTML = `
-        <p class="text-indigo-400 font-bold">All 19 Ranked on Your ${cachedAllChrono.length} Draws (#1 Staking Each):</p>
-        ${ranked.map(({ s, res }, idx) => `
-          <div class="flex justify-between items-center bg-slate-800/60 px-2.5 py-1.5 rounded">
-            <span>${idx + 1}. <b>#${s.rank} ${s.name}</b> [${MODE_NAMES[s.top3[0]]}] (${res.bets} bets, ${res.winRate.toFixed(0)}%W)</span>
-            <span class="font-bold ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${res.roi >= 0 ? "+" : ""}${res.roi.toFixed(2)}%</span>
-          </div>
-        `).join("")}
+        <p class="text-indigo-400 font-bold">All ${STRATEGIES.length} Ranked (${cachedAllChrono.length} draws • ${modeTitle}) — Tap any row:</p>
+        ${ranked.map(({ s, activeMode, mainRes, all4 }, idx) => {
+          const pnl = mainRes.finalBank - bank;
+          const mini = all4.map(r => {
+            const tag = r.mode === "maxwin" ? "MW" : r.mode === "comp" ? "Comp" : r.mode === "prog" ? "Prog" : "Flat";
+            const rem = r.mode === s.removed ? "line-through text-slate-500" : (r.roi >= 0 ? "text-emerald-300" : "text-rose-300");
+            return `<span class="${rem}">${tag}:${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(1)}%</span>`;
+          }).join(" · ");
+          return `
+            <div onclick="inspectFromRank('${s.id}')" class="cursor-pointer bg-slate-800/70 hover:bg-slate-800 px-2.5 py-2 rounded space-y-1">
+              <div class="flex justify-between items-center gap-2">
+                <span>${idx + 1}. <b>#${s.rank} ${s.name}</b> [${MODE_NAMES[activeMode]}] (${mainRes.bets} bets, ${mainRes.winRate.toFixed(0)}%W)</span>
+                <span class="font-bold whitespace-nowrap ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(1)}% (${pnl >= 0 ? "+" : ""}${fmtN(pnl)})</span>
+              </div>
+              <div class="text-[10px] font-mono">${mini}</div>
+            </div>
+          `;
+        }).join("") || '<p class="text-slate-400">No strategies match filter.</p>'}
       `;
     }
 
@@ -1074,23 +1082,27 @@
       const limit = document.getElementById("pdf-limit").value;
       window.location.href = `/api/export-pdf?limit=${limit}`;
     }
-function downloadCSV() {
+
+    function downloadCSV() {
       const limit = document.getElementById("pdf-limit").value;
       window.location.href = `/api/export-csv?limit=${limit}`;
     }
+
     async function loadDashboard() {
       try {
         const [drawsRes, statsRes, allRes] = await Promise.all([
           fetch("/api/draws?limit=30"),
           fetch("/api/stats?window=100"),
-          fetch("/api/draws?limit=5000"),
+          fetch("/api/draws?limit=10000"),
         ]);
         const draws = (await drawsRes.json()).map(enrichDraw);
         const stats = await statsRes.json();
         const allRaw = await allRes.json();
-        localStorage.setItem("cached_draws", JSON.stringify(draws));
-        localStorage.setItem("cached_stats", JSON.stringify(stats));
-        localStorage.setItem("cached_all_draws", JSON.stringify(allRaw));
+        try {
+          localStorage.setItem("cached_draws", JSON.stringify(draws));
+          localStorage.setItem("cached_stats", JSON.stringify(stats));
+          localStorage.setItem("cached_all_draws", JSON.stringify(allRaw.slice(0, 3000)));
+        } catch {}
         cachedAllChrono = allRaw.map(enrichDraw).reverse();
         renderDrawsTab(draws, stats, false);
         refreshViews();

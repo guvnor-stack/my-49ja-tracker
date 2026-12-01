@@ -15,14 +15,21 @@
         <p id="status" class="text-xs text-emerald-400">Syncing...</p>
       </div>
       <div class="flex gap-2 items-center">
-        <select id="pdf-limit" class="bg-slate-800 text-xs md:text-sm rounded-lg px-2 py-2 border border-slate-700">
+      <select id="pdf-limit" class="bg-slate-800 text-xs md:text-sm rounded-lg px-2 py-2 border border-slate-700">
           <option value="50">Last 50</option>
           <option value="200" selected>Last 200</option>
           <option value="500">Last 500</option>
-          <option value="2000">Last 2000</option>
+          <option value="2000">Last 2,000</option>
+          <option value="5000">Last 5,000</option>
+          <option value="10000">Last 10,000</option>
+          <option value="25000">Last 25,000</option>
+          <option value="50000">Last 50,000</option>
         </select>
         <button onclick="downloadPDF()" class="bg-emerald-600 text-white text-xs md:text-sm font-semibold px-3 py-2 rounded-lg">
-          Download PDF
+          PDF
+        </button>
+        <button onclick="downloadCSV()" class="bg-sky-600 text-white text-xs md:text-sm font-semibold px-3 py-2 rounded-lg">
+          CSV
         </button>
       </div>
     </header>
@@ -1067,7 +1074,10 @@
       const limit = document.getElementById("pdf-limit").value;
       window.location.href = `/api/export-pdf?limit=${limit}`;
     }
-
+function downloadCSV() {
+      const limit = document.getElementById("pdf-limit").value;
+      window.location.href = `/api/export-csv?limit=${limit}`;
+    }
     async function loadDashboard() {
       try {
         const [drawsRes, statsRes, allRes] = await Promise.all([

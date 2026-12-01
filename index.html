@@ -47,7 +47,7 @@
       </button>
     </nav>
 
-    <!-- Global Controls -->
+    <!-- Global Bankroll / Base Bet Controls -->
     <section class="bg-slate-900 rounded-xl border border-slate-800 p-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
       <div>
         <label class="block text-slate-400 mb-1">Start Bankroll (NGN)</label>
@@ -100,14 +100,11 @@
       </section>
 
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <h2 class="text-sm font-bold text-emerald-400">All Strategies Control Board</h2>
-          <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
-            <input id="hide-weak" type="checkbox" onchange="refreshViews()" class="rounded bg-slate-800 border-slate-700" />
-            Hide Zero / &lt;1% ROI
-          </label>
+        <div class="flex justify-between items-center">
+          <h2 class="text-sm font-bold text-emerald-400">All 13 Strategies Live Control Board</h2>
+          <span class="text-xs text-slate-400">Tap any row to inspect</span>
         </div>
-        <div id="all-board" class="overflow-x-auto"></div>
+        <div id="all19-board" class="overflow-x-auto"></div>
       </section>
     </div>
 
@@ -116,8 +113,8 @@
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-4">
         <div class="flex flex-wrap gap-2 justify-between items-center">
           <h2 class="text-base font-bold text-amber-400">Compare All 4 Staking Modes</h2>
-          <button onclick="scanAll()" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-            Rank All Strategies
+          <button onclick="scanAll19()" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+            Rank All 13 Now
           </button>
         </div>
 
@@ -129,7 +126,7 @@
         </button>
 
         <div id="st-results" class="hidden space-y-3 pt-2 border-t border-slate-800 text-xs"></div>
-        <div id="all-results" class="hidden space-y-2 pt-2 border-t border-slate-800 text-xs"></div>
+        <div id="all19-results" class="hidden space-y-2 pt-2 border-t border-slate-800 text-xs"></div>
       </section>
     </div>
 
@@ -211,58 +208,10 @@
       });
     }
 
+    // 13 Remaining Strategies (9 weak strategies removed)
     const STRATEGIES = [
       {
-        id: "rb0_blue_gap20", rank: 1, name: "RB0 BLUE 20d (12.0x)", picks: 1, odds: 12.0,
-        top3: ["maxwin", "prog", "comp"], removed: "flat", compPct: 0.25,
-        mw: { type: "regime_adapt", basePct: 0.25, hotAdd: 0.25, maxHotW: 4, coldMult: 1 },
-        initState: () => ({}),
-        eval: (hist) => hist.length >= 20 && streakTail(hist, d => d.B >= 1) >= 20 ? { pick: "RB0 BLUE", check: d => d.B === 0 } : null,
-      },
-      {
-        id: "rb0_blue_gap18_p5", rank: 2, name: "RB0 BLUE P5 Shield (12.0x)", picks: 1, odds: 12.0,
-        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 0.50,
-        mw: { type: "dal_eq", basePct: 0.1, maxUnits: 6 },
-        initState: () => ({ paused: false, blockLosses: 0, nz: 0 }),
-        eval: (hist, st) => (!st.paused && st.nz >= 18) ? { pick: "RB0 BLUE", check: d => d.B === 0 } : null,
-        after: (d, sig, won, st) => {
-          if (sig) {
-            if (won) { st.blockLosses = 0; st.nz = 0; }
-            else { st.blockLosses++; st.nz++; if (st.blockLosses >= 5) { st.paused = true; st.blockLosses = 0; } }
-          } else {
-            if (d.B === 0) { st.paused = false; st.blockLosses = 0; st.nz = 0; }
-            else st.nz++;
-          }
-        },
-      },
-      {
-        id: "rb2_red_cold_surge", rank: 3, name: "RB2+ RED Surge (1.50x)", picks: 1, odds: 1.5,
-        top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 5.0,
-        mw: { type: "pos_cycle_eq", basePct: 3.0, ladder: [1, 1.5, 2.25, 3.25] },
-        initState: () => ({}),
-        eval: (hist) => {
-          if (hist.length < 18) return null;
-          const ok = cnt(hist.slice(-12), d => d.R2) <= 4 || cnt(hist.slice(-16), d => d.R2) <= 6 ||
-                     cnt(hist.slice(-18), d => d.R2) <= 7 || streakTail(hist, d => !d.R2) >= 4;
-          return ok ? { pick: "RB2+ RED", check: d => d.R2 } : null;
-        },
-      },
-      {
-        id: "col3_pause2_prog", rank: 4, name: "3-Col 5+ Pause2 (85x / 3 picks)", picks: 3, odds: 85.0,
-        top3: ["maxwin", "flat", "prog"], removed: "comp", compPct: 0.25,
-        mw: { type: "dal_eq", basePct: 0.1, maxUnits: 4 },
-        initState: () => ({ paused: false, blockLosses: 0 }),
-        eval: (hist, st) => !st.paused ? { pick: "R5+ / G5+ / B5+", check: d => d.R >= 5 || d.G >= 5 || d.B >= 5 } : null,
-        after: (d, sig, won, st) => {
-          const hit5 = d.R >= 5 || d.G >= 5 || d.B >= 5;
-          if (sig) {
-            if (hit5) st.blockLosses = 0;
-            else { st.blockLosses++; if (st.blockLosses >= 2) { st.paused = true; st.blockLosses = 0; } }
-          } else if (hit5) { st.paused = false; st.blockLosses = 0; }
-        },
-      },
-      {
-        id: "rb2_sovereign_crown", rank: 5, name: "Sovereign Crown (1.50x)", picks: 1, odds: 1.5,
+        id: "rb2_sovereign_crown", rank: 1, name: "Sovereign Crown (1.50x)", picks: 1, odds: 1.5,
         top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 2.0,
         mw: { type: "rebound_eq", basePct: 1.5, mult: 3, capL: 1 },
         initState: () => ({}),
@@ -287,56 +236,14 @@
         },
       },
       {
-        id: "dom_col_w8_lead5", rank: 6, name: "8-Dr Col 5+ Lead (3.80x)", picks: 1, odds: 3.8,
-        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 3.0,
-        mw: { type: "hybrid_surge", basePct: 2.5, rec1Mult: 2, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
-        initState: () => ({}),
-        eval: (hist) => {
-          if (hist.length < 8) return null;
-          const w8 = hist.slice(-8);
-          const arr = [
-            { col: "RED", c: cnt(w8, d => d.winCol === "RED") },
-            { col: "GREEN", c: cnt(w8, d => d.winCol === "GREEN") },
-            { col: "BLUE", c: cnt(w8, d => d.winCol === "BLUE") },
-          ].sort((a, b) => b.c - a.c);
-          return (arr[0].c - arr[1].c >= 5) ? { pick: `WinCol ${arr[0].col}`, check: d => d.winCol === arr[0].col } : null;
-        },
-      },
-      {
-        id: "bet_zero3_super_compound", rank: 7, name: "BZ3 Super-Comp (1.45x)", picks: 1, odds: 1.45,
-        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 7.0,
-        mw: { type: "regime_adapt", basePct: 5.0, hotAdd: 0.25, maxHotW: 4, coldMult: 1 },
-        initState: () => ({}),
-        eval: (hist) => {
-          if (hist.length < 8) return null;
-          const last = hist[hist.length - 1];
-          const t7 = topBalls(hist, 7, true).slice(0, 3);
-          if (t7.length === 3 && t7[0].count >= 5 && sumBy(t7, x => x.count) >= 12 && cnt(t7, x => last.balls.includes(x.ball)) >= 2) {
-            const set = t7.map(x => x.ball);
-            return { pick: `BZ3 [${set.join(",")}]`, check: d => set.every(b => !d.balls.includes(b)) };
-          }
-          const t6 = topBalls(hist, 6, true).slice(0, 3);
-          if (t6.length === 3 && t6[0].count >= 5 && (sumBy(t6, x => x.count) >= 10 || cnt(t6, x => last.balls.includes(x.ball)) === 3)) {
-            const set = t6.map(x => x.ball);
-            return { pick: `BZ3 [${set.join(",")}]`, check: d => set.every(b => !d.balls.includes(b)) };
-          }
-          const t8 = topBalls(hist, 8, true).slice(0, 3);
-          if (t8.length === 3 && t8[0].count >= 6 && sumBy(t8, x => x.count) >= 8 && cnt(t8, x => last.balls.includes(x.ball)) === 3) {
-            const set = t8.map(x => x.ball);
-            return { pick: `BZ3 [${set.join(",")}]`, check: d => set.every(b => !d.balls.includes(b)) };
-          }
-          return null;
-        },
-      },
-      {
-        id: "rb2_green_9of10", rank: 8, name: "RB2+ GREEN 9/10 (1.50x)", picks: 1, odds: 1.5,
+        id: "rb2_green_9of10", rank: 2, name: "RB2+ GREEN 9/10 (1.50x)", picks: 1, odds: 1.5,
         top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 3.0,
         mw: { type: "dal_eq", basePct: 1.5, maxUnits: 6 },
         initState: () => ({}),
         eval: (hist) => (hist.length >= 10 && cnt(hist.slice(-10), d => d.G2) >= 9) ? { pick: "RB2+ GREEN", check: d => d.G2 } : null,
       },
       {
-        id: "rb2_nexus_rebound", rank: 9, name: "RB2+ MW Nexus (1.50x)", picks: 1, odds: 1.5,
+        id: "rb2_nexus_rebound", rank: 3, name: "RB2+ MW Nexus (1.50x)", picks: 1, odds: 1.5,
         top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 2.5,
         mw: { type: "rebound_eq", basePct: 2.0, mult: 2, capL: 1 },
         initState: () => ({}),
@@ -353,7 +260,7 @@
         },
       },
       {
-        id: "rb2_tri_wave_fast", rank: 10, name: "RB2+ Tri-Wave (1.50x)", picks: 1, odds: 1.5,
+        id: "rb2_tri_wave_fast", rank: 4, name: "RB2+ Tri-Wave (1.50x)", picks: 1, odds: 1.5,
         top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 2.5,
         mw: { type: "dal_eq", basePct: 1.5, maxUnits: 4 },
         initState: () => ({}),
@@ -365,7 +272,7 @@
         },
       },
       {
-        id: "rb2_rapid_5draw_pulse", rank: 11, name: "RB2+ 5-Dr Pulse (1.50x)", picks: 1, odds: 1.5,
+        id: "rb2_rapid_5draw_pulse", rank: 5, name: "RB2+ 5-Dr Pulse (1.50x)", picks: 1, odds: 1.5,
         top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 2.0,
         mw: { type: "rebound_eq", basePct: 1.5, mult: 2, capL: 2 },
         initState: () => ({}),
@@ -377,7 +284,7 @@
         },
       },
       {
-        id: "rb2_dual_blitz", rank: 12, name: "RB2+ Dual Blitz (1.50x)", picks: 1, odds: 1.5,
+        id: "rb2_dual_blitz", rank: 6, name: "RB2+ Dual Blitz (1.50x)", picks: 1, odds: 1.5,
         top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 1.5,
         mw: { type: "dd_ratchet", basePct: 2.0, ddTrig: 10, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
         initState: () => ({}),
@@ -389,7 +296,7 @@
         },
       },
       {
-        id: "antidraw_cluster_shield", rank: 13, name: "Anti-DRAW Shield (3.80x / 3 picks)", picks: 3, odds: 3.8,
+        id: "antidraw_cluster_shield", rank: 7, name: "Anti-DRAW Shield (3.80x / 3 picks)", picks: 3, odds: 3.8,
         top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 5.0,
         mw: { type: "rebound_eq", basePct: 5.0, mult: 3, capL: 2 },
         initState: () => ({}),
@@ -401,14 +308,14 @@
         },
       },
       {
-        id: "rb2_green_hot_7", rank: 14, name: "RB2+ GREEN 7d (1.50x)", picks: 1, odds: 1.5,
+        id: "rb2_green_hot_7", rank: 8, name: "RB2+ GREEN 7d (1.50x)", picks: 1, odds: 1.5,
         top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 2.5,
         mw: { type: "dal_eq", basePct: 1.5, maxUnits: 6 },
         initState: () => ({}),
         eval: (hist) => (hist.length >= 7 && streakTail(hist, d => d.G2) >= 7) ? { pick: "RB2+ GREEN", check: d => d.G2 } : null,
       },
       {
-        id: "rb2_red_green_twin", rank: 15, name: "RB2+ 4-Dr Twin (1.50x)", picks: 1, odds: 1.5,
+        id: "rb2_red_green_twin", rank: 9, name: "RB2+ 4-Dr Twin (1.50x)", picks: 1, odds: 1.5,
         top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 1.5,
         mw: { type: "linear_step_eq", basePct: 1.5, stepAdd: 0.5, maxCapL: 4 },
         initState: () => ({}),
@@ -420,7 +327,7 @@
         },
       },
       {
-        id: "dragon_15_pause20", rank: 16, name: "Dragon 15 P20 (175.0x)", picks: 1, odds: 175.0,
+        id: "dragon_15_pause20", rank: 10, name: "Dragon 15 P20 (175.0x)", picks: 1, odds: 175.0,
         top3: ["flat", "prog", "maxwin"], removed: "comp", compPct: 0.08,
         mw: { type: "linear_step_eq", basePct: 0.03, stepAdd: 0.5, maxCapL: 4 },
         initState: () => ({ paused: false, blockLosses: 0 }),
@@ -440,22 +347,7 @@
         },
       },
       {
-        id: "antidraw_rapid_velocity", rank: 17, name: "Anti-DRAW 81% Fast (3.80x / 3 picks)", picks: 3, odds: 3.8,
-        top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 3.0,
-        mw: { type: "paroli_eq", basePct: 1.5, mult: 2, capW: 3 },
-        initState: () => ({}),
-        eval: (hist) => {
-          if (hist.length < 13) return null;
-          const ok = cnt(hist.slice(-8), d => d.winCol === "RED") >= 5 ||
-                     cnt(hist.slice(-8), d => d.winCol === "BLUE") >= 5 ||
-                     cnt(hist.slice(-5), d => d.winCol === "GREEN") >= 4 ||
-                     cnt(hist.slice(-10), d => d.winCol === "DRAW") >= 6 ||
-                     cnt(hist.slice(-13), d => d.winCol === "DRAW") >= 7;
-          return ok ? { pick: "WinCol R+G+B", check: d => d.winCol !== "DRAW" } : null;
-        },
-      },
-      {
-        id: "bet_zero_burst_fade", rank: 18, name: "BZ2 Burst Fade (1.25x)", picks: 1, odds: 1.25,
+        id: "bet_zero_burst_fade", rank: 11, name: "BZ2 Burst Fade (1.25x)", picks: 1, odds: 1.25,
         top3: ["maxwin", "prog", "comp"], removed: "flat", compPct: 6.0,
         mw: { type: "rebound_eq", basePct: 7.0, mult: 3, capL: 2 },
         initState: () => ({}),
@@ -476,21 +368,7 @@
         },
       },
       {
-        id: "antidraw_momentum_shield", rank: 19, name: "Anti-DRAW 82% Comp (3.80x / 3 picks)", picks: 3, odds: 3.8,
-        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 3.5,
-        mw: { type: "dd_ratchet", basePct: 4.0, ddTrig: 10, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
-        initState: () => ({}),
-        eval: (hist) => {
-          if (hist.length < 17) return null;
-          const ok = cnt(hist.slice(-8), d => d.winCol === "RED") >= 5 ||
-                     cnt(hist.slice(-5), d => d.winCol === "GREEN") >= 4 ||
-                     cnt(hist.slice(-13), d => d.winCol === "DRAW") >= 7 ||
-                     cnt(hist.slice(-17), d => d.winCol === "DRAW") >= 9;
-          return ok ? { pick: "WinCol R+G+B", check: d => d.winCol !== "DRAW" } : null;
-        },
-      },
-      {
-        id: "rb2_royal_emerald", rank: 20, name: "Royal Emerald (1.50x)", picks: 1, odds: 1.5,
+        id: "rb2_royal_emerald", rank: 12, name: "Royal Emerald (1.50x)", picks: 1, odds: 1.5,
         top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 3.0,
         mw: { type: "dal_eq", basePct: 2.0, maxUnits: 4 },
         initState: () => ({}),
@@ -512,7 +390,7 @@
         },
       },
       {
-        id: "rb2_imperial_diamond", rank: 21, name: "Imperial Diamond (1.50x)", picks: 1, odds: 1.5,
+        id: "rb2_imperial_diamond", rank: 13, name: "Imperial Diamond (1.50x)", picks: 1, odds: 1.5,
         top3: ["maxwin", "comp", "prog"], removed: "flat", compPct: 4.0,
         mw: { type: "dal_eq", basePct: 2.0, maxUnits: 6 },
         initState: () => ({}),
@@ -529,23 +407,6 @@
           if (p2) return { pick: "RB2+ GREEN", check: d => d.G2 };
           if (last.B <= 1 && sumBy(hist.slice(-8), d => d.B) >= 20) return { pick: "RB2+ BLUE", check: d => d.B2 };
           return null;
-        },
-      },
-      {
-        id: "antidraw_paroli_velocity", rank: 22, name: "Tight R+G+B Surge (3.80x / 3 picks)", picks: 3, odds: 3.8,
-        top3: ["maxwin", "comp", "flat"], removed: "prog", compPct: 3.5,
-        mw: { type: "dd_ratchet", basePct: 3.0, ddTrig: 8, shieldMult: 0.5, rec1Mult: 1.25, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
-        initState: () => ({}),
-        eval: (hist) => {
-          if (hist.length < 12) return null;
-          const last = hist[hist.length - 1];
-          if (last.balls.includes(49)) return null;
-          const w7 = hist.slice(-7);
-          const hotCol = cnt(w7, d => d.winCol === "RED") >= 4 ||
-                         cnt(w7, d => d.winCol === "BLUE") >= 4 ||
-                         cnt(w7, d => d.winCol === "GREEN") >= 4;
-          const dblDraw = streakTail(hist, d => d.winCol === "DRAW") >= 2;
-          return (hotCol || dblDraw) ? { pick: "WinCol R+G+B", check: d => d.winCol !== "DRAW" } : null;
         },
       },
     ];
@@ -726,7 +587,7 @@
         finalBank: bankroll, roi,
         logs: [...logs].reverse(),
         nextSig, nextPickStake, nextTotalStake, ifWinStake, ifLossStake,
-        paused: !!st.paused,
+        paused: !!st.paused, progStep, dalUnits,
       };
     }
 
@@ -747,7 +608,6 @@
         base: Math.max(10, parseFloat(document.getElementById("st-base").value) || 500),
         modeSel: document.getElementById("st-mode").value,
         smart: document.getElementById("st-smart").value === "true",
-        hideWeak: document.getElementById("hide-weak").checked,
       };
     }
 
@@ -758,7 +618,8 @@
     function switchTab(tab) {
       ["advisor", "backtest", "draws"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        document.getElementById(`tab-btn-${t}`).className = t === tab
+        const btn = document.getElementById(`tab-btn-${t}`);
+        btn.className = t === tab
           ? "py-2 rounded-lg bg-amber-500 text-black"
           : "py-2 rounded-lg text-slate-300";
       });
@@ -767,7 +628,8 @@
     function setLedgerFilter(f) {
       ledgerFilter = f;
       ["all", "win", "loss"].forEach(x => {
-        document.getElementById(`flt-${x}`).className = x === f
+        const b = document.getElementById(`flt-${x}`);
+        b.className = x === f
           ? "px-2.5 py-1 rounded bg-slate-600 font-bold text-white"
           : `px-2.5 py-1 rounded bg-slate-800 ${x === "win" ? "text-emerald-400" : x === "loss" ? "text-rose-400" : "text-slate-300"}`;
       });
@@ -778,13 +640,6 @@
       advSel.value = id;
       refreshAdvisor();
       window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function inspectFromRank(id) {
-      btSel.value = id;
-      onStrategyChange();
-      verifySelected();
-      document.getElementById("st-results").scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function refreshAdvisor() {
@@ -807,7 +662,7 @@
 
       let badgeHtml = `<span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">WAIT (No Signal)</span>`;
       if (res.busted) badgeHtml = `<span class="px-2 py-0.5 rounded bg-rose-700 text-white font-bold">BUSTED (Balance Too Low)</span>`;
-      else if (res.paused) badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-900 text-amber-300 font-bold">PAUSED (Waiting Reset)</span>`;
+      else if (res.paused) badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-900 text-amber-300 font-bold">PAUSED (Waiting Natural Reset)</span>`;
       else if (res.nextSig) badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold">BET NOW</span>`;
 
       const pickTxt = res.nextSig ? res.nextSig.pick : (res.paused ? "Standby until natural hit" : "Wait for next trigger");
@@ -852,7 +707,11 @@
         <p class="text-slate-400">Current Streak: <b>${res.curW > 0 ? res.curW + "W" : res.curL + "L"}</b> • Max Streaks: <b>${res.maxW}W / ${res.maxL}L</b> • Current DD: <b>${res.curDD.toFixed(1)}%</b> (Max ${res.maxDD.toFixed(1)}%)</p>
       `;
 
-      const rows = res.logs.filter(r => ledgerFilter === "win" ? r.won : ledgerFilter === "loss" ? !r.won : true);
+      const rows = res.logs.filter(r => {
+        if (ledgerFilter === "win") return r.won;
+        if (ledgerFilter === "loss") return !r.won;
+        return true;
+      });
 
       if (rows.length === 0) {
         ledgerBox.innerHTML = `<p class="text-slate-500 text-xs py-3">No matching triggered draws yet for this strategy.</p>`;
@@ -861,263 +720,4 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-slate-800 text-slate-300 sticky top-0">
               <tr>
-                <th class="p-2">Draw</th>
-                <th class="p-2">Pick</th>
-                <th class="p-2">Stake</th>
-                <th class="p-2">Result</th>
-                <th class="p-2">P/L</th>
-                <th class="p-2">Balance</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800">
-              ${rows.slice(0, 300).map(r => `
-                <tr class="${r.won ? "bg-emerald-950/20" : "bg-rose-950/20"}">
-                  <td class="p-2 font-mono">#${r.id}</td>
-                  <td class="p-2">${r.pick}</td>
-                  <td class="p-2 font-mono">${fmtN(r.totalStake)}</td>
-                  <td class="p-2 font-bold ${r.won ? "text-emerald-400" : "text-rose-400"}">${r.won ? "WIN" : "LOSS"} (${r.streak})</td>
-                  <td class="p-2 font-mono ${r.pnl >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.pnl >= 0 ? "+" : ""}${fmtN(r.pnl)}</td>
-                  <td class="p-2 font-mono">${fmtN(r.bal)}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        `;
-      }
-    }
-
-    function refreshAllBoard() {
-      const board = document.getElementById("all-board");
-      if (cachedAllChrono.length < 2) {
-        board.innerHTML = `<p class="text-slate-500 text-xs">Waiting for draws...</p>`;
-        return;
-      }
-      const { bank, base, modeSel, smart, hideWeak } = getGlobalInputs();
-
-      let items = STRATEGIES.map(s => {
-        const mode = resolveMode(s, modeSel);
-        const res = simulateStrategy(s, cachedAllChrono, mode, bank, base, smart);
-        return { s, mode, res };
-      });
-      if (hideWeak) items = items.filter(x => x.res.bets > 0 && x.res.roi >= 1.0);
-
-      board.innerHTML = items.length === 0
-        ? `<p class="text-slate-400 text-xs">No strategies cleared +1% ROI yet in this mode.</p>`
-        : `
-        <table class="w-full text-left text-xs">
-          <thead class="bg-slate-800 text-slate-300">
-            <tr>
-              <th class="p-2">Strategy</th>
-              <th class="p-2">Status</th>
-              <th class="p-2">Next Pick</th>
-              <th class="p-2">Next Stake</th>
-              <th class="p-2">W / L</th>
-              <th class="p-2">Balance</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-800">
-            ${items.map(({ s, mode, res }) => {
-              const statusTxt = res.busted ? `<span class="text-rose-500 font-bold">BUST</span>`
-                : res.paused ? `<span class="text-amber-400 font-bold">PAUSED</span>`
-                : res.nextSig ? `<span class="text-emerald-400 font-bold">BET NOW</span>`
-                : `<span class="text-slate-500">WAIT</span>`;
-              return `
-                <tr onclick="selectFromBoard('${s.id}')" class="cursor-pointer hover:bg-slate-800/60 ${res.nextSig ? "bg-emerald-950/20" : ""}">
-                  <td class="p-2"><b>#${s.rank}</b> ${s.name}<br><span class="text-[10px] text-slate-400">${MODE_NAMES[mode]}</span></td>
-                  <td class="p-2">${statusTxt}</td>
-                  <td class="p-2 font-semibold">${res.nextSig ? res.nextSig.pick : "-"}</td>
-                  <td class="p-2 font-mono font-bold ${res.nextSig ? "text-emerald-400" : "text-slate-500"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</td>
-                  <td class="p-2">${res.wins}W/${res.losses}L</td>
-                  <td class="p-2 font-mono ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.finalBank)}</td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      `;
-    }
-
-    function refreshViews() {
-      refreshAdvisor();
-      refreshAllBoard();
-      if (!document.getElementById("st-results").classList.contains("hidden")) verifySelected();
-      if (!document.getElementById("all-results").classList.contains("hidden")) scanAll();
-    }
-
-    function onStrategyChange() {
-      const s = STRATEGIES.find(x => x.id === btSel.value);
-      const topTxt = s.top3.map((m, i) => `#${i + 1} ${MODE_NAMES[m]}`).join(" · ");
-      document.getElementById("st-meta").innerHTML =
-        `<b>Top 3:</b> ${topTxt} &nbsp;|&nbsp; <span class="text-rose-400"><b>Removed:</b> ${MODE_NAMES[s.removed]}</span>`;
-    }
-    onStrategyChange();
-
-    function verifySelected() {
-      const box = document.getElementById("st-results");
-      box.classList.remove("hidden");
-      if (cachedAllChrono.length < 10) {
-        box.innerHTML = `<p class="text-rose-400">Need at least 10 saved draws.</p>`;
-        return;
-      }
-      const s = STRATEGIES.find(x => x.id === btSel.value);
-      const { bank, base, modeSel, smart } = getGlobalInputs();
-      const selectedMode = resolveMode(s, modeSel);
-
-      const allModes = [...s.top3, s.removed].map(m => ({
-        isRemoved: m === s.removed,
-        rankTag: m === s.removed ? "REMOVED" : `#${s.top3.indexOf(m) + 1}`,
-        ...simulateStrategy(s, cachedAllChrono, m, bank, base, smart),
-      }));
-      const mainRes = allModes.find(r => r.mode === selectedMode);
-
-      box.innerHTML = `
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">${MODE_NAMES[selectedMode]} Balance</p>
-            <p class="text-sm font-bold ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(mainRes.finalBank)} (${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(2)}%)</p>
-          </div>
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">Bets / Win Rate</p>
-            <p class="text-sm font-bold">${mainRes.bets} • ${mainRes.winRate.toFixed(1)}% (${mainRes.wins}W/${mainRes.losses}L)</p>
-          </div>
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">Max Streaks</p>
-            <p class="text-sm font-bold text-amber-400">${mainRes.maxW}W / ${mainRes.maxL}L</p>
-          </div>
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">Max Drawdown</p>
-            <p class="text-sm font-bold">${mainRes.busted ? '<span class="text-rose-500">BUSTED</span>' : mainRes.maxDD.toFixed(2) + "%"}</p>
-          </div>
-        </div>
-
-        <div class="space-y-1">
-          <p class="text-slate-400 font-semibold">All 4 Staking Modes Compared (${cachedAllChrono.length} draws):</p>
-          ${allModes.map(r => `
-            <div class="flex justify-between items-center px-2.5 py-1.5 rounded ${r.isRemoved ? "bg-rose-950/30 border border-rose-900/50" : "bg-slate-800/70"}">
-              <span><b>${r.rankTag}</b> ${MODE_NAMES[r.mode]} (${r.bets} bets, MaxDD ${r.maxDD.toFixed(1)}%)</span>
-              <span class="font-bold ${r.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(2)}%</span>
-            </div>
-          `).join("")}
-        </div>
-      `;
-    }
-
-    function scanAll() {
-      const box = document.getElementById("all-results");
-      box.classList.remove("hidden");
-      if (cachedAllChrono.length < 10) {
-        box.innerHTML = `<p class="text-rose-400">Need more draws first.</p>`;
-        return;
-      }
-      const { bank, base, modeSel, smart, hideWeak } = getGlobalInputs();
-      let ranked = STRATEGIES.map(s => {
-        const activeMode = resolveMode(s, modeSel);
-        const all4 = ["maxwin", "comp", "prog", "flat"].map(m =>
-          simulateStrategy(s, cachedAllChrono, m, bank, base, smart)
-        );
-        const mainRes = all4.find(r => r.mode === activeMode);
-        return { s, activeMode, mainRes, all4 };
-      }).sort((a, b) => b.mainRes.roi - a.mainRes.roi);
-
-      if (hideWeak) ranked = ranked.filter(x => x.mainRes.bets > 0 && x.mainRes.roi >= 1.0);
-
-      const modeTitle = modeSel === "auto" ? "#1 Recommended Each" : MODE_NAMES[modeSel];
-      box.innerHTML = `
-        <p class="text-indigo-400 font-bold">All ${STRATEGIES.length} Ranked (${cachedAllChrono.length} draws • ${modeTitle}) — Tap any row:</p>
-        ${ranked.map(({ s, activeMode, mainRes, all4 }, idx) => {
-          const pnl = mainRes.finalBank - bank;
-          const mini = all4.map(r => {
-            const tag = r.mode === "maxwin" ? "MW" : r.mode === "comp" ? "Comp" : r.mode === "prog" ? "Prog" : "Flat";
-            const rem = r.mode === s.removed ? "line-through text-slate-500" : (r.roi >= 0 ? "text-emerald-300" : "text-rose-300");
-            return `<span class="${rem}">${tag}:${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(1)}%</span>`;
-          }).join(" · ");
-          return `
-            <div onclick="inspectFromRank('${s.id}')" class="cursor-pointer bg-slate-800/70 hover:bg-slate-800 px-2.5 py-2 rounded space-y-1">
-              <div class="flex justify-between items-center gap-2">
-                <span>${idx + 1}. <b>#${s.rank} ${s.name}</b> [${MODE_NAMES[activeMode]}] (${mainRes.bets} bets, ${mainRes.winRate.toFixed(0)}%W)</span>
-                <span class="font-bold whitespace-nowrap ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(1)}% (${pnl >= 0 ? "+" : ""}${fmtN(pnl)})</span>
-              </div>
-              <div class="text-[10px] font-mono">${mini}</div>
-            </div>
-          `;
-        }).join("") || '<p class="text-slate-400">No strategies match filter.</p>'}
-      `;
-    }
-
-    function renderDrawsTab(draws, stats, offlineMode = false) {
-      document.getElementById("status").textContent = offlineMode
-        ? "Offline (Showing saved copy)"
-        : "Online • Live";
-
-      document.getElementById("stats-grid").innerHTML = `
-        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
-          <p class="text-slate-400 text-xs">Hi / Mid / Lo (Last ${stats.sample_size})</p>
-          <p class="font-semibold mt-1">Hi: ${stats.hilo_counts.Hi} • Mid: ${stats.hilo_counts.Mid} • Lo: ${stats.hilo_counts.Lo}</p>
-        </div>
-        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
-          <p class="text-slate-400 text-xs">Hot Numbers</p>
-          <p class="text-sm mt-1">${stats.hot_numbers.map(([n, c]) => `#${n}(${c}x)`).join(", ") || "Waiting..."}</p>
-        </div>
-        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
-          <p class="text-slate-400 text-xs">Longest Droughts</p>
-          <p class="text-sm mt-1">${stats.longest_droughts.map(([n, d]) => `#${n}(${d})`).join(", ") || "Waiting..."}</p>
-        </div>
-      `;
-
-      document.getElementById("draws-body").innerHTML = draws.map(d => `
-        <tr>
-          <td class="p-3 font-mono">${d.draw_id}</td>
-          <td class="p-3 flex gap-1">
-            ${d.balls.map((b, i) => `<span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${colorBadge[d.ball_colors[i]]}">${b}</span>`).join("")}
-          </td>
-          <td class="p-3 font-semibold">${d.total_sum}</td>
-          <td class="p-3">${d.hilo}</td>
-          <td class="p-3 font-mono">${d.R}/${d.B}/${d.G}</td>
-          <td class="p-3 font-semibold">${d.winCol}</td>
-        </tr>
-      `).join("");
-    }
-
-    function downloadPDF() {
-      const limit = document.getElementById("pdf-limit").value;
-      window.location.href = `/api/export-pdf?limit=${limit}`;
-    }
-
-    function downloadCSV() {
-      const limit = document.getElementById("pdf-limit").value;
-      window.location.href = `/api/export-csv?limit=${limit}`;
-    }
-
-    async function loadDashboard() {
-      try {
-        const [drawsRes, statsRes, allRes] = await Promise.all([
-          fetch("/api/draws?limit=30"),
-          fetch("/api/stats?window=100"),
-          fetch("/api/draws?limit=10000"),
-        ]);
-        const draws = (await drawsRes.json()).map(enrichDraw);
-        const stats = await statsRes.json();
-        const allRaw = await allRes.json();
-        try {
-          localStorage.setItem("cached_draws", JSON.stringify(draws));
-          localStorage.setItem("cached_stats", JSON.stringify(stats));
-          localStorage.setItem("cached_all_draws", JSON.stringify(allRaw.slice(0, 3000)));
-        } catch {}
-        cachedAllChrono = allRaw.map(enrichDraw).reverse();
-        renderDrawsTab(draws, stats, false);
-        refreshViews();
-      } catch {
-        const draws = JSON.parse(localStorage.getItem("cached_draws") || "[]").map(enrichDraw);
-        const stats = JSON.parse(localStorage.getItem("cached_stats") || '{"sample_size":0,"hilo_counts":{"Hi":0,"Mid":0,"Lo":0},"hot_numbers":[],"longest_droughts":[]}');
-        const allRaw = JSON.parse(localStorage.getItem("cached_all_draws") || "[]");
-        cachedAllChrono = allRaw.map(enrichDraw).reverse();
-        renderDrawsTab(draws, stats, true);
-        refreshViews();
-      }
-    }
-
-    loadDashboard();
-    setInterval(loadDashboard, 15000);
-  </script>
-</body>
-</html>
+                <th class="p

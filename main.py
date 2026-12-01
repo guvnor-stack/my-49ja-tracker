@@ -70,17 +70,16 @@ def load_from_neon():
                 SELECT draw_id, balls, ball_colors, total_sum, hilo, color_counts, winning_color, even_count, odd_count
                 FROM draws
                 ORDER BY CAST(draw_id AS INTEGER) DESC
-                LIMIT 5000
+                LIMIT 50000
             """).fetchall()
 
         if rows:
             local = sqlite3.connect(DB_PATH, timeout=30.0)
-            for r in rows:
-                local.execute("""
-                    INSERT OR IGNORE INTO draws
-                    (draw_id, balls, ball_colors, total_sum, hilo, color_counts, winning_color, even_count, odd_count)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, r)
+            local.executemany("""
+                INSERT OR IGNORE INTO draws
+                (draw_id, balls, ball_colors, total_sum, hilo, color_counts, winning_color, even_count, odd_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, rows)
             local.commit()
             local.close()
 
@@ -231,6 +230,7 @@ def health():
 
 @app.get("/api/draws")
 def get_draws(limit: int = 50):
+    limit = min(max(1, limit), 50000)
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
     rows = conn.execute(
@@ -283,23 +283,76 @@ def get_stats(window: int = 100):
     }
 
 
+@app.get("/api/export-csv")
+def export_csv(limit: int = 50000):
+    limit = min(max(1, limit), 50000)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    rows = conn.execute(
+        """SELECT draw_id, balls, total_sum, hilo, color_counts, winning_color, even_count, odd_count
+           FROM draws ORDER BY CAST(draw_id AS INTEGER) DESC LIMIT ?""",
+        (limit,),
+    ).fetchall()
+    conn.close()
+
+    lines = ["Draw ID,Balls,Sum,Hi/Lo,Red,Blue,Green,Ball49,Win Colour,Even,Odd"]
+    for draw_id, balls_j, total_sum, hilo, cc_j, win_col, evens, odds in rows:
+        balls_str = " - ".join(str(b) for b in json.loads(balls_j))
+        cc = json.loads(cc_j)
+        lines.append(
+            f"{draw_id},{balls_str},{total_sum},{hilo},{cc['Red']},{cc['Blue']},{cc['Green']},{cc.get('Special49', 0)},{win_col},{evens},{odds}"
+        )
+
+    csv_bytes = ("\n".join(lines)).encode("utf-8")
+    filename = f"49ja_draws_{datetime.utcnow().strftime('%Y%m%d_%H%M')}.csv"
+    return Response(
+        content=csv_bytes,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Length": str(len(csv_bytes)),
+        },
+    )
+
+
 @app.get("/api/export-pdf")
 def export_pdf(limit: int = 200):
-    draws = get_draws(limit=limit)
-    stats = get_stats(window=limit)
+    limit = min(max(1, limit), 50000)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    rows = conn.execute(
+        """SELECT draw_id, balls, total_sum, hilo, color_counts, winning_color, even_count, odd_count
+           FROM draws ORDER BY CAST(draw_id AS INTEGER) DESC LIMIT ?""",
+        (limit,),
+    ).fetchall()
+    conn.close()
+
+    hc = {"Hi": 0, "Mid": 0, "Lo": 0}
+    wc = {"Red": 0, "Blue": 0, "Green": 0, "Draw": 0}
+    freq = {n: 0 for n in range(1, 50)}
+
+    parsed = []
+    for draw_id, balls_j, total_sum, hilo, cc_j, win_col, evens, odds in rows:
+        balls = json.loads(balls_j)
+        cc = json.loads(cc_j)
+        if hilo in hc:
+            hc[hilo] += 1
+        if win_col in wc:
+            wc[win_col] += 1
+        for b in balls:
+            freq[b] = freq.get(b, 0) + 1
+        parsed.append((draw_id, balls, total_sum, hilo, cc, win_col, evens, odds))
+    del rows
+
+    hot = sorted(freq.items(), key=lambda x: x[1], reverse=True)[:5]
+    hot_txt = ", ".join(f"#{n}({c}x)" for n, c in hot)
 
     pdf = FPDF(orientation="L", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=12)
     pdf.add_page()
 
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 9, f"49ja Extracted Draws Report ({len(draws)} Draws)", ln=True)
+    pdf.cell(0, 9, f"49ja Extracted Draws Report ({len(parsed)} Draws)", ln=True)
     pdf.set_font("Helvetica", size=9)
     pdf.cell(0, 6, f"Generated: {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}", ln=True)
-
-    hc = stats["hilo_counts"]
-    wc = stats["win_colors"]
-    hot_txt = ", ".join(f"#{n}({c}x)" for n, c in stats["hot_numbers"])
     pdf.set_font("Helvetica", "B", 9)
     pdf.cell(
         0,
@@ -326,7 +379,7 @@ def export_pdf(limit: int = 200):
 
     draw_header()
 
-    for idx, d in enumerate(draws):
+    for idx, (draw_id, balls, total_sum, hilo, cc, win_col, evens, odds) in enumerate(parsed):
         if pdf.get_y() > 185:
             pdf.add_page()
             draw_header()
@@ -335,8 +388,7 @@ def export_pdf(limit: int = 200):
         if fill:
             pdf.set_fill_color(241, 245, 249)
 
-        balls_str = " - ".join(str(b) for b in d["balls"])
-        cc = d["color_counts"]
+        balls_str = " - ".join(str(b) for b in balls)
         colours_str = f"R:{cc['Red']} B:{cc['Blue']} G:{cc['Green']}"
         if cc.get("Special49", 0) > 0:
             colours_str += f" 49:{cc['Special49']}"
@@ -350,13 +402,13 @@ def export_pdf(limit: int = 200):
         rainbow_str = ", ".join(rainbow_tags) if rainbow_tags else "2+"
 
         row = [
-            str(d["draw_id"]),
+            str(draw_id),
             balls_str,
-            str(d["total_sum"]),
-            d["hilo"],
+            str(total_sum),
+            hilo,
             colours_str,
-            d["winning_color"],
-            f"{d['even_count']}E / {d['odd_count']}O",
+            win_col,
+            f"{evens}E / {odds}O",
             rainbow_str,
         ]
 
@@ -364,6 +416,7 @@ def export_pdf(limit: int = 200):
             pdf.cell(w, 7, val, border=1, align="C", fill=fill)
         pdf.ln()
 
+    del parsed
     pdf_bytes = bytes(pdf.output())
     filename = f"49ja_draws_{datetime.utcnow().strftime('%Y%m%d_%H%M')}.pdf"
     return Response(

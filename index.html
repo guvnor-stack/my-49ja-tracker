@@ -460,6 +460,27 @@
           return { pick: `RB2+ ${pickCol}`, mult: d => d[pickCol] >= 2 ? 1.5 : 0 };
         },
       },
+      {
+        id: "og_fade_cold_arb", rank: 13, name: "OG Fade-Cold 3-Way Arb (1.27x-1.33x / 3 picks)", picks: 3, odds: 3.8,
+        bestMode: "maxwin", compPct: 3.0, norm100: 18000, lab: { type: "win_streak", len: 2, reinvest: 0.25 },
+        mw: { type: "dd_ratchet", basePct: 2.5, ddTrig: 8, shieldMult: 0.5, rec1Mult: 1.25, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+        eval: (draws, end) => {
+          if (end < 10) return null;
+          const last = draws[end - 1];
+          const ranked = COLS.map(c => ({
+            col: c,
+            s6: sumColWin(draws, end, 6, c),
+            s8: sumColWin(draws, end, 8, c),
+            prev: last[c],
+          })).sort((a, b) => a.s6 - b.s6 || a.s8 - b.s8 || a.prev - b.prev);
+          const cold = ranked[0], h1 = ranked[1], h2 = ranked[2];
+          if (cold.s6 > 6 || cold.prev > 1 || last.winCol === cold.col) return null;
+          return {
+            pick: `${h1.col} + ${h2.col} + DRAW`,
+            mult: d => (d.winCol === h1.col || d.winCol === h2.col) ? (3.8 / 3) : (d.winCol === "DRAW" ? (4.0 / 3) : 0),
+          };
+        },
+      },
     ];
 
     const MODE_NAMES = { maxwin: "Max-Win", comp: "Compounding", prog: "Progression", flat: "Flat", lab: "Comp Lab (25%)" };

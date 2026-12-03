@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>49ja Master 12-Strategy Engine</title>
+  <title>49ja Master 13-Strategy Engine</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 p-3 md:p-5">
@@ -11,7 +11,7 @@
     <!-- Top Bar -->
     <header class="flex flex-wrap gap-3 justify-between items-center border-b border-slate-800 pb-3">
       <div>
-        <h1 class="text-lg md:text-xl font-bold">49ja 12-Strategy Engine</h1>
+        <h1 class="text-lg md:text-xl font-bold">49ja 13-Strategy Engine</h1>
         <p id="status" class="text-xs text-emerald-400">Syncing...</p>
       </div>
       <div class="flex gap-2 items-center">
@@ -100,7 +100,7 @@
 
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
         <div class="flex justify-between items-center">
-          <h2 class="text-sm font-bold text-emerald-400">All 12 Strategies Live Control Board</h2>
+          <h2 class="text-sm font-bold text-emerald-400">All 13 Strategies Live Control Board</h2>
           <span class="text-xs text-slate-400">Tap any row to inspect</span>
         </div>
         <div id="all12-board" class="overflow-x-auto"></div>
@@ -111,9 +111,9 @@
     <div id="tab-backtest" class="hidden space-y-4">
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-4">
         <div class="flex flex-wrap gap-2 justify-between items-center">
-          <h2 class="text-base font-bold text-amber-400">Verify & Rank All 12 Strategies</h2>
+          <h2 class="text-base font-bold text-amber-400">Verify & Rank All 13 Strategies</h2>
           <button onclick="scanAll12()" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-            Rank All 12 Now
+            Rank All 13 Now
           </button>
         </div>
         <select id="st-id" onchange="onStrategyChange()" class="w-full bg-slate-800 rounded-lg p-2.5 text-xs border border-slate-700"></select>
@@ -194,7 +194,6 @@
       return Math.floor(x / 50) * 50;
     }
 
-    // Zero-copy fast helpers (O(1) memory)
     function sumColWin(draws, end, W, col) {
       let s = 0;
       const from = Math.max(0, end - W);
@@ -459,7 +458,8 @@
           const pickCol = items[0].col;
           return { pick: `RB2+ ${pickCol}`, mult: d => d[pickCol] >= 2 ? 1.5 : 0 };
         },
-        {
+      },
+      {
         id: "rb2_vault_sniper", rank: 13, name: "RB2+ Precision Vault (1.50x)", picks: 1, odds: 1.5,
         bestMode: "maxwin", compPct: 3.5, norm100: 24250, lab: { type: "win_streak", len: 5, reinvest: 1.0 },
         mw: { type: "dd_ratchet", basePct: 4.0, ddTrig: 8, shieldMult: 0.4, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
@@ -949,7 +949,7 @@
 
       const modeTitle = modeSel === "auto" ? "Best Fit Each" : MODE_NAMES[modeSel];
       box.innerHTML = `
-        <p class="text-indigo-400 font-bold">All 12 Ranked (${cachedAllChrono.length} draws • ${modeTitle}) — Tap any row:</p>
+        <p class="text-indigo-400 font-bold">All ${STRATEGIES.length} Ranked (${cachedAllChrono.length} draws • ${modeTitle}) — Tap any row:</p>
         ${ranked.map(({ s, activeMode, mainRes, all4 }, idx) => {
           const pnl = mainRes.finalBank - bank;
           const mini = all4.map(r => {

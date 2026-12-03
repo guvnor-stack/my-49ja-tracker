@@ -53,9 +53,10 @@
           <option value="auto">Best Fit (Auto)</option>
           <option value="maxwin">Max-Win Optimizer</option>
           <option value="comp">Kelly Compounding</option>
+          <option value="lab">Comp Lab (5-Win / Default)</option>
+          <option value="lab3">Comp Lab (3-Win 100%)</option>
           <option value="prog">Progression Recovery</option>
           <option value="flat">Flat Staking</option>
-          <option value="lab">Compounding Lab (25%)</option>
         </select>
       </div>
       <div>
@@ -175,8 +176,9 @@
     const colorBadge = { Red: "bg-red-600", Blue: "bg-blue-600", Green: "bg-emerald-600", Gold: "bg-amber-500 text-black" };
     const COLS = ["RED", "GREEN", "BLUE"];
 
+    // Exact Bet9ja Ladder Snapping
     function snapNearest(x) {
-      if (x <= 62.5) return 50;
+      if (x < 62.5) return 50;
       if (x < 87.5) return 75;
       if (x < 125) return 100;
       return Math.max(100, Math.round(x / 50) * 50);
@@ -462,7 +464,7 @@
       {
         id: "rb2_vault_sniper", rank: 13, name: "RB2+ Precision Vault (1.50x)", picks: 1, odds: 1.5,
         bestMode: "maxwin", compPct: 3.5, norm100: 24250, lab: { type: "win_streak", len: 5, reinvest: 1.0 },
-        mw: { type: "dd_ratchet", basePct: 4.0, ddTrig: 8, shieldMult: 0.4, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+        mw: { type: "dd_ratchet", basePct: 4.0, ddTrig: 8, shieldMult: 0.4, ddTrig500k: 10, shield500k: 0.5, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
         eval: (draws, end) => {
           if (end < 12) return null;
           const last = draws[end - 1];
@@ -486,66 +488,83 @@
       },
     ];
 
-    const MODE_NAMES = { maxwin: "Max-Win", comp: "Compounding", prog: "Progression", flat: "Flat", lab: "Comp Lab (25%)" };
+    const MODE_NAMES = {
+      maxwin: "Max-Win",
+      comp: "Compounding",
+      lab: "Comp Lab (5W)",
+      lab3: "Comp Lab (3W)",
+      prog: "Progression",
+      flat: "Flat",
+    };
     let cachedAllChrono = [];
     let lastDrawId = null;
     let ledgerFilter = "all";
 
     function fmtN(n) { return "₦" + Math.round(n).toLocaleString(); }
 
-    function computeTicketStake(s, mode, bankroll, peak, startBank, baseBet, progTicket, curW, curL, dalUnits, posIdx, oscUnit, labTicket) {
+    function getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit, labTicket, labStep) {
       const baseTicket = snapNearest(Math.max(50, baseBet));
-      if (mode === "flat") return baseTicket;
-      if (mode === "prog") return progTicket;
-      if (mode === "lab") return labTicket;
-      if (mode === "comp") return Math.max(50, snapFloor((bankroll * (s.compPct / 100)) / s.picks));
+      if (mode === "flat") return { stakeTick: baseTicket, label: "Flat" };
+      if (mode === "prog") return { stakeTick: progTicket, label: `Step ${progStep}` };
+      if (mode === "lab") return { stakeTick: labTicket, label: `Cycle ${labStep}/${s.lab.len}` };
+      if (mode === "lab3") return { stakeTick: labTicket, label: `3W-Cycle ${labStep}/3` };
+      if (mode === "comp") return { stakeTick: Math.max(50, snapFloor((bankroll * (s.compPct / 100)) / s.picks)), label: `${s.compPct}% Snowball` };
 
       if (mode === "maxwin") {
         const mw = s.mw;
         let desiredTotal = 0;
+        let label = "Base";
         if (mw.type === "hwm_turbo") {
           const lockedFloor = startBank + Math.max(0, peak - startBank) * (mw.lockPct / 100);
           const cushion = Math.max(0, bankroll - lockedFloor);
           desiredTotal = bankroll * (mw.basePct / 100) + cushion * (mw.cushPct / 100);
+          label = cushion > 0 ? "Cushion+" : "Floor";
         } else {
           let pct = mw.basePct;
           if (mw.type === "rebound_eq") {
-            if (curL > 0) pct = mw.basePct * Math.pow(mw.mult, Math.min(curL, mw.capL));
+            const k = Math.min(curL, mw.capL);
+            if (k > 0) { const m = Math.pow(mw.mult, k); pct = mw.basePct * m; label = `Bounce (${m}x)`; }
           } else if (mw.type === "paroli_eq") {
-            if (curW > 0) pct = mw.basePct * Math.pow(mw.mult, Math.min(curW, mw.capW));
+            if (curW > 0) { const m = Math.pow(mw.mult, Math.min(curW, mw.capW)); pct = mw.basePct * m; label = `Paroli (${m.toFixed(2)}x)`; }
           } else if (mw.type === "pos_cycle_eq") {
-            pct = mw.basePct * mw.ladder[posIdx];
+            const m = mw.ladder[posIdx]; pct = mw.basePct * m; label = `Ladder (${m}x)`;
           } else if (mw.type === "oscars_eq") {
-            pct = mw.basePct * oscUnit;
+            pct = mw.basePct * oscUnit; label = `O${oscUnit}u`;
           } else if (mw.type === "dal_eq") {
-            pct = mw.basePct * dalUnits;
+            pct = mw.basePct * dalUnits; label = `D${dalUnits}u`;
           } else if (mw.type === "regime_adapt") {
-            if (curL >= 2) pct = mw.basePct * mw.coldMult;
-            else if (curW > 0) pct = mw.basePct * (1 + mw.hotAdd * Math.min(curW, mw.maxHotW));
+            if (curL >= 2) { pct = mw.basePct * mw.coldMult; label = `Cold (${mw.coldMult}x)`; }
+            else if (curW > 0) { const m = 1 + mw.hotAdd * Math.min(curW, mw.maxHotW); pct = mw.basePct * m; label = `Hot (${m.toFixed(2)}x)`; }
           } else if (mw.type === "hybrid_surge") {
-            if (curL === 1) pct = mw.basePct * mw.rec1Mult;
-            else if (curL >= 2) pct = mw.basePct * mw.cold2Mult;
-            else if (curW > 0) pct = mw.basePct * (1 + mw.winAdd * Math.min(curW, mw.maxWinBoost));
+            if (curL === 1) { pct = mw.basePct * mw.rec1Mult; label = `Bounce (${mw.rec1Mult}x)`; }
+            else if (curL >= 2) { pct = mw.basePct * mw.cold2Mult; label = `Shield (${mw.cold2Mult}x)`; }
+            else if (curW > 0) { const m = 1 + mw.winAdd * Math.min(curW, mw.maxWinBoost); pct = mw.basePct * m; label = `Surge (${m.toFixed(2)}x)`; }
           } else if (mw.type === "dd_ratchet") {
+            const use500k = mw.ddTrig500k && startBank >= 250000;
+            const ddTrig = use500k ? mw.ddTrig500k : mw.ddTrig;
+            const shieldMult = use500k ? mw.shield500k : mw.shieldMult;
             const curDD = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
-            if (curDD >= mw.ddTrig) pct = mw.basePct * mw.shieldMult;
-            else if (curL === 1) pct = mw.basePct * mw.rec1Mult;
-            else if (curL >= 2) pct = mw.basePct * mw.cold2Mult;
-            else if (curW > 0) pct = mw.basePct * (1 + mw.winAdd * Math.min(curW, mw.maxWinBoost));
+            if (curDD >= ddTrig) { pct = mw.basePct * shieldMult; label = `DD-Lock (${shieldMult.toFixed(2)}x)`; }
+            else if (curL === 1) { pct = mw.basePct * mw.rec1Mult; label = `Bounce (${mw.rec1Mult.toFixed(1)}x)`; }
+            else if (curL >= 2) { pct = mw.basePct * mw.cold2Mult; label = `Shield (${mw.cold2Mult.toFixed(2)}x)`; }
+            else if (curW === 0) { pct = mw.basePct; label = "Base (1.00x)"; }
+            else { const m = 1 + mw.winAdd * Math.min(curW, mw.maxWinBoost); pct = mw.basePct * m; label = `Surge (${m.toFixed(2)}x)`; }
           } else if (mw.type === "linear_step_eq") {
-            pct = mw.basePct * (1 + Math.min(curL, mw.maxCapL) * mw.stepAdd);
+            const m = 1 + Math.min(curL, mw.maxCapL) * mw.stepAdd; pct = mw.basePct * m; label = curL > 0 ? `Dip (${m.toFixed(1)}x)` : "Base";
           }
           desiredTotal = bankroll * (pct / 100);
         }
-        return snapNearest(desiredTotal / s.picks);
+        const snapped = snapNearest(desiredTotal / s.picks);
+        const capAff = snapFloor(bankroll / s.picks);
+        return { stakeTick: capAff >= 50 ? Math.min(capAff, snapped) : snapped, label };
       }
-      return baseTicket;
+      return { stakeTick: baseTicket, label: "Base" };
     }
 
     function nextProgTicket(s, baseTicket, bankroll, peak, cumLoss, smartRecovery) {
       const effOdds = s.odds / s.picks;
       const denom = Math.max(0.15, effOdds - 1);
-      const targetProfit = baseTicket * s.picks * (effOdds - 1);
+      const targetProfit = baseTicket * s.picks; // 100% of base bet recovery target
       let recL = 1, recP = 1;
       if (smartRecovery) {
         const dd = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
@@ -570,9 +589,10 @@
       let bets = 0, wins = 0, losses = 0, maxW = 0, maxL = 0, curW = 0, curL = 0;
       let busted = false;
 
-      let cumLoss = 0, progTicket = baseTicket;
+      let cumLoss = 0, progStep = 1, progTicket = baseTicket;
       let dalUnits = 1, posIdx = 0, oscUnit = 1, oscPnl = 0;
       let labTicket = baseTicket, labStep = 1;
+      const labCfg = mode === "lab3" ? { type: "win_streak", len: 3, reinvest: 1.0 } : s.lab;
       const logs = [];
 
       for (let i = 0; i < drawsChrono.length; i++) {
@@ -580,7 +600,8 @@
         const sig = s.eval(drawsChrono, i);
 
         if (sig && !busted) {
-          let stakeTick = computeTicketStake(s, mode, bankroll, peak, startBank, baseBet, progTicket, curW, curL, dalUnits, posIdx, oscUnit, labTicket);
+          const stInfo = getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit, labTicket, labStep);
+          let stakeTick = stInfo.stakeTick;
           let totalStake = stakeTick * s.picks;
           if (totalStake > bankroll) {
             const maxAff = snapFloor(bankroll / s.picks);
@@ -604,9 +625,10 @@
 
               if (mode === "prog") {
                 if (!smartRecovery || roundPnl >= cumLoss) {
-                  cumLoss = 0; progTicket = baseTicket;
+                  cumLoss = 0; progStep = 1; progTicket = baseTicket;
                 } else {
                   cumLoss = Math.max(0, cumLoss - roundPnl);
+                  progStep = Math.max(1, progStep - 1);
                   progTicket = nextProgTicket(s, baseTicket, bankroll, peak, cumLoss, smartRecovery);
                 }
               } else if (mode === "maxwin" && s.mw.type === "oscars_eq") {
@@ -614,10 +636,10 @@
                 const unitGoal = 0.8 * snapNearest(Math.max(50, bankroll * (s.mw.basePct / 100)));
                 if (oscPnl >= unitGoal) { oscUnit = 1; oscPnl = 0; }
                 else oscUnit = Math.min(s.mw.maxUnits, oscUnit + 1);
-              } else if (mode === "lab") {
-                if (labStep >= s.lab.len) { labTicket = baseTicket; labStep = 1; }
+              } else if (mode === "lab" || mode === "lab3") {
+                if (labStep >= labCfg.len) { labTicket = baseTicket; labStep = 1; }
                 else {
-                  labTicket = Math.max(baseTicket, snapFloor(stakeTick + (roundPnl * s.lab.reinvest) / s.picks));
+                  labTicket = Math.max(baseTicket, snapFloor(stakeTick + (roundPnl * labCfg.reinvest) / s.picks));
                   labStep++;
                 }
               }
@@ -628,11 +650,12 @@
 
               if (mode === "prog") {
                 cumLoss += Math.abs(roundPnl);
+                progStep++;
                 progTicket = nextProgTicket(s, baseTicket, bankroll, peak, cumLoss, smartRecovery);
               } else if (mode === "maxwin" && s.mw.type === "oscars_eq") {
                 oscPnl += roundPnl;
-              } else if (mode === "lab") {
-                if (s.lab.type === "trade_window" && labStep < s.lab.len) labStep++;
+              } else if (mode === "lab" || mode === "lab3") {
+                if (labCfg.type === "trade_window" && labStep < labCfg.len) labStep++;
                 else { labTicket = baseTicket; labStep = 1; }
               }
             }
@@ -642,7 +665,7 @@
             if (ddNow > maxDD) maxDD = ddNow;
 
             logs.push({
-              id: d.draw_id, pick: sig.pick, stakeTick, totalStake,
+              id: d.draw_id, pick: sig.pick, stateLabel: stInfo.label, stakeTick, totalStake,
               won, pnl: roundPnl, bal: bankroll,
               streak: won ? `${curW}W` : `${curL}L`,
             });
@@ -651,7 +674,10 @@
       }
 
       const nextSig = s.eval(drawsChrono, drawsChrono.length);
-      let nextTickStake = busted ? 0 : computeTicketStake(s, mode, bankroll, peak, startBank, baseBet, progTicket, curW, curL, dalUnits, posIdx, oscUnit, labTicket);
+      const nextInfo = busted
+        ? { stakeTick: 0, label: "Busted" }
+        : getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit, labTicket, labStep);
+      let nextTickStake = nextInfo.stakeTick;
       let nextTotalStake = Math.min(snapFloor(bankroll / s.picks) * s.picks, nextTickStake * s.picks);
       if (nextTotalStake < 50 * s.picks) { nextTickStake = 0; nextTotalStake = 0; }
 
@@ -665,13 +691,15 @@
           ? nextProgTicket(s, baseTicket, winBal, winPeak, cumLoss - winPnl, true)
           : baseTicket;
         const winOsc = (mode === "maxwin" && s.mw.type === "oscars_eq") ? Math.min(s.mw.maxUnits, oscUnit + 1) : oscUnit;
-        const winLab = (mode === "lab" && labStep < s.lab.len) ? Math.max(baseTicket, snapFloor(nextTickStake + (winPnl * s.lab.reinvest) / s.picks)) : baseTicket;
-        ifWinStake = computeTicketStake(s, mode, winBal, winPeak, startBank, baseBet, winProg, curW + 1, 0, Math.max(1, dalUnits - 1), (posIdx + 1) % (s.mw.ladder ? s.mw.ladder.length : 1), winOsc, winLab) * s.picks;
+        const winLab = ((mode === "lab" || mode === "lab3") && labStep < labCfg.len)
+          ? Math.max(baseTicket, snapFloor(nextTickStake + (winPnl * labCfg.reinvest) / s.picks))
+          : baseTicket;
+        ifWinStake = getStakeAndLabel(s, mode, winBal, winPeak, startBank, baseBet, winProg, 1, curW + 1, 0, Math.max(1, dalUnits - 1), (posIdx + 1) % (s.mw.ladder ? s.mw.ladder.length : 1), winOsc, winLab, labStep + 1).stakeTick * s.picks;
 
         const lossBal = bankroll - nextTotalStake;
         const lossProg = mode === "prog" ? nextProgTicket(s, baseTicket, lossBal, peak, cumLoss + nextTotalStake, smartRecovery) : baseTicket;
-        const lossLab = (mode === "lab" && s.lab.type === "trade_window" && labStep < s.lab.len) ? nextTickStake : baseTicket;
-        ifLossStake = computeTicketStake(s, mode, lossBal, peak, startBank, baseBet, lossProg, 0, curL + 1, Math.min(s.mw.maxUnits || 1, dalUnits + 1), 0, oscUnit, lossLab) * s.picks;
+        const lossLab = ((mode === "lab" || mode === "lab3") && labCfg.type === "trade_window" && labStep < labCfg.len) ? nextTickStake : baseTicket;
+        ifLossStake = getStakeAndLabel(s, mode, lossBal, peak, startBank, baseBet, lossProg, progStep + 1, 0, curL + 1, Math.min(s.mw.maxUnits || 1, dalUnits + 1), 0, oscUnit, lossLab, labStep + 1).stakeTick * s.picks;
       }
 
       const roi = ((bankroll - startBank) / startBank) * 100;
@@ -681,7 +709,7 @@
       return {
         mode, bets, wins, losses, winRate, maxW, maxL, curW, curL, maxDD, curDD, busted,
         finalBank: bankroll, roi, logs: [...logs].reverse(),
-        nextSig, nextTickStake, nextTotalStake, ifWinStake, ifLossStake,
+        nextSig, nextState: nextInfo.label, nextTickStake, nextTotalStake, ifWinStake, ifLossStake,
       };
     }
 
@@ -762,7 +790,7 @@
           <div>
             <div class="flex flex-wrap items-center gap-2 mb-1">
               ${badgeHtml}
-              <span class="text-slate-400">Approach: <b class="text-slate-200">${MODE_NAMES[mode]}</b></span>
+              <span class="text-slate-400">Approach: <b class="text-slate-200">${MODE_NAMES[mode]}</b> • State: <b class="text-sky-300">${res.nextState}</b></span>
               ${progWarn}
             </div>
             <p class="text-sm font-bold text-white break-all">Next Pick: <span class="text-amber-300">${pickTxt}</span></p>
@@ -801,7 +829,7 @@
             <thead class="bg-slate-800 text-slate-300 sticky top-0">
               <tr>
                 <th class="p-2">Draw</th>
-                <th class="p-2">Pick</th>
+                <th class="p-2">Pick / State</th>
                 <th class="p-2">Stake</th>
                 <th class="p-2">Result</th>
                 <th class="p-2">P/L</th>
@@ -812,7 +840,7 @@
               ${rows.slice(0, 300).map(r => `
                 <tr class="${r.won ? "bg-emerald-950/20" : "bg-rose-950/20"}">
                   <td class="p-2 font-mono">#${r.id}</td>
-                  <td class="p-2">${r.pick}</td>
+                  <td class="p-2">${r.pick}<br><span class="text-[10px] text-sky-300">${r.stateLabel}</span></td>
                   <td class="p-2 font-mono">${fmtN(r.totalStake)}</td>
                   <td class="p-2 font-bold ${r.won ? "text-emerald-400" : "text-rose-400"}">${r.won ? "WIN" : "LOSS"} (${r.streak})</td>
                   <td class="p-2 font-mono ${r.pnl >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.pnl >= 0 ? "+" : ""}${fmtN(r.pnl)}</td>
@@ -854,7 +882,7 @@
                 : `<span class="text-slate-500">WAIT</span>`;
               return `
                 <tr onclick="selectFromBoard('${s.id}')" class="cursor-pointer hover:bg-slate-800/60 ${res.nextSig ? "bg-emerald-950/20" : ""}">
-                  <td class="p-2"><b>#${s.rank}</b> ${s.name}<br><span class="text-[10px] text-slate-400">${MODE_NAMES[mode]}</span></td>
+                  <td class="p-2"><b>#${s.rank}</b> ${s.name}<br><span class="text-[10px] text-slate-400">${MODE_NAMES[mode]} • ${res.nextState}</span></td>
                   <td class="p-2">${statusTxt}</td>
                   <td class="p-2 font-semibold max-w-[160px] truncate">${res.nextSig ? res.nextSig.pick : "-"}</td>
                   <td class="p-2 font-mono font-bold ${res.nextSig ? "text-emerald-400" : "text-slate-500"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</td>
@@ -892,7 +920,7 @@
       const s = STRATEGIES.find(x => x.id === btSel.value);
       const { bank, base, modeSel, smart } = getGlobalInputs();
       const selectedMode = resolveMode(s, modeSel);
-      const allModes = ["maxwin", "comp", "prog", "flat", "lab"].map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart));
+      const allModes = ["maxwin", "comp", "lab", "lab3", "prog", "flat"].map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart));
       const mainRes = allModes.find(r => r.mode === selectedMode);
 
       box.innerHTML = `
@@ -943,7 +971,7 @@
       const { bank, base, modeSel, smart } = getGlobalInputs();
       const ranked = STRATEGIES.map(s => {
         const activeMode = resolveMode(s, modeSel);
-        const all4 = ["maxwin", "comp", "prog", "flat", "lab"].map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart));
+        const all4 = ["maxwin", "comp", "lab", "lab3", "prog", "flat"].map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart));
         return { s, activeMode, mainRes: all4.find(r => r.mode === activeMode), all4 };
       }).sort((a, b) => b.mainRes.roi - a.mainRes.roi);
 
@@ -953,7 +981,7 @@
         ${ranked.map(({ s, activeMode, mainRes, all4 }, idx) => {
           const pnl = mainRes.finalBank - bank;
           const mini = all4.map(r => {
-            const tag = r.mode === "maxwin" ? "MW" : r.mode === "comp" ? "Comp" : r.mode === "prog" ? "Prog" : r.mode === "flat" ? "Flat" : "Lab";
+            const tag = r.mode === "maxwin" ? "MW" : r.mode === "comp" ? "Comp" : r.mode === "lab" ? "5W" : r.mode === "lab3" ? "3W" : r.mode === "prog" ? "Prog" : "Flat";
             return `<span class="${r.roi >= 0 ? "text-emerald-300" : "text-rose-300"}">${tag}:${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(1)}%</span>`;
           }).join(" · ");
           return `

@@ -459,26 +459,29 @@
           const pickCol = items[0].col;
           return { pick: `RB2+ ${pickCol}`, mult: d => d[pickCol] >= 2 ? 1.5 : 0 };
         },
-      },
-      {
-        id: "og_fade_cold_arb", rank: 13, name: "OG Fade-Cold 3-Way Arb (1.27x-1.33x / 3 picks)", picks: 3, odds: 3.8,
-        bestMode: "maxwin", compPct: 3.0, norm100: 18000, lab: { type: "win_streak", len: 2, reinvest: 0.25 },
-        mw: { type: "dd_ratchet", basePct: 2.5, ddTrig: 8, shieldMult: 0.5, rec1Mult: 1.25, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+        {
+        id: "rb2_vault_sniper", rank: 13, name: "RB2+ Precision Vault (1.50x)", picks: 1, odds: 1.5,
+        bestMode: "maxwin", compPct: 3.5, norm100: 24250, lab: { type: "win_streak", len: 5, reinvest: 1.0 },
+        mw: { type: "dd_ratchet", basePct: 4.0, ddTrig: 8, shieldMult: 0.4, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
         eval: (draws, end) => {
-          if (end < 10) return null;
+          if (end < 12) return null;
           const last = draws[end - 1];
-          const ranked = COLS.map(c => ({
+          const items = COLS.map(c => ({
             col: c,
+            s4: sumColWin(draws, end, 4, c),
             s6: sumColWin(draws, end, 6, c),
-            s8: sumColWin(draws, end, 8, c),
+            s10: sumColWin(draws, end, 10, c),
+            s12: sumColWin(draws, end, 12, c),
             prev: last[c],
-          })).sort((a, b) => a.s6 - b.s6 || a.s8 - b.s8 || a.prev - b.prev);
-          const cold = ranked[0], h1 = ranked[1], h2 = ranked[2];
-          if (cold.s6 > 6 || cold.prev > 1 || last.winCol === cold.col) return null;
-          return {
-            pick: `${h1.col} + ${h2.col} + DRAW`,
-            mult: d => (d.winCol === h1.col || d.winCol === h2.col) ? (3.8 / 3) : (d.winCol === "DRAW" ? (4.0 / 3) : 0),
-          };
+            m2: streakTailIdx(draws, end, d => d[c] < 2),
+          })).filter(x =>
+            (x.s4 <= 4 && x.s10 <= 11) ||
+            (x.s6 <= 6 && x.m2 >= 3 && x.prev <= 1) ||
+            (x.s12 <= 17 && x.m2 >= 3 && x.prev <= 1)
+          ).sort((a, b) => a.s6 - b.s6 || a.s12 - b.s12 || b.m2 - a.m2);
+          if (!items.length) return null;
+          const pickCol = items[0].col;
+          return { pick: `RB2+ ${pickCol}`, mult: d => d[pickCol] >= 2 ? 1.5 : 0 };
         },
       },
     ];

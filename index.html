@@ -3,15 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>49ja Master 15-Strategy Engine</title>
+  <title>49ja Master 14-Strategy Engine + Finder</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 p-3 md:p-5">
   <div class="max-w-6xl mx-auto space-y-4">
-    <!-- Top Bar -->
     <header class="flex flex-wrap gap-3 justify-between items-center border-b border-slate-800 pb-3">
       <div>
-        <h1 class="text-lg md:text-xl font-bold">49ja 15-Strategy Engine</h1>
+        <h1 class="text-lg md:text-xl font-bold">49ja Strategy Engine & Finder</h1>
         <p id="status" class="text-xs text-emerald-400">Syncing...</p>
       </div>
       <div class="flex gap-2 items-center">
@@ -31,14 +30,13 @@
       </div>
     </header>
 
-    <!-- Navigation Tabs -->
-    <nav class="grid grid-cols-3 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+    <nav class="grid grid-cols-2 md:grid-cols-4 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
       <button id="tab-btn-advisor" onclick="switchTab('advisor')" class="py-2 rounded-lg bg-amber-500 text-black">Live Stakes & Ledger</button>
       <button id="tab-btn-backtest" onclick="switchTab('backtest')" class="py-2 rounded-lg text-slate-300">Backtester (All Modes)</button>
+      <button id="tab-btn-finder" onclick="switchTab('finder')" class="py-2 rounded-lg text-indigo-300">Strategy Finder (17k+)</button>
       <button id="tab-btn-draws" onclick="switchTab('draws')" class="py-2 rounded-lg text-slate-300">Live Draws & Stats</button>
     </nav>
 
-    <!-- Global Controls -->
     <section class="bg-slate-900 rounded-xl border border-slate-800 p-3 grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
       <div>
         <label class="block text-slate-400 mb-1">Start Bankroll (NGN)</label>
@@ -69,17 +67,16 @@
       <div class="col-span-2 md:col-span-1">
         <label class="block text-slate-400 mb-1">Test Draws Pool</label>
         <select id="st-pool" onchange="forceReloadDraws()" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700">
-          <option value="2000" selected>Last 2,000 (Fast)</option>
+          <option value="2000">Last 2,000 (Fast)</option>
           <option value="5000">Last 5,000</option>
           <option value="10000">Last 10,000</option>
-          <option value="15000">Last 15,000</option>
+          <option value="20000" selected>Last 20,000 (17k+)</option>
           <option value="50000">Last 50,000</option>
           <option value="100000">Last 100,000 (Max)</option>
         </select>
       </div>
     </section>
 
-    <!-- ==================== TAB 1: LIVE STAKES & LEDGER ==================== -->
     <div id="tab-advisor" class="space-y-4">
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2">
@@ -104,46 +101,92 @@
 
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
         <div class="flex justify-between items-center">
-          <h2 class="text-sm font-bold text-emerald-400">All 15 Strategies Live Control Board</h2>
+          <h2 id="board-heading" class="text-sm font-bold text-emerald-400">All 14 Strategies Live Control Board</h2>
           <span class="text-xs text-slate-400">Tap any row to inspect</span>
         </div>
         <div id="all-board" class="overflow-x-auto"></div>
       </section>
     </div>
 
-    <!-- ==================== TAB 2: BACKTESTER ==================== -->
     <div id="tab-backtest" class="hidden space-y-4">
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-4">
         <div class="flex flex-wrap gap-2 justify-between items-center">
-          <h2 class="text-base font-bold text-amber-400">Verify & Rank All 15 Strategies</h2>
-          <button onclick="scanAllStrategies()" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-            Rank All 15 Now
-          </button>
+          <h2 id="bt-heading" class="text-base font-bold text-amber-400">Verify & Rank All 14 Strategies</h2>
+          <button id="bt-rank-btn" onclick="scanAllStrategies()" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Rank All 14 Now</button>
         </div>
         <select id="st-id" onchange="onStrategyChange()" class="w-full bg-slate-800 rounded-lg p-2.5 text-xs border border-slate-700"></select>
         <p id="st-meta" class="text-xs text-slate-400 bg-slate-800/60 p-2.5 rounded-lg"></p>
-        <button onclick="verifySelected()" class="w-full bg-amber-500 text-black font-bold text-sm py-2.5 rounded-lg">
-          Verify Selected Strategy (Compare All 5 Approaches)
-        </button>
+        <button onclick="verifySelected()" class="w-full bg-amber-500 text-black font-bold text-sm py-2.5 rounded-lg">Verify Selected Strategy (Compare All 5 Approaches)</button>
         <div id="st-results" class="hidden space-y-3 pt-2 border-t border-slate-800 text-xs"></div>
         <div id="all-results" class="hidden space-y-2 pt-2 border-t border-slate-800 text-xs"></div>
       </section>
     </div>
 
-    <!-- ==================== TAB 3: LIVE DRAWS & STATS ==================== -->
+    <div id="tab-finder" class="hidden space-y-4">
+      <section class="bg-slate-900 rounded-xl border border-indigo-900/60 p-4 space-y-4">
+        <div class="space-y-1">
+          <h2 class="text-base font-bold text-indigo-400">Walk-Forward Strategy Finder (Aggressive Optimizer)</h2>
+          <p class="text-xs text-slate-400">Splits your loaded draws into <b>Older Train</b> vs <b>Newest Test (Aging)</b> to find rules that stay profitable on unseen recent draws, then optimizes <b>Aggressive (Turbo)</b> staking under your drawdown limit.</p>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">Market to Scan</label>
+            <select id="fnd-market" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700">
+              <option value="all" selected>All 7 Markets</option>
+              <option value="rb4">Rainbow 4+ (12x)</option>
+              <option value="rb2">Rainbow 2+ (1.5x)</option>
+              <option value="wincol">Total Colour (3.8x)</option>
+              <option value="rb0">Rainbow 0 (12x)</option>
+              <option value="bz2">Bet Zero 2 (1.25x)</option>
+              <option value="bz3">Bet Zero 3 (1.45x)</option>
+              <option value="dragon">Dragon 15 (1.5x–175x)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Train / Test Split</label>
+            <select id="fnd-split" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700">
+              <option value="0.7" selected>70% Old / 30% New</option>
+              <option value="0.6">60% Old / 40% New</option>
+              <option value="0.8">80% Old / 20% New</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Max Drawdown Cap</label>
+            <select id="fnd-dd" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700">
+              <option value="45">Strict ≤ 45%</option>
+              <option value="55" selected>Standard ≤ 55%</option>
+              <option value="65">High Risk ≤ 65%</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Min Total Bets</label>
+            <select id="fnd-minbets" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700">
+              <option value="30">30+ Bets</option>
+              <option value="60" selected>60+ Bets</option>
+              <option value="120">120+ Bets</option>
+              <option value="250">250+ Bets</option>
+            </select>
+          </div>
+          <div class="col-span-2 md:col-span-1">
+            <label class="block text-slate-400 mb-1">Aging Filter</label>
+            <select id="fnd-aged" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700">
+              <option value="strict" selected>Aged Well Only (Train & Test &gt; 0%)</option>
+              <option value="all">Show All Top ROI</option>
+            </select>
+          </div>
+        </div>
+        <button id="fnd-run-btn" onclick="runStrategyFinder()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm py-2.5 rounded-lg">Run Strategy Finder on Loaded Draws</button>
+        <p id="fnd-status" class="text-xs text-slate-400">Load at least 500+ draws (set Test Draws Pool to Last 20,000 or 100,000) and tap Run.</p>
+        <div id="fnd-results" class="space-y-3 text-xs"></div>
+      </section>
+    </div>
+
     <div id="tab-draws" class="hidden space-y-4">
       <section id="stats-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></section>
       <section class="bg-slate-900 rounded-xl border border-slate-800 overflow-x-auto">
         <table class="w-full text-left text-xs md:text-sm">
           <thead class="bg-slate-800 text-slate-300">
-            <tr>
-              <th class="p-3">Draw ID</th>
-              <th class="p-3">Balls (49=Gold)</th>
-              <th class="p-3">Sum</th>
-              <th class="p-3">Hi/Lo</th>
-              <th class="p-3">R/B/G</th>
-              <th class="p-3">Win Col</th>
-            </tr>
+            <tr><th class="p-3">Draw ID</th><th class="p-3">Balls (49=Gold)</th><th class="p-3">Sum</th><th class="p-3">Hi/Lo</th><th class="p-3">R/B/G</th><th class="p-3">Win Col</th></tr>
           </thead>
           <tbody id="draws-body" class="divide-y divide-slate-800"></tbody>
         </table>
@@ -158,15 +201,12 @@
       if (n % 3 === 2) return "Blue";
       return "Green";
     }
-
     function enrichDraw(raw) {
       const balls = raw.balls.map(Number);
       let RED = 0, BLUE = 0, GREEN = 0;
       const ball_colors = balls.map(n => {
         const c = classifyBall(n);
-        if (c === "Red") RED++;
-        else if (c === "Blue") BLUE++;
-        else if (c === "Green") GREEN++;
+        if (c === "Red") RED++; else if (c === "Blue") BLUE++; else if (c === "Green") GREEN++;
         return c;
       });
       let winCol = "DRAW";
@@ -179,52 +219,25 @@
     const colorBadge = { Red: "bg-red-600", Blue: "bg-blue-600", Green: "bg-emerald-600", Gold: "bg-amber-500 text-black" };
     const COLS = ["RED", "GREEN", "BLUE"];
 
-    // Exact Bet9ja Ladder Snapping (50, 75, 100, +50 steps)
-    function snapNearest(x) {
-      if (x < 62.5) return 50;
-      if (x < 87.5) return 75;
-      if (x < 125) return 100;
-      return Math.max(100, Math.round(x / 50) * 50);
-    }
-    function snapCeil(x) {
-      if (x <= 50) return 50;
-      if (x <= 75) return 75;
-      if (x <= 100) return 100;
-      return Math.ceil(x / 50) * 50;
-    }
-    function snapFloor(x) {
-      if (x < 50) return 0;
-      if (x < 75) return 50;
-      if (x < 100) return 75;
-      return Math.floor(x / 50) * 50;
-    }
+    function snapNearest(x) { return x < 62.5 ? 50 : x < 87.5 ? 75 : x < 125 ? 100 : Math.max(100, Math.round(x / 50) * 50); }
+    function snapCeil(x) { return x <= 50 ? 50 : x <= 75 ? 75 : x <= 100 ? 100 : Math.ceil(x / 50) * 50; }
+    function snapFloor(x) { return x < 50 ? 0 : x < 75 ? 50 : x < 100 ? 75 : Math.floor(x / 50) * 50; }
 
-    let cachedAllChrono = [];
-    let prefR = new Int32Array(0);
-    let prefG = new Int32Array(0);
-    let prefB = new Int32Array(0);
-    let lastDrawId = null;
-    let ledgerFilter = "all";
+    let cachedAllChrono = [], prefR = new Int32Array(0), prefG = new Int32Array(0), prefB = new Int32Array(0);
+    let lastDrawId = null, ledgerFilter = "all";
 
     function rebuildPrefixes() {
       const n = cachedAllChrono.length;
-      prefR = new Int32Array(n + 1);
-      prefG = new Int32Array(n + 1);
-      prefB = new Int32Array(n + 1);
+      prefR = new Int32Array(n + 1); prefG = new Int32Array(n + 1); prefB = new Int32Array(n + 1);
       for (let i = 0; i < n; i++) {
         const d = cachedAllChrono[i];
-        prefR[i + 1] = prefR[i] + d.RED;
-        prefG[i + 1] = prefG[i] + d.GREEN;
-        prefB[i + 1] = prefB[i] + d.BLUE;
+        prefR[i + 1] = prefR[i] + d.RED; prefG[i + 1] = prefG[i] + d.GREEN; prefB[i + 1] = prefB[i] + d.BLUE;
       }
     }
-
     function sumColWin(draws, end, W, col) {
       const from = Math.max(0, end - W);
       if (draws === cachedAllChrono && prefR.length === draws.length + 1) {
-        if (col === "RED") return prefR[end] - prefR[from];
-        if (col === "GREEN") return prefG[end] - prefG[from];
-        return prefB[end] - prefB[from];
+        return col === "RED" ? prefR[end] - prefR[from] : col === "GREEN" ? prefG[end] - prefG[from] : prefB[end] - prefB[from];
       }
       let s = 0;
       for (let k = from; k < end; k++) s += draws[k][col];
@@ -232,9 +245,7 @@
     }
     function streakTailIdx(draws, end, fn) {
       let k = 0;
-      for (let i = end - 1; i >= 0; i--) {
-        if (fn(draws[i])) k++; else break;
-      }
+      for (let i = end - 1; i >= 0; i--) { if (fn(draws[i])) k++; else break; }
       return k;
     }
     function cntBalls(arr, fn) {
@@ -244,28 +255,21 @@
     }
     function ballStreak(draws, end, ball) {
       let k = 0;
-      for (let i = end - 1; i >= 0; i--) {
-        if (draws[i].balls.includes(ball)) k++; else break;
-      }
+      for (let i = end - 1; i >= 0; i--) { if (draws[i].balls.includes(ball)) k++; else break; }
       return k;
     }
     function ballHits(draws, end, W, ball) {
       let c = 0;
       const from = Math.max(0, end - W);
-      for (let i = from; i < end; i++) {
-        if (draws[i].balls.includes(ball)) c++;
-      }
+      for (let i = from; i < end; i++) { if (draws[i].balls.includes(ball)) c++; }
       return c;
     }
     function dragon15PickIdx(draws, end, col) {
       const pool = [];
       for (let n = 1; n <= 48; n++) {
-        if (col === "RED" && n % 3 === 1) pool.push(n);
-        else if (col === "BLUE" && n % 3 === 2) pool.push(n);
-        else if (col === "GREEN" && n % 3 === 0) pool.push(n);
+        if ((col === "RED" && n % 3 === 1) || (col === "BLUE" && n % 3 === 2) || (col === "GREEN" && n % 3 === 0)) pool.push(n);
       }
-      const counts55 = new Int16Array(50);
-      const from = Math.max(0, end - 55);
+      const counts55 = new Int16Array(50), from = Math.max(0, end - 55);
       for (let k = from; k < end; k++) {
         const bs = draws[k].balls;
         for (let j = 0; j < bs.length; j++) counts55[bs[j]]++;
@@ -273,54 +277,9 @@
       pool.sort((a, b) => counts55[a] - counts55[b] || a - b);
       return pool.slice(0, 15).sort((a, b) => a - b);
     }
-    function dragonPayout(hits) {
-      if (hits >= 6) return 175.0;
-      if (hits === 5) return 50.0;
-      if (hits === 4) return 4.0;
-      if (hits === 3) return 1.5;
-      return 0;
-    }
+    function dragonPayout(hits) { return hits >= 6 ? 175.0 : hits === 5 ? 50.0 : hits === 4 ? 4.0 : hits === 3 ? 1.5 : 0; }
 
     const STRATEGIES = [
-      {
-        id: "bz2_turbo_apex", rank: 0, name: "Bet Zero 2 Apex Blitz (1.25x · Aggressive)", category: "Bet Zero · Aggressive Apex",
-        isDragon: false, minDraws: 55, picks: 1, odds: 1.25, bestMode: "turbo", compPct: 12.0, norm100: 2500,
-        mw: { type: "regime_adapt", basePct: 8.0, hotAdd: 0.2, maxHotW: 4, coldMult: 0.65 },
-        turbo: { type: "hwm_turbo", basePct: 18.0, cushPct: 35.0, lockPct: 45.0 },
-        eval: (draws, end) => {
-          if (end < 55) return null;
-          const s6Map = {
-            RED: sumColWin(draws, end, 6, "RED"),
-            GREEN: sumColWin(draws, end, 6, "GREEN"),
-            BLUE: sumColWin(draws, end, 6, "BLUE"),
-          };
-          const lastBalls = draws[end - 1].balls;
-          const cand = [];
-          for (let i = 0; i < lastBalls.length; i++) {
-            const b = lastBalls[i];
-            if (b < 1 || b > 48) continue;
-            const st = ballStreak(draws, end, b);
-            if (st < 2) continue;
-            const col = b % 3 === 1 ? "RED" : b % 3 === 2 ? "BLUE" : "GREEN";
-            const h24 = ballHits(draws, end, 24, b);
-            const h55 = ballHits(draws, end, 55, b);
-            const hotColGate = s6Map[col] >= 12 && h24 >= 5 && h24 <= 10;
-            const dualExhaustGate = h24 >= 4 && h24 <= 8 && h55 >= 9;
-            if (hotColGate || dualExhaustGate) {
-              cand.push({ ball: b, streak: st, h24, h55, colS6: s6Map[col] });
-            }
-          }
-          if (cand.length < 2) return null;
-          cand.sort((a, b) => b.streak - a.streak || b.colS6 - a.colS6 || b.h24 - a.h24 || b.h55 - a.h55 || a.ball - b.ball);
-          if (cand[0].colS6 < 13 && cand[0].streak < 3) return null;
-          if (cand[0].h24 + cand[1].h24 > 17) return null;
-          const picked = [cand[0].ball, cand[1].ball];
-          return {
-            pick: `BZ2 Apex [${picked.join(", ")}]`,
-            mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0,
-          };
-        },
-      },
       {
         id: "wincol_cold_snap", rank: 1, name: "Winning Colour Cold Snap (3.80x)", category: "Streak Trader · Total Colour",
         isDragon: false, minDraws: 8, picks: 1, odds: 3.8, bestMode: "maxwin", compPct: 1.0, norm100: 10900,
@@ -329,13 +288,8 @@
         eval: (draws, end) => {
           if (end < 8) return null;
           const last = draws[end - 1];
-          const items = COLS.map(c => ({
-            col: c,
-            s5: sumColWin(draws, end, 5, c),
-            mw: streakTailIdx(draws, end, d => d.winCol !== c),
-            prev: last[c],
-          })).filter(x => x.s5 <= 5 && x.mw >= 8 && x.prev <= 1)
-             .sort((a, b) => a.s5 - b.s5 || b.mw - a.mw || a.prev - b.prev);
+          const items = COLS.map(c => ({ col: c, s5: sumColWin(draws, end, 5, c), mw: streakTailIdx(draws, end, d => d.winCol !== c), prev: last[c] }))
+            .filter(x => x.s5 <= 5 && x.mw >= 8 && x.prev <= 1).sort((a, b) => a.s5 - b.s5 || b.mw - a.mw || a.prev - b.prev);
           if (!items.length) return null;
           const pickCol = items[0].col;
           return { pick: `WinCol ${pickCol}`, mult: d => d.winCol === pickCol ? 3.8 : 0 };
@@ -349,14 +303,8 @@
         eval: (draws, end) => {
           if (end < 18) return null;
           const last = draws[end - 1];
-          const items = COLS.map(c => ({
-            col: c,
-            s6: sumColWin(draws, end, 6, c),
-            s18: sumColWin(draws, end, 18, c),
-            prev: last[c],
-            m2: streakTailIdx(draws, end, d => d[c] < 2),
-          })).filter(x => x.s6 <= 6 && x.s18 <= 27 && x.prev <= 2)
-             .sort((a, b) => a.s6 - b.s6 || a.s18 - b.s18 || b.m2 - a.m2);
+          const items = COLS.map(c => ({ col: c, s6: sumColWin(draws, end, 6, c), s18: sumColWin(draws, end, 18, c), prev: last[c], m2: streakTailIdx(draws, end, d => d[c] < 2) }))
+            .filter(x => x.s6 <= 6 && x.s18 <= 27 && x.prev <= 2).sort((a, b) => a.s6 - b.s6 || a.s18 - b.s18 || b.m2 - a.m2);
           if (!items.length) return null;
           const pickCol = items[0].col;
           return { pick: `RB2+ ${pickCol}`, mult: d => d[pickCol] >= 2 ? 1.5 : 0 };
@@ -369,13 +317,8 @@
         turbo: { type: "rebound_eq", basePct: 0.8, mult: 1.75, capL: 2 },
         eval: (draws, end) => {
           if (end < 12) return null;
-          const items = COLS.map(c => ({
-            col: c,
-            s10: sumColWin(draws, end, 10, c),
-            s12: sumColWin(draws, end, 12, c),
-            m4: streakTailIdx(draws, end, d => d[c] < 4),
-          })).filter(x => (x.s10 >= 24 && x.m4 >= 12) || (x.s12 >= 28 && x.m4 >= 16))
-             .sort((a, b) => b.s10 - a.s10 || b.s12 - a.s12 || b.m4 - a.m4);
+          const items = COLS.map(c => ({ col: c, s10: sumColWin(draws, end, 10, c), s12: sumColWin(draws, end, 12, c), m4: streakTailIdx(draws, end, d => d[c] < 4) }))
+            .filter(x => (x.s10 >= 24 && x.m4 >= 12) || (x.s12 >= 28 && x.m4 >= 16)).sort((a, b) => b.s10 - a.s10 || b.s12 - a.s12 || b.m4 - a.m4);
           if (!items.length) return null;
           const pickCol = items[0].col;
           return { pick: `RB4+ ${pickCol}`, mult: d => d[pickCol] >= 4 ? 12.0 : 0 };
@@ -388,21 +331,12 @@
         turbo: { type: "dd_ratchet", basePct: 4.0, ddTrig: 24, shieldMult: 0.5, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
         eval: (draws, end) => {
           if (end < 12) return null;
-          const last = draws[end - 1];
-          const s12Map = {};
+          const last = draws[end - 1], s12Map = {};
           COLS.forEach(c => { s12Map[c] = sumColWin(draws, end, 12, c); });
           const items = COLS.map(c => {
             const others = COLS.filter(o => o !== c).map(o => s12Map[o]);
-            const gap = Math.min(...others) - s12Map[c];
-            return {
-              col: c,
-              s12: s12Map[c],
-              gap,
-              m2: streakTailIdx(draws, end, d => d[c] < 2),
-              prev: last[c],
-            };
-          }).filter(x => x.s12 <= 20 && x.gap >= 1 && x.m2 >= 2 && x.prev === 0)
-            .sort((a, b) => a.s12 - b.s12 || b.m2 - a.m2 || b.gap - a.gap);
+            return { col: c, s12: s12Map[c], gap: Math.min(...others) - s12Map[c], m2: streakTailIdx(draws, end, d => d[c] < 2), prev: last[c] };
+          }).filter(x => x.s12 <= 20 && x.gap >= 1 && x.m2 >= 2 && x.prev === 0).sort((a, b) => a.s12 - b.s12 || b.m2 - a.m2 || b.gap - a.gap);
           if (!items.length) return null;
           const pickCol = items[0].col;
           return { pick: `RB2+ ${pickCol}`, mult: d => d[pickCol] >= 2 ? 1.5 : 0 };
@@ -415,8 +349,7 @@
         turbo: { type: "paroli_eq", basePct: 2.0, mult: 3.0, capW: 3 },
         eval: (draws, end) => {
           if (end < 24) return null;
-          const lastBalls = draws[end - 1].balls;
-          const cand = [];
+          const lastBalls = draws[end - 1].balls, cand = [];
           for (let i = 0; i < lastBalls.length; i++) {
             const b = lastBalls[i];
             if (b < 1 || b > 49) continue;
@@ -426,14 +359,9 @@
             if (h24 >= 4 && h24 <= 8) cand.push({ ball: b, streak: st, h24 });
           }
           cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball);
-          if (cand.length < 3) return null;
-          if (cand[0].streak < 3 || cand[1].streak < 2) return null;
-          if (cand[0].h24 + cand[1].h24 + cand[2].h24 > 20) return null;
+          if (cand.length < 3 || cand[0].streak < 3 || cand[1].streak < 2 || cand[0].h24 + cand[1].h24 + cand[2].h24 > 20) return null;
           const picked = [cand[0].ball, cand[1].ball, cand[2].ball];
-          return {
-            pick: `BZ3 [${picked.join(", ")}]`,
-            mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.45 : 0,
-          };
+          return { pick: `BZ3 [${picked.join(", ")}]`, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.45 : 0 };
         },
       },
       {
@@ -444,19 +372,11 @@
         eval: (draws, end) => {
           if (end < 55) return null;
           const last = draws[end - 1];
-          const items = COLS.map(c => ({
-            col: c,
-            s9: sumColWin(draws, end, 9, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.s9 <= 10 && x.prev <= 1)
-             .sort((a, b) => a.s9 - b.s9 || b.m3 - a.m3 || a.prev - b.prev);
+          const items = COLS.map(c => ({ col: c, s9: sumColWin(draws, end, 9, c), m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] }))
+            .filter(x => x.s9 <= 10 && x.prev <= 1).sort((a, b) => a.s9 - b.s9 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return {
-            pick: `D15 ${items[0].col} [${balls15.join(",")}]`,
-            mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))),
-          };
+          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
       {
@@ -466,27 +386,15 @@
         turbo: { type: "paroli_eq", basePct: 0.5, mult: 2.0, capW: 3 },
         eval: (draws, end) => {
           if (end < 55) return null;
-          const last = draws[end - 1];
-          const s6Map = {};
+          const last = draws[end - 1], s6Map = {};
           COLS.forEach(c => { s6Map[c] = sumColWin(draws, end, 6, c); });
           const items = COLS.map(c => {
             const others = COLS.filter(o => o !== c).map(o => s6Map[o]);
-            const gap = Math.min(...others) - s6Map[c];
-            return {
-              col: c,
-              s6: s6Map[c],
-              gap,
-              m3: streakTailIdx(draws, end, d => d[c] < 3),
-              prev: last[c],
-            };
-          }).filter(x => x.s6 <= 7 && x.gap >= 4 && x.m3 >= 2 && x.prev <= 1)
-            .sort((a, b) => a.s6 - b.s6 || b.m3 - a.m3 || a.prev - b.prev);
+            return { col: c, s6: s6Map[c], gap: Math.min(...others) - s6Map[c], m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] };
+          }).filter(x => x.s6 <= 7 && x.gap >= 4 && x.m3 >= 2 && x.prev <= 1).sort((a, b) => a.s6 - b.s6 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return {
-            pick: `D15 ${items[0].col} [${balls15.join(",")}]`,
-            mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))),
-          };
+          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
       {
@@ -497,20 +405,11 @@
         eval: (draws, end) => {
           if (end < 55) return null;
           const last = draws[end - 1];
-          const items = COLS.map(c => ({
-            col: c,
-            s6: sumColWin(draws, end, 6, c),
-            s12: sumColWin(draws, end, 12, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.s6 <= 7 && x.s12 <= 16 && x.m3 >= 3 && x.prev <= 1)
-             .sort((a, b) => a.s6 - b.s6 || a.s12 - b.s12 || b.m3 - a.m3 || a.prev - b.prev);
+          const items = COLS.map(c => ({ col: c, s6: sumColWin(draws, end, 6, c), s12: sumColWin(draws, end, 12, c), m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] }))
+            .filter(x => x.s6 <= 7 && x.s12 <= 16 && x.m3 >= 3 && x.prev <= 1).sort((a, b) => a.s6 - b.s6 || a.s12 - b.s12 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return {
-            pick: `D15 ${items[0].col} [${balls15.join(",")}]`,
-            mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))),
-          };
+          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
       {
@@ -521,20 +420,11 @@
         eval: (draws, end) => {
           if (end < 55) return null;
           const last = draws[end - 1];
-          const items = COLS.map(c => ({
-            col: c,
-            s8: sumColWin(draws, end, 8, c),
-            s15: sumColWin(draws, end, 15, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.s8 <= 9 && x.s15 <= 23 && x.m3 >= 3 && x.prev <= 1)
-             .sort((a, b) => a.s8 - b.s8 || a.s15 - b.s15 || b.m3 - a.m3 || a.prev - b.prev);
+          const items = COLS.map(c => ({ col: c, s8: sumColWin(draws, end, 8, c), s15: sumColWin(draws, end, 15, c), m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] }))
+            .filter(x => x.s8 <= 9 && x.s15 <= 23 && x.m3 >= 3 && x.prev <= 1).sort((a, b) => a.s8 - b.s8 || a.s15 - b.s15 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return {
-            pick: `D15 ${items[0].col} [${balls15.join(",")}]`,
-            mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))),
-          };
+          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
       {
@@ -545,13 +435,8 @@
         eval: (draws, end) => {
           if (end < 18) return null;
           const last = draws[end - 1];
-          const items = COLS.map(c => ({
-            col: c,
-            s18: sumColWin(draws, end, 18, c),
-            m0: streakTailIdx(draws, end, d => d[c] > 0),
-            prev: last[c],
-          })).filter(x => x.s18 >= 48 && x.m0 >= 10 && x.prev >= 1)
-             .sort((a, b) => b.s18 - a.s18 || b.m0 - a.m0 || b.prev - a.prev);
+          const items = COLS.map(c => ({ col: c, s18: sumColWin(draws, end, 18, c), m0: streakTailIdx(draws, end, d => d[c] > 0), prev: last[c] }))
+            .filter(x => x.s18 >= 48 && x.m0 >= 10 && x.prev >= 1).sort((a, b) => b.s18 - a.s18 || b.m0 - a.m0 || b.prev - a.prev);
           if (!items.length) return null;
           const pickCol = items[0].col;
           return { pick: `RB0 ${pickCol}`, mult: d => d[pickCol] === 0 ? 12.0 : 0 };
@@ -566,10 +451,8 @@
           if (end < 24) return null;
           const hotCols = COLS.filter(c => sumColWin(draws, end, 6, c) >= 14);
           if (hotCols.length !== 1) return null;
-          const hotCol = hotCols[0];
-          const targetRem = hotCol === "RED" ? 1 : hotCol === "BLUE" ? 2 : 0;
-          const lastBalls = draws[end - 1].balls;
-          const cand = [];
+          const hotCol = hotCols[0], targetRem = hotCol === "RED" ? 1 : hotCol === "BLUE" ? 2 : 0;
+          const lastBalls = draws[end - 1].balls, cand = [];
           for (let i = 0; i < lastBalls.length; i++) {
             const b = lastBalls[i];
             if (b < 1 || b > 48 || (b % 3) !== targetRem) continue;
@@ -581,10 +464,7 @@
           if (cand.length < 2) return null;
           cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball);
           const picked = [cand[0].ball, cand[1].ball];
-          return {
-            pick: `BZ2 ${hotCol} [${picked.join(", ")}]`,
-            mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0,
-          };
+          return { pick: `BZ2 ${hotCol} [${picked.join(", ")}]`, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0 };
         },
       },
       {
@@ -594,8 +474,7 @@
         turbo: { type: "regime_adapt", basePct: 8.0, hotAdd: 0.35, maxHotW: 4, coldMult: 1.0 },
         eval: (draws, end) => {
           if (end < 55) return null;
-          const lastBalls = draws[end - 1].balls;
-          const cand = [];
+          const lastBalls = draws[end - 1].balls, cand = [];
           for (let i = 0; i < lastBalls.length; i++) {
             const b = lastBalls[i];
             if (b < 1 || b > 49) continue;
@@ -608,13 +487,9 @@
           }
           if (cand.length < 2) return null;
           cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball);
-          if (cand[0].streak < 3) return null;
-          if (cand[0].h24 + cand[1].h24 > 10) return null;
+          if (cand[0].streak < 3 || cand[0].h24 + cand[1].h24 > 10) return null;
           const picked = [cand[0].ball, cand[1].ball];
-          return {
-            pick: `BZ2 [${picked.join(", ")}]`,
-            mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0,
-          };
+          return { pick: `BZ2 [${picked.join(", ")}]`, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0 };
         },
       },
       {
@@ -625,20 +500,11 @@
         eval: (draws, end) => {
           if (end < 55) return null;
           const last = draws[end - 1];
-          const items = COLS.map(c => ({
-            col: c,
-            s5: sumColWin(draws, end, 5, c),
-            s10: sumColWin(draws, end, 10, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.s5 <= 5 && x.s10 <= 14 && x.m3 >= 2 && x.prev <= 1)
-             .sort((a, b) => a.s5 - b.s5 || a.s10 - b.s10 || b.m3 - a.m3 || a.prev - b.prev);
+          const items = COLS.map(c => ({ col: c, s5: sumColWin(draws, end, 5, c), s10: sumColWin(draws, end, 10, c), m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] }))
+            .filter(x => x.s5 <= 5 && x.s10 <= 14 && x.m3 >= 2 && x.prev <= 1).sort((a, b) => a.s5 - b.s5 || a.s10 - b.s10 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return {
-            pick: `D15 ${items[0].col} [${balls15.join(",")}]`,
-            mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))),
-          };
+          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
       {
@@ -648,40 +514,21 @@
         turbo: { type: "paroli_eq", basePct: 0.35, mult: 2.0, capW: 3 },
         eval: (draws, end) => {
           if (end < 55) return null;
-          const last = draws[end - 1];
-          const s15Map = {};
+          const last = draws[end - 1], s15Map = {};
           COLS.forEach(c => { s15Map[c] = sumColWin(draws, end, 15, c); });
           const items = COLS.map(c => {
             const others = COLS.filter(o => o !== c).map(o => s15Map[o]);
-            const gap = Math.min(...others) - s15Map[c];
-            return {
-              col: c,
-              s15: s15Map[c],
-              gap,
-              m3: streakTailIdx(draws, end, d => d[c] < 3),
-              prev: last[c],
-            };
-          }).filter(x => x.gap >= 4 && x.m3 >= 5 && x.prev <= 1)
-            .sort((a, b) => a.s15 - b.s15 || b.m3 - a.m3 || a.prev - b.prev);
+            return { col: c, s15: s15Map[c], gap: Math.min(...others) - s15Map[c], m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] };
+          }).filter(x => x.gap >= 4 && x.m3 >= 5 && x.prev <= 1).sort((a, b) => a.s15 - b.s15 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return {
-            pick: `D15 ${items[0].col} [${balls15.join(",")}]`,
-            mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))),
-          };
+          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
     ];
 
-    const MODE_NAMES = {
-      maxwin: "Max-Win",
-      comp: "Compounding",
-      turbo: "Aggressive (Turbo)",
-      prog: "Progression",
-      flat: "Flat",
-    };
+    const MODE_NAMES = { maxwin: "Max-Win", comp: "Compounding", turbo: "Aggressive (Turbo)", prog: "Progression", flat: "Flat" };
     const ALL_MODES = ["maxwin", "comp", "turbo", "prog", "flat"];
-
     function fmtN(n) { return "₦" + Math.round(n).toLocaleString(); }
 
     function getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit) {
@@ -692,8 +539,7 @@
 
       if (mode === "maxwin" || mode === "turbo") {
         const mw = mode === "turbo" ? s.turbo : s.mw;
-        let desiredTotal = 0;
-        let label = "Base";
+        let desiredTotal = 0, label = "Base";
         if (mw.type === "hwm_turbo") {
           const lockedFloor = startBank + Math.max(0, peak - startBank) * (mw.lockPct / 100);
           const cushion = Math.max(0, bankroll - lockedFloor);
@@ -731,38 +577,27 @@
           }
           desiredTotal = bankroll * (pct / 100);
         }
-        const snapped = snapNearest(desiredTotal / s.picks);
-        const capAff = snapFloor(bankroll / s.picks);
+        const snapped = snapNearest(desiredTotal / s.picks), capAff = snapFloor(bankroll / s.picks);
         return { stakeTick: capAff >= 50 ? Math.min(capAff, snapped) : snapped, label };
       }
       return { stakeTick: baseTicket, label: "Base" };
     }
 
     function nextDragonProgTicket(baseTicket, progStep) {
-      const mult = Math.min(6.0, 1.0 + 0.5 * Math.floor((progStep - 1) / 2));
-      return Math.max(baseTicket, snapCeil(baseTicket * mult));
+      return Math.max(baseTicket, snapCeil(baseTicket * Math.min(6.0, 1.0 + 0.5 * Math.floor((progStep - 1) / 2))));
     }
-
     function nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery) {
-      if (s.isDragon) {
-        return nextDragonProgTicket(baseTicket, progStep);
-      }
-      const effOdds = s.odds / s.picks;
-      const denom = Math.max(0.15, effOdds - 1);
-      const targetProfit = baseTicket * s.picks;
+      if (s.isDragon) return nextDragonProgTicket(baseTicket, progStep);
+      const effOdds = s.odds / s.picks, denom = Math.max(0.15, effOdds - 1), targetProfit = baseTicket * s.picks;
       let recL = 1, recP = 1;
       if (smartRecovery) {
         const dd = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
-        if (dd <= 5) { recL = 1.0; recP = 1.0; }
-        else if (dd <= 15) { recL = 0.65; recP = 0.50; }
-        else if (dd <= 30) { recL = 0.40; recP = 0.25; }
-        else { recL = 0.20; recP = 0.0; }
+        if (dd <= 5) { recL = 1.0; recP = 1.0; } else if (dd <= 15) { recL = 0.65; recP = 0.5; }
+        else if (dd <= 30) { recL = 0.4; recP = 0.25; } else { recL = 0.2; recP = 0.0; }
       }
-      const neededTotal = Math.ceil((cumLoss * recL + targetProfit * recP) / denom);
-      let nextTick = Math.max(baseTicket, snapCeil(neededTotal / s.picks));
+      let nextTick = Math.max(baseTicket, snapCeil(Math.ceil((cumLoss * recL + targetProfit * recP) / denom) / s.picks));
       if (smartRecovery) {
-        const capTot = Math.min(0.25 * bankroll, 0.15 * startBank);
-        const capTick = Math.max(baseTicket, snapFloor(capTot / s.picks));
+        const capTick = Math.max(baseTicket, snapFloor(Math.min(0.25 * bankroll, 0.15 * startBank) / s.picks));
         nextTick = Math.min(nextTick, capTick);
       }
       return nextTick;
@@ -770,135 +605,87 @@
 
     function simulateStrategy(s, drawsChrono, mode, startBank, baseBet, smartRecovery, collectLogs = true) {
       const baseTicket = snapNearest(Math.max(50, baseBet));
-      let bankroll = startBank, peak = startBank, maxDD = 0;
-      let bets = 0, wins = 0, losses = 0, maxW = 0, maxL = 0, curW = 0, curL = 0;
-      let busted = false;
-
-      let cumLoss = 0, progStep = 1, progTicket = baseTicket;
-      let dalUnits = 1, posIdx = 0, oscUnit = 1, oscPnl = 0;
-      const activeCfg = mode === "turbo" ? s.turbo : s.mw;
-      const logs = [];
+      let bankroll = startBank, peak = startBank, maxDD = 0, bets = 0, wins = 0, losses = 0, maxW = 0, maxL = 0, curW = 0, curL = 0, busted = false;
+      let cumLoss = 0, progStep = 1, progTicket = baseTicket, dalUnits = 1, posIdx = 0, oscUnit = 1, oscPnl = 0;
+      const activeCfg = mode === "turbo" ? s.turbo : s.mw, logs = [];
 
       for (let i = 0; i < drawsChrono.length; i++) {
-        const d = drawsChrono[i];
-        const sig = s.eval(drawsChrono, i);
-
+        const d = drawsChrono[i], sig = s.eval(drawsChrono, i);
         if (sig && !busted) {
           const stInfo = getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit);
-          let stakeTick = stInfo.stakeTick;
-          let totalStake = stakeTick * s.picks;
+          let stakeTick = stInfo.stakeTick, totalStake = stakeTick * s.picks;
           if (totalStake > bankroll) {
             const maxAff = snapFloor(bankroll / s.picks);
-            if (maxAff < 50) busted = true;
-            else { stakeTick = maxAff; totalStake = stakeTick * s.picks; }
+            if (maxAff < 50) busted = true; else { stakeTick = maxAff; totalStake = stakeTick * s.picks; }
           }
-
           if (!busted) {
-            bets++;
-            bankroll -= totalStake;
-            const m = sig.mult(d);
-            const won = m > 0;
-            const payout = totalStake * m;
+            bets++; bankroll -= totalStake;
+            const m = sig.mult(d), won = m > 0, payout = totalStake * m, roundPnl = payout - totalStake;
             bankroll += payout;
-            const roundPnl = payout - totalStake;
-
             if (won) {
               wins++; curW++; curL = 0; maxW = Math.max(maxW, curW);
               dalUnits = Math.max(1, dalUnits - 1);
               posIdx = (posIdx + 1) % (activeCfg.ladder ? activeCfg.ladder.length : 1);
-
               if (mode === "prog") {
-                if (s.isDragon || !smartRecovery || roundPnl >= cumLoss) {
-                  cumLoss = 0; progStep = 1; progTicket = baseTicket;
-                } else {
-                  cumLoss = Math.max(0, cumLoss - roundPnl);
-                  progStep = Math.max(1, progStep - 1);
-                  progTicket = nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery);
-                }
+                if (s.isDragon || !smartRecovery || roundPnl >= cumLoss) { cumLoss = 0; progStep = 1; progTicket = baseTicket; }
+                else { cumLoss = Math.max(0, cumLoss - roundPnl); progStep = Math.max(1, progStep - 1); progTicket = nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery); }
               } else if ((mode === "maxwin" || mode === "turbo") && activeCfg.type === "oscars_eq") {
                 oscPnl += roundPnl;
                 const unitGoal = 0.8 * snapNearest(Math.max(50, bankroll * (activeCfg.basePct / 100)));
-                if (oscPnl >= unitGoal) { oscUnit = 1; oscPnl = 0; }
-                else oscUnit = Math.min(activeCfg.maxUnits, oscUnit + 1);
+                if (oscPnl >= unitGoal) { oscUnit = 1; oscPnl = 0; } else oscUnit = Math.min(activeCfg.maxUnits, oscUnit + 1);
               }
             } else {
               losses++; curL++; curW = 0; maxL = Math.max(maxL, curL);
-              dalUnits = Math.min(activeCfg.maxUnits || 1, dalUnits + 1);
-              posIdx = 0;
-
-              if (mode === "prog") {
-                cumLoss += Math.abs(roundPnl);
-                progStep++;
-                progTicket = nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery);
-              } else if ((mode === "maxwin" || mode === "turbo") && activeCfg.type === "oscars_eq") {
-                oscPnl += roundPnl;
-              }
+              dalUnits = Math.min(activeCfg.maxUnits || 1, dalUnits + 1); posIdx = 0;
+              if (mode === "prog") { cumLoss += Math.abs(roundPnl); progStep++; progTicket = nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery); }
+              else if ((mode === "maxwin" || mode === "turbo") && activeCfg.type === "oscars_eq") oscPnl += roundPnl;
             }
-
             if (bankroll > peak) peak = bankroll;
             const ddNow = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
             if (ddNow > maxDD) maxDD = ddNow;
-
-            if (collectLogs) {
-              logs.push({
-                id: d.draw_id, pick: sig.pick, stateLabel: stInfo.label, stakeTick, totalStake,
-                won, multHit: m, pnl: roundPnl, bal: bankroll,
-                streak: won ? `${curW}W` : `${curL}L`,
-              });
-            }
+            if (collectLogs) logs.push({ id: d.draw_id, pick: sig.pick, stateLabel: stInfo.label, stakeTick, totalStake, won, multHit: m, pnl: roundPnl, bal: bankroll, streak: won ? `${curW}W` : `${curL}L` });
           }
         }
       }
 
       const nextSig = s.eval(drawsChrono, drawsChrono.length);
-      const nextInfo = busted
-        ? { stakeTick: 0, label: "Busted" }
-        : getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit);
-      let nextTickStake = nextInfo.stakeTick;
-      let nextTotalStake = Math.min(snapFloor(bankroll / s.picks) * s.picks, nextTickStake * s.picks);
+      const nextInfo = busted ? { stakeTick: 0, label: "Busted" } : getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit);
+      let nextTickStake = nextInfo.stakeTick, nextTotalStake = Math.min(snapFloor(bankroll / s.picks) * s.picks, nextTickStake * s.picks);
       if (nextTotalStake < 50 * s.picks) { nextTickStake = 0; nextTotalStake = 0; }
 
       let ifWinStake = 0, ifLossStake = 0;
       if (!busted && nextTotalStake >= 50 * s.picks) {
-        const effOdds = (s.isDragon ? 1.5 : s.odds) / s.picks;
-        const winBal = bankroll - nextTotalStake + nextTotalStake * effOdds;
-        const winPeak = Math.max(peak, winBal);
-        const winPnl = nextTotalStake * (effOdds - 1);
+        const effOdds = (s.isDragon ? 1.5 : s.odds) / s.picks, winBal = bankroll - nextTotalStake + nextTotalStake * effOdds;
+        const winPeak = Math.max(peak, winBal), winPnl = nextTotalStake * (effOdds - 1);
         const winProgStep = (s.isDragon || !smartRecovery || winPnl >= cumLoss) ? 1 : Math.max(1, progStep - 1);
-        const winProg = (mode === "prog" && !s.isDragon && smartRecovery && winPnl < cumLoss)
-          ? nextProgTicket(s, baseTicket, winBal, winPeak, startBank, cumLoss - winPnl, winProgStep, true)
-          : baseTicket;
+        const winProg = (mode === "prog" && !s.isDragon && smartRecovery && winPnl < cumLoss) ? nextProgTicket(s, baseTicket, winBal, winPeak, startBank, cumLoss - winPnl, winProgStep, true) : baseTicket;
         const winOsc = ((mode === "maxwin" || mode === "turbo") && activeCfg.type === "oscars_eq") ? Math.min(activeCfg.maxUnits, oscUnit + 1) : oscUnit;
         ifWinStake = getStakeAndLabel(s, mode, winBal, winPeak, startBank, baseBet, winProg, winProgStep, curW + 1, 0, Math.max(1, dalUnits - 1), (posIdx + 1) % (activeCfg.ladder ? activeCfg.ladder.length : 1), winOsc).stakeTick * s.picks;
-
-        const lossBal = bankroll - nextTotalStake;
-        const lossProgStep = progStep + 1;
+        const lossBal = bankroll - nextTotalStake, lossProgStep = progStep + 1;
         const lossProg = mode === "prog" ? nextProgTicket(s, baseTicket, lossBal, peak, startBank, cumLoss + nextTotalStake, lossProgStep, smartRecovery) : baseTicket;
         ifLossStake = getStakeAndLabel(s, mode, lossBal, peak, startBank, baseBet, lossProg, lossProgStep, 0, curL + 1, Math.min(activeCfg.maxUnits || 1, dalUnits + 1), 0, oscUnit).stakeTick * s.picks;
       }
 
-      const roi = ((bankroll - startBank) / startBank) * 100;
-      const winRate = bets > 0 ? (wins / bets) * 100 : 0;
-      const curDD = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
-
-      return {
-        mode, bets, wins, losses, winRate, maxW, maxL, curW, curL, maxDD, curDD, busted,
-        finalBank: bankroll, roi, logs: collectLogs ? [...logs].reverse() : [],
-        nextSig, nextState: nextInfo.label, nextTickStake, nextTotalStake, ifWinStake, ifLossStake,
-      };
+      const roi = ((bankroll - startBank) / startBank) * 100, winRate = bets > 0 ? (wins / bets) * 100 : 0, curDD = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
+      return { mode, bets, wins, losses, winRate, maxW, maxL, curW, curL, maxDD, curDD, busted, finalBank: bankroll, roi, logs: collectLogs ? [...logs].reverse() : [], nextSig, nextState: nextInfo.label, nextTickStake, nextTotalStake, ifWinStake, ifLossStake };
     }
 
-    const advSel = document.getElementById("adv-strat");
-    const btSel = document.getElementById("st-id");
-    STRATEGIES.forEach(s => {
-      const tag = s.rank === 0 ? "★ NEW" : `#${s.rank}`;
-      const o1 = document.createElement("option");
-      o1.value = s.id; o1.textContent = `${tag} ${s.name}`;
-      advSel.appendChild(o1);
-      const o2 = document.createElement("option");
-      o2.value = s.id; o2.textContent = `${tag} ${s.name}`;
-      btSel.appendChild(o2);
-    });
+    const advSel = document.getElementById("adv-strat"), btSel = document.getElementById("st-id");
+    function rebuildStrategyDropdowns() {
+      const curAdv = advSel.value, curBt = btSel.value;
+      advSel.innerHTML = ""; btSel.innerHTML = "";
+      STRATEGIES.forEach(s => {
+        const tag = s.rank === 0 ? "★ FINDER" : `#${s.rank}`;
+        const o1 = document.createElement("option"); o1.value = s.id; o1.textContent = `${tag} ${s.name}`; advSel.appendChild(o1);
+        const o2 = document.createElement("option"); o2.value = s.id; o2.textContent = `${tag} ${s.name}`; btSel.appendChild(o2);
+      });
+      if (STRATEGIES.some(x => x.id === curAdv)) advSel.value = curAdv;
+      if (STRATEGIES.some(x => x.id === curBt)) btSel.value = curBt;
+      document.getElementById("board-heading").textContent = `All ${STRATEGIES.length} Strategies Live Control Board`;
+      document.getElementById("bt-heading").textContent = `Verify & Rank All ${STRATEGIES.length} Strategies`;
+      document.getElementById("bt-rank-btn").textContent = `Rank All ${STRATEGIES.length} Now`;
+    }
+    rebuildStrategyDropdowns();
 
     function getGlobalInputs() {
       return {
@@ -909,341 +696,532 @@
       };
     }
     function resolveMode(s, modeSel) { return modeSel === "auto" ? s.bestMode : modeSel; }
-
     function switchTab(tab) {
-      ["advisor", "backtest", "draws"].forEach(t => {
+      ["advisor", "backtest", "finder", "draws"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        document.getElementById(`tab-btn-${t}`).className = t === tab
-          ? "py-2 rounded-lg bg-amber-500 text-black"
-          : "py-2 rounded-lg text-slate-300";
+        const btn = document.getElementById(`tab-btn-${t}`);
+        btn.className = t === tab ? (t === "finder" ? "py-2 rounded-lg bg-indigo-500 text-white" : "py-2 rounded-lg bg-amber-500 text-black") : (t === "finder" ? "py-2 rounded-lg text-indigo-300" : "py-2 rounded-lg text-slate-300");
       });
     }
-
     function setLedgerFilter(f) {
       ledgerFilter = f;
       ["all", "win", "loss"].forEach(x => {
-        document.getElementById(`flt-${x}`).className = x === f
-          ? "px-2.5 py-1 rounded bg-slate-600 font-bold text-white"
-          : `px-2.5 py-1 rounded bg-slate-800 ${x === "win" ? "text-emerald-400" : x === "loss" ? "text-rose-400" : "text-slate-300"}`;
+        document.getElementById(`flt-${x}`).className = x === f ? "px-2.5 py-1 rounded bg-slate-600 font-bold text-white" : `px-2.5 py-1 rounded bg-slate-800 ${x === "win" ? "text-emerald-400" : x === "loss" ? "text-rose-400" : "text-slate-300"}`;
       });
       refreshAdvisor();
     }
-
-    function selectFromBoard(id) {
-      advSel.value = id;
-      refreshAdvisor();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    function selectFromBoard(id) { advSel.value = id; refreshAdvisor(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 
     function refreshAdvisor() {
       const { bank, base, modeSel, smart } = getGlobalInputs();
-      const s = STRATEGIES.find(x => x.id === advSel.value);
-      const mode = resolveMode(s, modeSel);
-
+      const s = STRATEGIES.find(x => x.id === advSel.value) || STRATEGIES[0], mode = resolveMode(s, modeSel);
       document.getElementById("adv-pool").textContent = `${cachedAllChrono.length.toLocaleString()} draws loaded`;
-      const card = document.getElementById("adv-next-card");
-      const ledgerBox = document.getElementById("adv-ledger");
-
-      if (cachedAllChrono.length < 10) {
-        card.innerHTML = `<p class="text-slate-400">Waiting for saved draws...</p>`;
-        ledgerBox.innerHTML = "";
-        return;
-      }
-
-      const res = simulateStrategy(s, cachedAllChrono, mode, bank, base, smart, true);
-      const needsMin = cachedAllChrono.length < s.minDraws;
+      const card = document.getElementById("adv-next-card"), ledgerBox = document.getElementById("adv-ledger");
+      if (cachedAllChrono.length < 10) { card.innerHTML = `<p class="text-slate-400">Waiting for saved draws...</p>`; ledgerBox.innerHTML = ""; return; }
+      const res = simulateStrategy(s, cachedAllChrono, mode, bank, base, smart, true), needsMin = cachedAllChrono.length < s.minDraws;
       let badgeHtml = `<span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">WAIT (No Signal)</span>`;
       if (needsMin) badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-900 text-amber-300 font-bold">NEED ${s.minDraws}+ DRAWS</span>`;
       else if (res.busted) badgeHtml = `<span class="px-2 py-0.5 rounded bg-rose-700 text-white font-bold">BUSTED</span>`;
       else if (res.nextSig) badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold">BET NOW</span>`;
-
       const pickTxt = res.nextSig ? res.nextSig.pick : (needsMin ? `Need ${s.minDraws} draws (have ${cachedAllChrono.length})` : "Wait for next trigger");
-      const stakeDetail = fmtN(res.nextTotalStake);
-      const progNote = mode === "prog"
-        ? (s.isDragon
-            ? `<span class="text-emerald-300">Dragon Tiered Ladder (Max 6x · Survival ${fmtN(s.norm100)})</span>`
-            : `<span class="text-slate-400">₦100 Prog Survival: ${fmtN(s.norm100)}</span>`)
-        : "";
+      const progNote = mode === "prog" ? (s.isDragon ? `<span class="text-emerald-300">Dragon Tiered Ladder (Max 6x · Survival ${fmtN(s.norm100)})</span>` : `<span class="text-slate-400">₦100 Prog Survival: ${fmtN(s.norm100)}</span>`) : "";
 
       card.innerHTML = `
         <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-800/80 p-3 rounded-lg border ${res.nextSig ? "border-emerald-500/60" : "border-slate-700"}">
           <div>
-            <div class="flex flex-wrap items-center gap-2 mb-1">
-              ${badgeHtml}
-              <span class="text-slate-400">Approach: <b class="text-slate-200">${MODE_NAMES[mode]}</b> • State: <b class="text-sky-300">${res.nextState}</b></span>
-              ${progNote}
-            </div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">${badgeHtml}<span class="text-slate-400">Approach: <b class="text-slate-200">${MODE_NAMES[mode]}</b> • State: <b class="text-sky-300">${res.nextState}</b></span>${progNote}</div>
             <p class="text-sm font-bold text-white break-all">Next Pick: <span class="text-amber-300">${pickTxt}</span></p>
           </div>
-          <div class="text-left md:text-right">
-            <p class="text-slate-400">Amount to Stake Next</p>
-            <p class="text-lg font-extrabold ${res.nextSig ? "text-emerald-400" : "text-slate-400"}">${res.nextSig ? stakeDetail : "₦0 (Standby)"}</p>
-          </div>
+          <div class="text-left md:text-right"><p class="text-slate-400">Amount to Stake Next</p><p class="text-lg font-extrabold ${res.nextSig ? "text-emerald-400" : "text-slate-400"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0 (Standby)"}</p></div>
         </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">Simulated Balance</p>
-            <p class="font-bold ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.finalBank)} (${res.roi >= 0 ? "+" : ""}${res.roi.toFixed(1)}%)</p>
-          </div>
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">Wins / Losses</p>
-            <p class="font-bold">${res.wins}W / ${res.losses}L (${res.winRate.toFixed(1)}%)</p>
-          </div>
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">If Next WINS -> Stake</p>
-            <p class="font-bold text-emerald-400">${fmtN(res.ifWinStake)}</p>
-          </div>
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">If Next LOSSES -> Stake</p>
-            <p class="font-bold text-amber-400">${fmtN(res.ifLossStake)}</p>
-          </div>
+          <div class="bg-slate-800 p-2.5 rounded-lg"><p class="text-slate-400">Simulated Balance</p><p class="font-bold ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.finalBank)} (${res.roi >= 0 ? "+" : ""}${res.roi.toFixed(1)}%)</p></div>
+          <div class="bg-slate-800 p-2.5 rounded-lg"><p class="text-slate-400">Wins / Losses</p><p class="font-bold">${res.wins}W / ${res.losses}L (${res.winRate.toFixed(1)}%)</p></div>
+          <div class="bg-slate-800 p-2.5 rounded-lg"><p class="text-slate-400">If Next WINS -> Stake</p><p class="font-bold text-emerald-400">${fmtN(res.ifWinStake)}</p></div>
+          <div class="bg-slate-800 p-2.5 rounded-lg"><p class="text-slate-400">If Next LOSSES -> Stake</p><p class="font-bold text-amber-400">${fmtN(res.ifLossStake)}</p></div>
         </div>
         <p class="text-slate-400">Current Streak: <b>${res.curW > 0 ? res.curW + "W" : res.curL + "L"}</b> • Max Streaks: <b>${res.maxW}W / ${res.maxL}L</b> • Current DD: <b>${res.curDD.toFixed(1)}%</b> (Max ${res.maxDD.toFixed(1)}%)</p>
       `;
-
       const rows = res.logs.filter(r => ledgerFilter === "win" ? r.won : ledgerFilter === "loss" ? !r.won : true);
-      ledgerBox.innerHTML = rows.length === 0
-        ? `<p class="text-slate-500 text-xs py-3">No matching triggered draws yet for this strategy.</p>`
-        : `
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-800 text-slate-300 sticky top-0">
-              <tr>
-                <th class="p-2">Draw</th>
-                <th class="p-2">Pick / State</th>
-                <th class="p-2">Stake</th>
-                <th class="p-2">Result</th>
-                <th class="p-2">P/L</th>
-                <th class="p-2">Balance</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800">
-              ${rows.slice(0, 300).map(r => `
-                <tr class="${r.won ? "bg-emerald-950/20" : "bg-rose-950/20"}">
-                  <td class="p-2 font-mono">#${r.id}</td>
-                  <td class="p-2">${r.pick}<br><span class="text-[10px] text-sky-300">${r.stateLabel}</span></td>
-                  <td class="p-2 font-mono">${fmtN(r.totalStake)}</td>
-                  <td class="p-2 font-bold ${r.won ? "text-emerald-400" : "text-rose-400"}">${r.won ? `WIN ${r.multHit}x` : "LOSS"} (${r.streak})</td>
-                  <td class="p-2 font-mono ${r.pnl >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.pnl >= 0 ? "+" : ""}${fmtN(r.pnl)}</td>
-                  <td class="p-2 font-mono">${fmtN(r.bal)}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        `;
+      ledgerBox.innerHTML = rows.length === 0 ? `<p class="text-slate-500 text-xs py-3">No matching triggered draws yet for this strategy.</p>` : `
+        <table class="w-full text-left text-xs"><thead class="bg-slate-800 text-slate-300 sticky top-0"><tr><th class="p-2">Draw</th><th class="p-2">Pick / State</th><th class="p-2">Stake</th><th class="p-2">Result</th><th class="p-2">P/L</th><th class="p-2">Balance</th></tr></thead>
+        <tbody class="divide-y divide-slate-800">${rows.slice(0, 300).map(r => `<tr class="${r.won ? "bg-emerald-950/20" : "bg-rose-950/20"}"><td class="p-2 font-mono">#${r.id}</td><td class="p-2">${r.pick}<br><span class="text-[10px] text-sky-300">${r.stateLabel}</span></td><td class="p-2 font-mono">${fmtN(r.totalStake)}</td><td class="p-2 font-bold ${r.won ? "text-emerald-400" : "text-rose-400"}">${r.won ? `WIN ${r.multHit}x` : "LOSS"} (${r.streak})</td><td class="p-2 font-mono ${r.pnl >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.pnl >= 0 ? "+" : ""}${fmtN(r.pnl)}</td><td class="p-2 font-mono">${fmtN(r.bal)}</td></tr>`).join("")}</tbody></table>`;
     }
 
     function refreshAllBoard() {
       const board = document.getElementById("all-board");
-      if (cachedAllChrono.length < 10) {
-        board.innerHTML = `<p class="text-slate-500 text-xs">Waiting for draws...</p>`;
-        return;
-      }
+      if (cachedAllChrono.length < 10) { board.innerHTML = `<p class="text-slate-500 text-xs">Waiting for draws...</p>`; return; }
       const { bank, base, modeSel, smart } = getGlobalInputs();
-      const items = STRATEGIES.map(s => {
-        const mode = resolveMode(s, modeSel);
-        return { s, mode, res: simulateStrategy(s, cachedAllChrono, mode, bank, base, smart, false) };
-      });
-      board.innerHTML = `
-        <table class="w-full text-left text-xs">
-          <thead class="bg-slate-800 text-slate-300">
-            <tr>
-              <th class="p-2">Strategy</th>
-              <th class="p-2">Status</th>
-              <th class="p-2">Next Pick</th>
-              <th class="p-2">Next Stake</th>
-              <th class="p-2">W / L</th>
-              <th class="p-2">Balance</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-800">
-            ${items.map(({ s, mode, res }) => {
-              const statusTxt = res.busted ? `<span class="text-rose-500 font-bold">BUST</span>`
-                : res.nextSig ? `<span class="text-emerald-400 font-bold">BET NOW</span>`
-                : `<span class="text-slate-500">WAIT</span>`;
-              const tag = s.rank === 0 ? `<span class="text-amber-400">★</span>` : `<b>#${s.rank}</b>`;
-              return `
-                <tr onclick="selectFromBoard('${s.id}')" class="cursor-pointer hover:bg-slate-800/60 ${res.nextSig ? "bg-emerald-950/20" : ""}">
-                  <td class="p-2">${tag} ${s.name}<br><span class="text-[10px] text-slate-400">${MODE_NAMES[mode]} • ${res.nextState}</span></td>
-                  <td class="p-2">${statusTxt}</td>
-                  <td class="p-2 font-semibold max-w-[160px] truncate">${res.nextSig ? res.nextSig.pick : "-"}</td>
-                  <td class="p-2 font-mono font-bold ${res.nextSig ? "text-emerald-400" : "text-slate-500"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</td>
-                  <td class="p-2">${res.wins}W/${res.losses}L</td>
-                  <td class="p-2 font-mono ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.finalBank)}</td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      `;
+      const items = STRATEGIES.map(s => { const mode = resolveMode(s, modeSel); return { s, mode, res: simulateStrategy(s, cachedAllChrono, mode, bank, base, smart, false) }; });
+      board.innerHTML = `<table class="w-full text-left text-xs"><thead class="bg-slate-800 text-slate-300"><tr><th class="p-2">Strategy</th><th class="p-2">Status</th><th class="p-2">Next Pick</th><th class="p-2">Next Stake</th><th class="p-2">W / L</th><th class="p-2">Balance</th></tr></thead>
+      <tbody class="divide-y divide-slate-800">${items.map(({ s, mode, res }) => {
+        const statusTxt = res.busted ? `<span class="text-rose-500 font-bold">BUST</span>` : res.nextSig ? `<span class="text-emerald-400 font-bold">BET NOW</span>` : `<span class="text-slate-500">WAIT</span>`;
+        const tag = s.rank === 0 ? `<span class="text-indigo-400">★</span>` : `<b>#${s.rank}</b>`;
+        return `<tr onclick="selectFromBoard('${s.id}')" class="cursor-pointer hover:bg-slate-800/60 ${res.nextSig ? "bg-emerald-950/20" : ""}"><td class="p-2">${tag} ${s.name}<br><span class="text-[10px] text-slate-400">${MODE_NAMES[mode]} • ${res.nextState}</span></td><td class="p-2">${statusTxt}</td><td class="p-2 font-semibold max-w-[160px] truncate">${res.nextSig ? res.nextSig.pick : "-"}</td><td class="p-2 font-mono font-bold ${res.nextSig ? "text-emerald-400" : "text-slate-500"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</td><td class="p-2">${res.wins}W/${res.losses}L</td><td class="p-2 font-mono ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.finalBank)}</td></tr>`;
+      }).join("")}</tbody></table>`;
     }
 
     function refreshViews() {
-      refreshAdvisor();
-      refreshAllBoard();
+      refreshAdvisor(); refreshAllBoard();
       if (!document.getElementById("st-results").classList.contains("hidden")) verifySelected();
       if (!document.getElementById("all-results").classList.contains("hidden")) scanAllStrategies();
     }
-
     function onStrategyChange() {
-      const s = STRATEGIES.find(x => x.id === btSel.value);
-      document.getElementById("st-meta").innerHTML =
-        `<b>Category:</b> ${s.category} · <b>Kelly Comp:</b> ${s.compPct}% · <b>₦100 Survival Cost:</b> ${fmtN(s.norm100)} ${s.isDragon ? '<span class="text-emerald-400">(Tiered Dragon Ladder)</span>' : ""}`;
+      const s = STRATEGIES.find(x => x.id === btSel.value) || STRATEGIES[0];
+      document.getElementById("st-meta").innerHTML = `<b>Category:</b> ${s.category} · <b>Kelly Comp:</b> ${s.compPct}% · <b>₦100 Survival Cost:</b> ${fmtN(s.norm100)} ${s.isDragon ? '<span class="text-emerald-400">(Tiered Dragon Ladder)</span>' : ""}`;
     }
     onStrategyChange();
 
     function verifySelected() {
-      const box = document.getElementById("st-results");
-      box.classList.remove("hidden");
-      if (cachedAllChrono.length < 10) {
-        box.innerHTML = `<p class="text-rose-400">Need at least 10 saved draws.</p>`;
-        return;
-      }
-      const s = STRATEGIES.find(x => x.id === btSel.value);
-      const { bank, base, modeSel, smart } = getGlobalInputs();
-      const selectedMode = resolveMode(s, modeSel);
-      const allModes = ALL_MODES.map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart, false));
-      const mainRes = allModes.find(r => r.mode === selectedMode);
-
+      const box = document.getElementById("st-results"); box.classList.remove("hidden");
+      if (cachedAllChrono.length < 10) { box.innerHTML = `<p class="text-rose-400">Need at least 10 saved draws.</p>`; return; }
+      const s = STRATEGIES.find(x => x.id === btSel.value) || STRATEGIES[0], { bank, base, modeSel, smart } = getGlobalInputs(), selectedMode = resolveMode(s, modeSel);
+      const allModes = ALL_MODES.map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart, false)), mainRes = allModes.find(r => r.mode === selectedMode);
       box.innerHTML = `
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">${MODE_NAMES[selectedMode]} Balance</p>
-            <p class="text-sm font-bold ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(mainRes.finalBank)} (${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(2)}%)</p>
-          </div>
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">Bets / Win Rate</p>
-            <p class="text-sm font-bold">${mainRes.bets} • ${mainRes.winRate.toFixed(1)}% (${mainRes.wins}W/${mainRes.losses}L)</p>
-          </div>
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">Max Streaks</p>
-            <p class="text-sm font-bold text-amber-400">${mainRes.maxW}W / ${mainRes.maxL}L</p>
-          </div>
-          <div class="bg-slate-800 p-2.5 rounded-lg">
-            <p class="text-slate-400">Max Drawdown</p>
-            <p class="text-sm font-bold">${mainRes.busted ? '<span class="text-rose-500">BUSTED</span>' : mainRes.maxDD.toFixed(2) + "%"}</p>
-          </div>
+          <div class="bg-slate-800 p-2.5 rounded-lg"><p class="text-slate-400">${MODE_NAMES[selectedMode]} Balance</p><p class="text-sm font-bold ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(mainRes.finalBank)} (${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(2)}%)</p></div>
+          <div class="bg-slate-800 p-2.5 rounded-lg"><p class="text-slate-400">Bets / Win Rate</p><p class="text-sm font-bold">${mainRes.bets} • ${mainRes.winRate.toFixed(1)}% (${mainRes.wins}W/${mainRes.losses}L)</p></div>
+          <div class="bg-slate-800 p-2.5 rounded-lg"><p class="text-slate-400">Max Streaks</p><p class="text-sm font-bold text-amber-400">${mainRes.maxW}W / ${mainRes.maxL}L</p></div>
+          <div class="bg-slate-800 p-2.5 rounded-lg"><p class="text-slate-400">Max Drawdown</p><p class="text-sm font-bold">${mainRes.busted ? '<span class="text-rose-500">BUSTED</span>' : mainRes.maxDD.toFixed(2) + "%"}</p></div>
         </div>
-        <div class="space-y-1">
-          <p class="text-slate-400 font-semibold">All 5 Staking Approaches Compared (${cachedAllChrono.length.toLocaleString()} draws):</p>
-          ${allModes.map(r => `
-            <div class="flex justify-between items-center px-2.5 py-1.5 rounded ${r.mode === selectedMode ? "bg-emerald-950/30 border border-emerald-800/50" : "bg-slate-800/70"}">
-              <span><b>${MODE_NAMES[r.mode]}</b> (${r.bets} bets, MaxDD ${r.maxDD.toFixed(1)}%)</span>
-              <span class="font-bold ${r.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(2)}% (${fmtN(r.finalBank - bank)})</span>
-            </div>
-          `).join("")}
-        </div>
-      `;
+        <div class="space-y-1"><p class="text-slate-400 font-semibold">All 5 Staking Approaches Compared (${cachedAllChrono.length.toLocaleString()} draws):</p>
+        ${allModes.map(r => `<div class="flex justify-between items-center px-2.5 py-1.5 rounded ${r.mode === selectedMode ? "bg-emerald-950/30 border border-emerald-800/50" : "bg-slate-800/70"}"><span><b>${MODE_NAMES[r.mode]}</b> (${r.bets} bets, MaxDD ${r.maxDD.toFixed(1)}%)</span><span class="font-bold ${r.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(2)}% (${fmtN(r.finalBank - bank)})</span></div>`).join("")}</div>`;
     }
-
-    function inspectFromRank(id) {
-      btSel.value = id;
-      onStrategyChange();
-      verifySelected();
-      document.getElementById("st-results").scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    function inspectFromRank(id) { btSel.value = id; onStrategyChange(); verifySelected(); document.getElementById("st-results").scrollIntoView({ behavior: "smooth", block: "start" }); }
 
     function scanAllStrategies() {
-      const box = document.getElementById("all-results");
-      box.classList.remove("hidden");
-      if (cachedAllChrono.length < 10) {
-        box.innerHTML = `<p class="text-rose-400">Need more draws first.</p>`;
-        return;
-      }
+      const box = document.getElementById("all-results"); box.classList.remove("hidden");
+      if (cachedAllChrono.length < 10) { box.innerHTML = `<p class="text-rose-400">Need more draws first.</p>`; return; }
       const { bank, base, modeSel, smart } = getGlobalInputs();
       const ranked = STRATEGIES.map(s => {
-        const activeMode = resolveMode(s, modeSel);
-        const all5 = ALL_MODES.map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart, false));
+        const activeMode = resolveMode(s, modeSel), all5 = ALL_MODES.map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart, false));
         return { s, activeMode, mainRes: all5.find(r => r.mode === activeMode), all5 };
       }).sort((a, b) => b.mainRes.roi - a.mainRes.roi);
-
       const modeTitle = modeSel === "auto" ? "Best Fit Each" : MODE_NAMES[modeSel];
-      box.innerHTML = `
-        <p class="text-indigo-400 font-bold">All ${STRATEGIES.length} Ranked (${cachedAllChrono.length.toLocaleString()} draws • ${modeTitle}) — Tap any row:</p>
-        ${ranked.map(({ s, activeMode, mainRes, all5 }, idx) => {
-          const pnl = mainRes.finalBank - bank;
-          const tagPrefix = s.rank === 0 ? "★" : `#${s.rank}`;
-          const mini = all5.map(r => {
-            const tag = r.mode === "maxwin" ? "MW" : r.mode === "comp" ? "Comp" : r.mode === "turbo" ? "Turbo" : r.mode === "prog" ? "Prog" : "Flat";
-            return `<span class="${r.roi >= 0 ? "text-emerald-300" : "text-rose-300"}">${tag}:${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(1)}%</span>`;
-          }).join(" · ");
-          return `
-            <div onclick="inspectFromRank('${s.id}')" class="cursor-pointer bg-slate-800/70 hover:bg-slate-800 px-2.5 py-2 rounded space-y-1">
-              <div class="flex justify-between items-center gap-2">
-                <span>${idx + 1}. <b>${tagPrefix} ${s.name}</b> [${MODE_NAMES[activeMode]}] (${mainRes.bets} bets, ${mainRes.winRate.toFixed(1)}%W)</span>
-                <span class="font-bold whitespace-nowrap ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(1)}% (${pnl >= 0 ? "+" : ""}${fmtN(pnl)})</span>
-              </div>
-              <div class="text-[10px] font-mono">${mini}</div>
-            </div>
-          `;
-        }).join("")}
-      `;
+      box.innerHTML = `<p class="text-indigo-400 font-bold">All ${STRATEGIES.length} Ranked (${cachedAllChrono.length.toLocaleString()} draws • ${modeTitle}) — Tap any row:</p>` +
+        ranked.map(({ s, activeMode, mainRes, all5 }, idx) => {
+          const pnl = mainRes.finalBank - bank, tagPrefix = s.rank === 0 ? "★" : `#${s.rank}`;
+          const mini = all5.map(r => `<span class="${r.roi >= 0 ? "text-emerald-300" : "text-rose-300"}">${r.mode === "maxwin" ? "MW" : r.mode === "comp" ? "Comp" : r.mode === "turbo" ? "Turbo" : r.mode === "prog" ? "Prog" : "Flat"}:${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(1)}%</span>`).join(" · ");
+          return `<div onclick="inspectFromRank('${s.id}')" class="cursor-pointer bg-slate-800/70 hover:bg-slate-800 px-2.5 py-2 rounded space-y-1"><div class="flex justify-between items-center gap-2"><span>${idx + 1}. <b>${tagPrefix} ${s.name}</b> [${MODE_NAMES[activeMode]}] (${mainRes.bets} bets, ${mainRes.winRate.toFixed(1)}%W)</span><span class="font-bold whitespace-nowrap ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(1)}% (${pnl >= 0 ? "+" : ""}${fmtN(pnl)})</span></div><div class="text-[10px] font-mono">${mini}</div></div>`;
+        }).join("");
     }
 
-    function renderDrawsTab(draws, stats, totalDraws, offlineMode = false) {
-      document.getElementById("status").textContent = offlineMode
-        ? "Offline (Showing saved copy)"
-        : `Online • Live (${totalDraws.toLocaleString()} saved)`;
+    let lastFinderWinners = [];
+    function buildFastTables(draws) {
+      const n = draws.length;
+      const m2R = new Int16Array(n), m2G = new Int16Array(n), m2B = new Int16Array(n);
+      const m3R = new Int16Array(n), m3G = new Int16Array(n), m3B = new Int16Array(n);
+      const m4R = new Int16Array(n), m4G = new Int16Array(n), m4B = new Int16Array(n);
+      const m0R = new Int16Array(n), m0G = new Int16Array(n), m0B = new Int16Array(n);
+      const mwR = new Int16Array(n), mwG = new Int16Array(n), mwB = new Int16Array(n);
+      const curSt = new Int16Array(50), curH24 = new Int16Array(50), curH55 = new Int16Array(50), inCur = new Uint8Array(50);
+      const ballFeats = new Array(n); ballFeats[0] = [];
+      for (let i = 0; i < n; i++) {
+        if (i > 0) {
+          const prev = draws[i - 1];
+          m2R[i] = prev.RED < 2 ? m2R[i - 1] + 1 : 0; m2G[i] = prev.GREEN < 2 ? m2G[i - 1] + 1 : 0; m2B[i] = prev.BLUE < 2 ? m2B[i - 1] + 1 : 0;
+          m3R[i] = prev.RED < 3 ? m3R[i - 1] + 1 : 0; m3G[i] = prev.GREEN < 3 ? m3G[i - 1] + 1 : 0; m3B[i] = prev.BLUE < 3 ? m3B[i - 1] + 1 : 0;
+          m4R[i] = prev.RED < 4 ? m4R[i - 1] + 1 : 0; m4G[i] = prev.GREEN < 4 ? m4G[i - 1] + 1 : 0; m4B[i] = prev.BLUE < 4 ? m4B[i - 1] + 1 : 0;
+          m0R[i] = prev.RED > 0 ? m0R[i - 1] + 1 : 0; m0G[i] = prev.GREEN > 0 ? m0G[i - 1] + 1 : 0; m0B[i] = prev.BLUE > 0 ? m0B[i - 1] + 1 : 0;
+          mwR[i] = prev.winCol !== "RED" ? mwR[i - 1] + 1 : 0; mwG[i] = prev.winCol !== "GREEN" ? mwG[i - 1] + 1 : 0; mwB[i] = prev.winCol !== "BLUE" ? mwB[i - 1] + 1 : 0;
+          const pb = prev.balls, arr = [];
+          for (let j = 0; j < pb.length; j++) { const b = pb[j]; arr.push({ ball: b, st: curSt[b], h24: curH24[b], h55: curH55[b] }); }
+          ballFeats[i] = arr;
+        }
+        inCur.fill(0);
+        const cb = draws[i].balls;
+        for (let j = 0; j < cb.length; j++) { const b = cb[j]; inCur[b] = 1; curH24[b]++; curH55[b]++; }
+        for (let b = 1; b <= 49; b++) curSt[b] = inCur[b] ? curSt[b] + 1 : 0;
+        if (i >= 24) { const o24 = draws[i - 24].balls; for (let j = 0; j < o24.length; j++) curH24[o24[j]]--; }
+        if (i >= 55) { const o55 = draws[i - 55].balls; for (let j = 0; j < o55.length; j++) curH55[o55[j]]--; }
+      }
+      return { m2R, m2G, m2B, m3R, m3G, m3B, m4R, m4G, m4B, m0R, m0G, m0B, mwR, mwG, mwB, ballFeats };
+    }
 
-      document.getElementById("stats-grid").innerHTML = `
-        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
-          <p class="text-slate-400 text-xs">Hi / Mid / Lo (Last ${stats.sample_size})</p>
-          <p class="font-semibold mt-1">Hi: ${stats.hilo_counts.Hi} • Mid: ${stats.hilo_counts.Mid} • Lo: ${stats.hilo_counts.Lo}</p>
-        </div>
-        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
-          <p class="text-slate-400 text-xs">Hot Numbers</p>
-          <p class="text-sm mt-1">${stats.hot_numbers.map(([n, c]) => `#${n}(${c}x)`).join(", ") || "Waiting..."}</p>
-        </div>
-        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
-          <p class="text-slate-400 text-xs">Longest Droughts</p>
-          <p class="text-sm mt-1">${stats.longest_droughts.map(([n, d]) => `#${n}(${d})`).join(", ") || "Waiting..."}</p>
-        </div>
-      `;
+    const TURBO_PRESETS = [
+      { label: "Paroli 2% x2 (3W)", cfg: { type: "paroli_eq", basePct: 2.0, mult: 2.0, capW: 3 } },
+      { label: "Paroli 3% x2 (3W)", cfg: { type: "paroli_eq", basePct: 3.0, mult: 2.0, capW: 3 } },
+      { label: "Paroli 2% x3 (3W)", cfg: { type: "paroli_eq", basePct: 2.0, mult: 3.0, capW: 3 } },
+      { label: "Paroli 1% x3 (2W)", cfg: { type: "paroli_eq", basePct: 1.0, mult: 3.0, capW: 2 } },
+      { label: "1-3-2-6 Ladder 3%", cfg: { type: "pos_cycle_eq", basePct: 3.0, ladder: [1, 3, 2, 6] } },
+      { label: "1-3-2-6 Ladder 4%", cfg: { type: "pos_cycle_eq", basePct: 4.0, ladder: [1, 3, 2, 6] } },
+      { label: "1-2-4-8 Ladder 2%", cfg: { type: "pos_cycle_eq", basePct: 2.0, ladder: [1, 2, 4, 8] } },
+      { label: "Bounce 0.6% x1.75 (2L)", cfg: { type: "rebound_eq", basePct: 0.6, mult: 1.75, capL: 2 } },
+      { label: "Bounce 0.8% x1.75 (2L)", cfg: { type: "rebound_eq", basePct: 0.8, mult: 1.75, capL: 2 } },
+      { label: "Bounce 1.5% x2 (2L)", cfg: { type: "rebound_eq", basePct: 1.5, mult: 2.0, capL: 2 } },
+      { label: "Bounce 4% x2 (1L)", cfg: { type: "rebound_eq", basePct: 4.0, mult: 2.0, capL: 1 } },
+      { label: "Bounce 12% x2.5 (1L)", cfg: { type: "rebound_eq", basePct: 12.0, mult: 2.5, capL: 1 } },
+      { label: "Bounce 24% x3 (1L)", cfg: { type: "rebound_eq", basePct: 24.0, mult: 3.0, capL: 1 } },
+      { label: "Peak Blitz 4% dip24", cfg: { type: "dd_ratchet", basePct: 4.0, ddTrig: 24, shieldMult: 0.5, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 } },
+      { label: "House-Money 2% +25%cush", cfg: { type: "hwm_turbo", basePct: 2.0, cushPct: 25.0, lockPct: 45.0 } },
+      { label: "House-Money 4% +35%cush", cfg: { type: "hwm_turbo", basePct: 4.0, cushPct: 35.0, lockPct: 45.0 } },
+      { label: "House-Money 8% +35%cush", cfg: { type: "hwm_turbo", basePct: 8.0, cushPct: 35.0, lockPct: 45.0 } },
+      { label: "House-Money 14% +40%cush", cfg: { type: "hwm_turbo", basePct: 14.0, cushPct: 40.0, lockPct: 45.0 } },
+      { label: "3-Gear 1% b1x3 +40%/W", cfg: { type: "hybrid_surge", basePct: 1.0, rec1Mult: 3.0, cold2Mult: 0.65, winAdd: 0.4, maxWinBoost: 4 } },
+    ];
 
-      document.getElementById("draws-body").innerHTML = draws.map(d => `
-        <tr>
-          <td class="p-3 font-mono">${d.draw_id}</td>
-          <td class="p-3 flex gap-1">
-            ${d.balls.map((b, i) => `<span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${colorBadge[d.ball_colors[i]]}">${b}</span>`).join("")}
-          </td>
-          <td class="p-3 font-semibold">${d.total_sum}</td>
-          <td class="p-3">${d.hilo}</td>
-          <td class="p-3 font-mono">${d.RED}/${d.BLUE}/${d.GREEN}</td>
-          <td class="p-3 font-semibold">${d.winCol}</td>
-        </tr>
+    function evalEventsWithCfg(events, startIdx, endIdx, mode, cfg, startBank, baseTicket) {
+      let bankroll = startBank, peak = startBank, maxDD = 0, bets = 0, wins = 0, curW = 0, curL = 0, maxL = 0, posIdx = 0, busted = false;
+      const dummyStrat = { picks: 1, compPct: 1, mw: cfg, turbo: cfg };
+      for (let e = 0; e < events.length; e++) {
+        const ev = events[e];
+        if (ev.i < startIdx || ev.i >= endIdx || busted) continue;
+        let stake = baseTicket;
+        if (mode !== "flat") {
+          stake = getStakeAndLabel(dummyStrat, "turbo", bankroll, peak, startBank, baseTicket, baseTicket, 1, curW, curL, 1, posIdx, 1).stakeTick;
+          if (stake > bankroll) { const cap = snapFloor(bankroll); if (cap < 50) { busted = true; break; } stake = cap; }
+        }
+        if (bankroll < 50) { busted = true; break; }
+        bets++; bankroll -= stake; bankroll += stake * ev.m;
+        if (ev.m > 0) { wins++; curW++; curL = 0; posIdx = (posIdx + 1) % (cfg.ladder ? cfg.ladder.length : 1); }
+        else { curL++; curW = 0; maxL = Math.max(maxL, curL); posIdx = 0; }
+        if (bankroll > peak) peak = bankroll;
+        const dd = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
+        if (dd > maxDD) maxDD = dd;
+      }
+      return { bets, wins, wr: bets > 0 ? (wins / bets) * 100 : 0, maxL, maxDD, busted, finalBank: bankroll, roi: ((bankroll - startBank) / startBank) * 100 };
+    }
+
+    function buildFinderStrategyObject(spec, turboPreset) {
+      const id = `finder_${spec.kind}_${Date.now().toString(36).slice(-4)}_${Math.floor(Math.random() * 90 + 10)}`;
+      const isDragon = spec.kind === "dragon", minDraws = isDragon || spec.kind === "bz2_dual" ? 55 : spec.kind.startsWith("bz") ? 24 : 18, odds = spec.odds;
+      const mwCfg = { type: "rebound_eq", basePct: odds >= 10 ? 0.8 : 2.5, mult: 1.5, capL: 1 }, turboCfg = turboPreset.cfg;
+      let evalFn, evalSrc;
+      if (spec.kind === "rb4") {
+        const { wH, minH, minM4, maxPrev } = spec;
+        evalFn = (draws, end) => {
+          if (end < wH) return null;
+          const last = draws[end - 1], items = COLS.map(c => ({ col: c, sH: sumColWin(draws, end, wH, c), m4: streakTailIdx(draws, end, d => d[c] < 4), prev: last[c] })).filter(x => x.sH >= minH && x.m4 >= minM4 && x.prev <= maxPrev).sort((a, b) => b.sH - a.sH || b.m4 - a.m4);
+          if (!items.length) return null; const pickCol = items[0].col; return { pick: `RB4+ ${pickCol}`, mult: d => d[pickCol] >= 4 ? 12.0 : 0 };
+        };
+        evalSrc = `(draws, end) => { if (end < ${wH}) return null; const last = draws[end - 1], items = COLS.map(c => ({ col: c, sH: sumColWin(draws, end, ${wH}, c), m4: streakTailIdx(draws, end, d => d[c] < 4), prev: last[c] })).filter(x => x.sH >= ${minH} && x.m4 >= ${minM4} && x.prev <= ${maxPrev}).sort((a, b) => b.sH - a.sH || b.m4 - a.m4); if (!items.length) return null; const pickCol = items[0].col; return { pick: \`RB4+ \${pickCol}\`, mult: d => d[pickCol] >= 4 ? 12.0 : 0 }; }`;
+      } else if (spec.kind === "rb2") {
+        const { wS, maxS, wL, maxL, minM2, maxPrev, gapMin } = spec;
+        evalFn = (draws, end) => {
+          if (end < wL) return null;
+          const last = draws[end - 1], sLMap = {}; COLS.forEach(c => { sLMap[c] = sumColWin(draws, end, wL, c); });
+          const items = COLS.map(c => ({ col: c, sS: sumColWin(draws, end, wS, c), sL: sLMap[c], gap: Math.min(...COLS.filter(o => o !== c).map(o => sLMap[o])) - sLMap[c], m2: streakTailIdx(draws, end, d => d[c] < 2), prev: last[c] }))
+            .filter(x => x.sS <= maxS && x.sL <= maxL && x.m2 >= minM2 && x.prev <= maxPrev && x.gap >= gapMin).sort((a, b) => a.sS - b.sS || a.sL - b.sL || b.m2 - a.m2 || a.prev - b.prev);
+          if (!items.length) return null; const pickCol = items[0].col; return { pick: `RB2+ ${pickCol}`, mult: d => d[pickCol] >= 2 ? 1.5 : 0 };
+        };
+        evalSrc = `(draws, end) => { if (end < ${wL}) return null; const last = draws[end - 1], sLMap = {}; COLS.forEach(c => { sLMap[c] = sumColWin(draws, end, ${wL}, c); }); const items = COLS.map(c => ({ col: c, sS: sumColWin(draws, end, ${wS}, c), sL: sLMap[c], gap: Math.min(...COLS.filter(o => o !== c).map(o => sLMap[o])) - sLMap[c], m2: streakTailIdx(draws, end, d => d[c] < 2), prev: last[c] })).filter(x => x.sS <= ${maxS} && x.sL <= ${maxL} && x.m2 >= ${minM2} && x.prev <= ${maxPrev} && x.gap >= ${gapMin}).sort((a, b) => a.sS - b.sS || a.sL - b.sL || b.m2 - a.m2 || a.prev - b.prev); if (!items.length) return null; const pickCol = items[0].col; return { pick: \`RB2+ \${pickCol}\`, mult: d => d[pickCol] >= 2 ? 1.5 : 0 }; }`;
+      } else if (spec.kind === "wincol") {
+        const { wC, maxC, minMW, maxPrev } = spec;
+        evalFn = (draws, end) => {
+          if (end < Math.max(wC, minMW)) return null;
+          const last = draws[end - 1], items = COLS.map(c => ({ col: c, sC: sumColWin(draws, end, wC, c), mw: streakTailIdx(draws, end, d => d.winCol !== c), prev: last[c] })).filter(x => x.sC <= maxC && x.mw >= minMW && x.prev <= maxPrev).sort((a, b) => a.sC - b.sC || b.mw - a.mw || a.prev - b.prev);
+          if (!items.length) return null; const pickCol = items[0].col; return { pick: `WinCol ${pickCol}`, mult: d => d.winCol === pickCol ? 3.8 : 0 };
+        };
+        evalSrc = `(draws, end) => { if (end < ${Math.max(wC, minMW)}) return null; const last = draws[end - 1], items = COLS.map(c => ({ col: c, sC: sumColWin(draws, end, ${wC}, c), mw: streakTailIdx(draws, end, d => d.winCol !== c), prev: last[c] })).filter(x => x.sC <= ${maxC} && x.mw >= ${minMW} && x.prev <= ${maxPrev}).sort((a, b) => a.sC - b.sC || b.mw - a.mw || a.prev - b.prev); if (!items.length) return null; const pickCol = items[0].col; return { pick: \`WinCol \${pickCol}\`, mult: d => d.winCol === pickCol ? 3.8 : 0 }; }`;
+      } else if (spec.kind === "rb0") {
+        const { wH, minH, minM0, minPrev } = spec;
+        evalFn = (draws, end) => {
+          if (end < wH) return null;
+          const last = draws[end - 1], items = COLS.map(c => ({ col: c, sH: sumColWin(draws, end, wH, c), m0: streakTailIdx(draws, end, d => d[c] > 0), prev: last[c] })).filter(x => x.sH >= minH && x.m0 >= minM0 && x.prev >= minPrev).sort((a, b) => b.sH - a.sH || b.m0 - a.m0 || b.prev - a.prev);
+          if (!items.length) return null; const pickCol = items[0].col; return { pick: `RB0 ${pickCol}`, mult: d => d[pickCol] === 0 ? 12.0 : 0 };
+        };
+        evalSrc = `(draws, end) => { if (end < ${wH}) return null; const last = draws[end - 1], items = COLS.map(c => ({ col: c, sH: sumColWin(draws, end, ${wH}, c), m0: streakTailIdx(draws, end, d => d[c] > 0), prev: last[c] })).filter(x => x.sH >= ${minH} && x.m0 >= ${minM0} && x.prev >= ${minPrev}).sort((a, b) => b.sH - a.sH || b.m0 - a.m0 || b.prev - a.prev); if (!items.length) return null; const pickCol = items[0].col; return { pick: \`RB0 \${pickCol}\`, mult: d => d[pickCol] === 0 ? 12.0 : 0 }; }`;
+      } else if (spec.kind === "bz2_hotcol") {
+        const { minCol6, minSt, h24Min, h24Max } = spec;
+        evalFn = (draws, end) => {
+          if (end < 24) return null;
+          const hotCols = COLS.filter(c => sumColWin(draws, end, 6, c) >= minCol6); if (hotCols.length !== 1) return null;
+          const hotCol = hotCols[0], targetRem = hotCol === "RED" ? 1 : hotCol === "BLUE" ? 2 : 0, lastBalls = draws[end - 1].balls, cand = [];
+          for (let i = 0; i < lastBalls.length; i++) { const b = lastBalls[i]; if (b < 1 || b > 48 || (b % 3) !== targetRem) continue; const st = ballStreak(draws, end, b); if (st < minSt) continue; const h24 = ballHits(draws, end, 24, b); if (h24 >= h24Min && h24 <= h24Max) cand.push({ ball: b, streak: st, h24 }); }
+          if (cand.length < 2) return null; cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball);
+          const picked = [cand[0].ball, cand[1].ball]; return { pick: `BZ2 ${hotCol} [${picked.join(", ")}]`, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0 };
+        };
+        evalSrc = `(draws, end) => { if (end < 24) return null; const hotCols = COLS.filter(c => sumColWin(draws, end, 6, c) >= ${minCol6}); if (hotCols.length !== 1) return null; const hotCol = hotCols[0], targetRem = hotCol === "RED" ? 1 : hotCol === "BLUE" ? 2 : 0, lastBalls = draws[end - 1].balls, cand = []; for (let i = 0; i < lastBalls.length; i++) { const b = lastBalls[i]; if (b < 1 || b > 48 || (b % 3) !== targetRem) continue; const st = ballStreak(draws, end, b); if (st < ${minSt}) continue; const h24 = ballHits(draws, end, 24, b); if (h24 >= ${h24Min} && h24 <= ${h24Max}) cand.push({ ball: b, streak: st, h24 }); } if (cand.length < 2) return null; cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball); const picked = [cand[0].ball, cand[1].ball]; return { pick: \`BZ2 \${hotCol} [\${picked.join(", ")}]\`, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0 }; }`;
+      } else if (spec.kind === "bz2_dual") {
+        const { minSt1, minSt2, h24Min, h24Max, minH55, maxPairH24 } = spec;
+        evalFn = (draws, end) => {
+          if (end < 55) return null;
+          const lastBalls = draws[end - 1].balls, cand = [];
+          for (let i = 0; i < lastBalls.length; i++) { const b = lastBalls[i]; if (b < 1 || b > 49) continue; const st = ballStreak(draws, end, b); if (st < minSt2) continue; const h24 = ballHits(draws, end, 24, b); if (h24 < h24Min || h24 > h24Max) continue; const h55 = ballHits(draws, end, 55, b); if (h55 >= minH55) cand.push({ ball: b, streak: st, h24 }); }
+          if (cand.length < 2) return null; cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball);
+          if (cand[0].streak < minSt1 || cand[0].h24 + cand[1].h24 > maxPairH24) return null;
+          const picked = [cand[0].ball, cand[1].ball]; return { pick: `BZ2 [${picked.join(", ")}]`, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0 };
+        };
+        evalSrc = `(draws, end) => { if (end < 55) return null; const lastBalls = draws[end - 1].balls, cand = []; for (let i = 0; i < lastBalls.length; i++) { const b = lastBalls[i]; if (b < 1 || b > 49) continue; const st = ballStreak(draws, end, b); if (st < ${minSt2}) continue; const h24 = ballHits(draws, end, 24, b); if (h24 < ${h24Min} || h24 > ${h24Max}) continue; const h55 = ballHits(draws, end, 55, b); if (h55 >= ${minH55}) cand.push({ ball: b, streak: st, h24 }); } if (cand.length < 2) return null; cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball); if (cand[0].streak < ${minSt1} || cand[0].h24 + cand[1].h24 > ${maxPairH24}) return null; const picked = [cand[0].ball, cand[1].ball]; return { pick: \`BZ2 [\${picked.join(", ")}]\`, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0 }; }`;
+      } else if (spec.kind === "bz3") {
+        const { minSt1, minSt2, h24Min, h24Max, maxTrioH24 } = spec;
+        evalFn = (draws, end) => {
+          if (end < 24) return null;
+          const lastBalls = draws[end - 1].balls, cand = [];
+          for (let i = 0; i < lastBalls.length; i++) { const b = lastBalls[i]; if (b < 1 || b > 49) continue; const st = ballStreak(draws, end, b); if (st < minSt2) continue; const h24 = ballHits(draws, end, 24, b); if (h24 >= h24Min && h24 <= h24Max) cand.push({ ball: b, streak: st, h24 }); }
+          if (cand.length < 3) return null; cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball);
+          if (cand[0].streak < minSt1 || cand[0].h24 + cand[1].h24 + cand[2].h24 > maxTrioH24) return null;
+          const picked = [cand[0].ball, cand[1].ball, cand[2].ball]; return { pick: `BZ3 [${picked.join(", ")}]`, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.45 : 0 };
+        };
+        evalSrc = `(draws, end) => { if (end < 24) return null; const lastBalls = draws[end - 1].balls, cand = []; for (let i = 0; i < lastBalls.length; i++) { const b = lastBalls[i]; if (b < 1 || b > 49) continue; const st = ballStreak(draws, end, b); if (st < ${minSt2}) continue; const h24 = ballHits(draws, end, 24, b); if (h24 >= ${h24Min} && h24 <= ${h24Max}) cand.push({ ball: b, streak: st, h24 }); } if (cand.length < 3) return null; cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball); if (cand[0].streak < ${minSt1} || cand[0].h24 + cand[1].h24 + cand[2].h24 > ${maxTrioH24}) return null; const picked = [cand[0].ball, cand[1].ball, cand[2].ball]; return { pick: \`BZ3 [\${picked.join(", ")}]\`, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.45 : 0 }; }`;
+      } else if (spec.kind === "dragon") {
+        const { wC, maxC, minM3, maxPrev, gapMin } = spec;
+        evalFn = (draws, end) => {
+          if (end < 55) return null;
+          const last = draws[end - 1], sCMap = {}; COLS.forEach(c => { sCMap[c] = sumColWin(draws, end, wC, c); });
+          const items = COLS.map(c => ({ col: c, sC: sCMap[c], gap: Math.min(...COLS.filter(o => o !== c).map(o => sCMap[o])) - sCMap[c], m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] }))
+            .filter(x => x.sC <= maxC && x.m3 >= minM3 && x.prev <= maxPrev && x.gap >= gapMin).sort((a, b) => a.sC - b.sC || b.m3 - a.m3 || a.prev - b.prev);
+          if (!items.length) return null; const balls15 = dragon15PickIdx(draws, end, items[0].col);
+          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
+        };
+        evalSrc = `(draws, end) => { if (end < 55) return null; const last = draws[end - 1], sCMap = {}; COLS.forEach(c => { sCMap[c] = sumColWin(draws, end, ${wC}, c); }); const items = COLS.map(c => ({ col: c, sC: sCMap[c], gap: Math.min(...COLS.filter(o => o !== c).map(o => sCMap[o])) - sCMap[c], m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] })).filter(x => x.sC <= ${maxC} && x.m3 >= ${minM3} && x.prev <= ${maxPrev} && x.gap >= ${gapMin}).sort((a, b) => a.sC - b.sC || b.m3 - a.m3 || a.prev - b.prev); if (!items.length) return null; const balls15 = dragon15PickIdx(draws, end, items[0].col); return { pick: \`D15 \${items[0].col} [\${balls15.join(",")}]\`, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) }; }`;
+      }
+      const obj = { id, rank: 0, name: spec.name, category: `Finder · ${spec.marketLabel}`, isDragon, minDraws, picks: 1, odds, bestMode: "turbo", compPct: odds >= 10 ? 0.75 : 3.0, norm100: 10000, mw: mwCfg, turbo: turboCfg, eval: evalFn };
+      const codeStr = `      {\n        id: "${id}", rank: 0, name: "${spec.name}", category: "Finder · ${spec.marketLabel}",\n        isDragon: ${isDragon}, minDraws: ${minDraws}, picks: 1, odds: ${odds}, bestMode: "turbo", compPct: ${obj.compPct}, norm100: 10000,\n        mw: ${JSON.stringify(mwCfg)},\n        turbo: ${JSON.stringify(turboCfg)},\n        eval: ${evalSrc},\n      },`;
+      return { obj, codeStr };
+    }
+
+    async function runStrategyFinder() {
+      const btn = document.getElementById("fnd-run-btn"), statusEl = document.getElementById("fnd-status"), resBox = document.getElementById("fnd-results");
+      if (cachedAllChrono.length < 300) { statusEl.textContent = "Need at least 300 loaded draws. Set Test Draws Pool to Last 20,000 or 100,000 first."; return; }
+      btn.disabled = true; btn.textContent = "Scanning Draws..."; resBox.innerHTML = "";
+      await new Promise(r => setTimeout(r, 20));
+
+      const market = document.getElementById("fnd-market").value, splitRatio = parseFloat(document.getElementById("fnd-split").value);
+      const maxDDCap = parseFloat(document.getElementById("fnd-dd").value), minBets = parseInt(document.getElementById("fnd-minbets").value, 10);
+      const agedMode = document.getElementById("fnd-aged").value, { bank, base } = getGlobalInputs(), baseTicket = snapNearest(Math.max(50, base));
+      const draws = cachedAllChrono, N = draws.length, splitIdx = Math.floor(N * splitRatio);
+
+      statusEl.textContent = `Precomputing fast lookup tables for ${N.toLocaleString()} draws...`;
+      await new Promise(r => setTimeout(r, 15));
+      const ft = buildFastTables(draws), candidates = [];
+      const evalAndStore = (spec, events) => {
+        if (events.length < minBets) return;
+        const trFlat = evalEventsWithCfg(events, 0, splitIdx, "flat", null, bank, baseTicket);
+        const teFlat = evalEventsWithCfg(events, splitIdx, N, "flat", null, bank, baseTicket);
+        if (trFlat.bets < 10 || teFlat.bets < 10) return;
+        if (agedMode === "strict" && (trFlat.roi <= 0 || teFlat.roi <= 0)) return;
+        const fullFlat = evalEventsWithCfg(events, 0, N, "flat", null, bank, baseTicket);
+        candidates.push({ spec, events, trFlat, teFlat, fullFlat, score: Math.min(trFlat.roi, teFlat.roi) + fullFlat.roi * 0.25 });
+      };
+
+      const sR = (i, w) => prefR[i] - prefR[Math.max(0, i - w)], sG = (i, w) => prefG[i] - prefG[Math.max(0, i - w)], sB = (i, w) => prefB[i] - prefB[Math.max(0, i - w)];
+      const sCol = (c, i, w) => c === "RED" ? sR(i, w) : c === "GREEN" ? sG(i, w) : sB(i, w);
+      const getMiss = (arrR, arrG, arrB, c, i) => c === "RED" ? arrR[i] : c === "GREEN" ? arrG[i] : arrB[i];
+
+      if (market === "all" || market === "rb4") {
+        statusEl.textContent = "Scanning Rainbow 4+ (12.0x) patterns..."; await new Promise(r => setTimeout(r, 10));
+        for (const wH of [8, 10, 12]) for (const minH of [20, 22, 24, 26, 28]) {
+          if (minH > wH * 3) continue;
+          for (const minM4 of [8, 10, 12, 14, 16]) for (const maxPrev of [2, 6]) {
+            const events = [];
+            for (let i = wH; i < N; i++) {
+              const d = draws[i], last = draws[i - 1]; let best = null;
+              for (let ci = 0; ci < 3; ci++) {
+                const c = COLS[ci], sh = sCol(c, i, wH), m4 = getMiss(ft.m4R, ft.m4G, ft.m4B, c, i);
+                if (sh >= minH && m4 >= minM4 && last[c] <= maxPrev && (!best || sh > best.sh || (sh === best.sh && m4 > best.m4))) best = { c, sh, m4 };
+              }
+              if (best) events.push({ i, m: d[best.c] >= 4 ? 12.0 : 0 });
+            }
+            evalAndStore({ kind: "rb4", marketLabel: "Rainbow 4+", odds: 12.0, wH, minH, minM4, maxPrev, name: `RB4+ Surge (${wH}d>=${minH}, m4>=${minM4}${maxPrev < 6 ? ", prev<=" + maxPrev : ""})`, ruleDesc: `${wH}d sum >= ${minH}, 4+ miss >= ${minM4}, prev <= ${maxPrev}` }, events);
+          }
+        }
+      }
+
+      if (market === "all" || market === "rb2") {
+        statusEl.textContent = "Scanning Rainbow 2+ (1.50x) patterns..."; await new Promise(r => setTimeout(r, 10));
+        const combos = [[5, 4, 15, 22], [6, 5, 18, 26], [6, 6, 18, 27], [6, 6, 15, 22], [8, 8, 18, 26], [6, 7, 12, 20], [5, 5, 12, 19], [4, 3, 12, 20]];
+        for (const [wS, maxS, wL, maxL] of combos) for (const minM2 of [1, 2, 3]) for (const maxPrev of [0, 1, 2]) for (const gapMin of [0, 1, 2]) {
+          const events = [];
+          for (let i = wL; i < N; i++) {
+            const d = draws[i], last = draws[i - 1], sr = sR(i, wL), sg = sG(i, wL), sb = sB(i, wL), lMap = { RED: sr, GREEN: sg, BLUE: sb }; let best = null;
+            for (let ci = 0; ci < 3; ci++) {
+              const c = COLS[ci], sS = sCol(c, i, wS), sL = lMap[c], gap = (c === "RED" ? Math.min(sg, sb) : c === "GREEN" ? Math.min(sr, sb) : Math.min(sr, sg)) - sL;
+              const m2 = getMiss(ft.m2R, ft.m2G, ft.m2B, c, i), prev = last[c];
+              if (sS <= maxS && sL <= maxL && m2 >= minM2 && prev <= maxPrev && gap >= gapMin) {
+                if (!best || sS < best.sS || (sS === best.sS && (sL < best.sL || (sL === best.sL && (m2 > best.m2 || (m2 === best.m2 && prev < best.prev)))))) best = { c, sS, sL, m2, prev };
+              }
+            }
+            if (best) events.push({ i, m: d[best.c] >= 2 ? 1.5 : 0 });
+          }
+          evalAndStore({ kind: "rb2", marketLabel: "Rainbow 2+", odds: 1.5, wS, maxS, wL, maxL, minM2, maxPrev, gapMin, name: `RB2+ Cold (${wS}d<=${maxS}, ${wL}d<=${maxL}, m2>=${minM2}, p<=${maxPrev}${gapMin ? ", gap>=" + gapMin : ""})`, ruleDesc: `${wS}d<=${maxS}, ${wL}d<=${maxL}, 2+miss>=${minM2}, prev<=${maxPrev}, gap>=${gapMin}` }, events);
+        }
+      }
+
+      if (market === "all" || market === "wincol") {
+        statusEl.textContent = "Scanning Total Colour (3.80x) patterns..."; await new Promise(r => setTimeout(r, 10));
+        for (const wC of [4, 5, 6, 8]) for (const maxC of [4, 5, 6, 8]) {
+          if (maxC > wC + 2) continue;
+          for (const minMW of [5, 7, 8, 10, 12]) for (const maxPrev of [0, 1, 2]) {
+            const minStart = Math.max(wC, minMW), events = [];
+            for (let i = minStart; i < N; i++) {
+              const d = draws[i], last = draws[i - 1]; let best = null;
+              for (let ci = 0; ci < 3; ci++) {
+                const c = COLS[ci], sC = sCol(c, i, wC), mw = getMiss(ft.mwR, ft.mwG, ft.mwB, c, i), prev = last[c];
+                if (sC <= maxC && mw >= minMW && prev <= maxPrev && (!best || sC < best.sC || (sC === best.sC && (mw > best.mw || (mw === best.mw && prev < best.prev))))) best = { c, sC, mw, prev };
+              }
+              if (best) events.push({ i, m: d.winCol === best.c ? 3.8 : 0 });
+            }
+            evalAndStore({ kind: "wincol", marketLabel: "Total Colour", odds: 3.8, wC, maxC, minMW, maxPrev, name: `WinCol Cold (${wC}d<=${maxC}, mw>=${minMW}, prev<=${maxPrev})`, ruleDesc: `${wC}d sum <= ${maxC}, win-miss >= ${minMW}, prev <= ${maxPrev}` }, events);
+          }
+        }
+      }
+
+      if (market === "all" || market === "rb0") {
+        statusEl.textContent = "Scanning Rainbow 0 (12.0x) patterns..."; await new Promise(r => setTimeout(r, 10));
+        for (const wH of [12, 15, 18]) for (const minH of [34, 38, 42, 46, 48]) {
+          if (minH > wH * 3) continue;
+          for (const minM0 of [8, 10, 12]) for (const minPrev of [1, 2]) {
+            const events = [];
+            for (let i = wH; i < N; i++) {
+              const d = draws[i], last = draws[i - 1]; let best = null;
+              for (let ci = 0; ci < 3; ci++) {
+                const c = COLS[ci], sH = sCol(c, i, wH), m0 = getMiss(ft.m0R, ft.m0G, ft.m0B, c, i), prev = last[c];
+                if (sH >= minH && m0 >= minM0 && prev >= minPrev && (!best || sH > best.sH || (sH === best.sH && (m0 > best.m0 || (m0 === best.m0 && prev > best.prev))))) best = { c, sH, m0, prev };
+              }
+              if (best) events.push({ i, m: d[best.c] === 0 ? 12.0 : 0 });
+            }
+            evalAndStore({ kind: "rb0", marketLabel: "Rainbow 0", odds: 12.0, wH, minH, minM0, minPrev, name: `RB0 Exhaust (${wH}d>=${minH}, m0>=${minM0}, p>=${minPrev})`, ruleDesc: `${wH}d sum >= ${minH}, 0-miss >= ${minM0}, prev >= ${minPrev}` }, events);
+          }
+        }
+      }
+
+      if (market === "all" || market === "bz2") {
+        statusEl.textContent = "Scanning Bet Zero 2 (1.25x) patterns..."; await new Promise(r => setTimeout(r, 10));
+        for (const minCol6 of [11, 12, 13, 14]) for (const minSt of [2, 3]) for (const [h24Min, h24Max] of [[4, 9], [5, 10], [6, 10]]) {
+          const events = [];
+          for (let i = 24; i < N; i++) {
+            const hotCols = COLS.filter(c => sCol(c, i, 6) >= minCol6); if (hotCols.length !== 1) continue;
+            const targetRem = hotCols[0] === "RED" ? 1 : hotCols[0] === "BLUE" ? 2 : 0, bf = ft.ballFeats[i], cand = [];
+            for (let j = 0; j < bf.length; j++) { const x = bf[j]; if (x.ball <= 48 && (x.ball % 3) === targetRem && x.st >= minSt && x.h24 >= h24Min && x.h24 <= h24Max) cand.push(x); }
+            if (cand.length < 2) continue; cand.sort((a, b) => b.st - a.st || b.h24 - a.h24 || a.ball - b.ball);
+            const cur = draws[i].balls; events.push({ i, m: (!cur.includes(cand[0].ball) && !cur.includes(cand[1].ball)) ? 1.25 : 0 });
+          }
+          evalAndStore({ kind: "bz2_hotcol", marketLabel: "Bet Zero 2", odds: 1.25, minCol6, minSt, h24Min, h24Max, name: `BZ2 HotCol (6d>=${minCol6}, st>=${minSt}, h24:${h24Min}-${h24Max})`, ruleDesc: `Single col 6d>=${minCol6}, streak>=${minSt}, 24d hits ${h24Min}..${h24Max}` }, events);
+        }
+        for (const minSt1 of [2, 3]) for (const [h24Min, h24Max] of [[3, 6], [4, 7], [4, 8]]) for (const minH55 of [0, 7, 8, 9]) for (const maxPairH24 of [10, 12, 14]) {
+          const events = [];
+          for (let i = 55; i < N; i++) {
+            const bf = ft.ballFeats[i], cand = [];
+            for (let j = 0; j < bf.length; j++) { const x = bf[j]; if (x.st >= 2 && x.h24 >= h24Min && x.h24 <= h24Max && x.h55 >= minH55) cand.push(x); }
+            if (cand.length < 2) continue; cand.sort((a, b) => b.st - a.st || b.h24 - a.h24 || a.ball - b.ball);
+            if (cand[0].st < minSt1 || cand[0].h24 + cand[1].h24 > maxPairH24) continue;
+            const cur = draws[i].balls; events.push({ i, m: (!cur.includes(cand[0].ball) && !cur.includes(cand[1].ball)) ? 1.25 : 0 });
+          }
+          evalAndStore({ kind: "bz2_dual", marketLabel: "Bet Zero 2", odds: 1.25, minSt1, minSt2: 2, h24Min, h24Max, minH55, maxPairH24, name: `BZ2 Dual (st1>=${minSt1}, h24:${h24Min}-${h24Max}, h55>=${minH55}, sum<=${maxPairH24})`, ruleDesc: `Top st>=${minSt1}, st2>=2, h24 ${h24Min}-${h24Max}, h55>=${minH55}, pair<=${maxPairH24}` }, events);
+        }
+      }
+
+      if (market === "all" || market === "bz3") {
+        statusEl.textContent = "Scanning Bet Zero 3 (1.45x) patterns..."; await new Promise(r => setTimeout(r, 10));
+        for (const minSt1 of [2, 3]) for (const minSt2 of [1, 2]) for (const [h24Min, h24Max] of [[3, 7], [4, 8], [5, 9]]) for (const maxTrioH24 of [18, 20, 22]) {
+          const events = [];
+          for (let i = 24; i < N; i++) {
+            const bf = ft.ballFeats[i], cand = [];
+            for (let j = 0; j < bf.length; j++) { const x = bf[j]; if (x.st >= minSt2 && x.h24 >= h24Min && x.h24 <= h24Max) cand.push(x); }
+            if (cand.length < 3) continue; cand.sort((a, b) => b.st - a.st || b.h24 - a.h24 || a.ball - b.ball);
+            if (cand[0].st < minSt1 || cand[0].h24 + cand[1].h24 + cand[2].h24 > maxTrioH24) continue;
+            const cur = draws[i].balls; events.push({ i, m: (!cur.includes(cand[0].ball) && !cur.includes(cand[1].ball) && !cur.includes(cand[2].ball)) ? 1.45 : 0 });
+          }
+          evalAndStore({ kind: "bz3", marketLabel: "Bet Zero 3", odds: 1.45, minSt1, minSt2, h24Min, h24Max, maxTrioH24, name: `BZ3 Trio (st>=${minSt1}/${minSt2}, h24:${h24Min}-${h24Max}, sum<=${maxTrioH24})`, ruleDesc: `Top3 st>=${minSt1}/${minSt2}, h24 ${h24Min}-${h24Max}, trio sum <= ${maxTrioH24}` }, events);
+        }
+      }
+
+      if (market === "all" || market === "dragon") {
+        statusEl.textContent = "Scanning Dragon 15 (1.5x–175x) patterns..."; await new Promise(r => setTimeout(r, 10));
+        for (const [wC, maxC] of [[6, 6], [6, 7], [8, 9], [9, 10], [12, 14], [15, 22], [15, 25]]) for (const minM3 of [2, 3, 4, 5]) for (const maxPrev of [0, 1]) for (const gapMin of [0, 3, 4]) {
+          const events = [];
+          for (let i = 55; i < N; i++) {
+            const d = draws[i], last = draws[i - 1], sr = sR(i, wC), sg = sG(i, wC), sb = sB(i, wC), cMap = { RED: sr, GREEN: sg, BLUE: sb }; let best = null;
+            for (let ci = 0; ci < 3; ci++) {
+              const c = COLS[ci], sC = cMap[c], gap = (c === "RED" ? Math.min(sg, sb) : c === "GREEN" ? Math.min(sr, sb) : Math.min(sr, sg)) - sC;
+              const m3 = getMiss(ft.m3R, ft.m3G, ft.m3B, c, i), prev = last[c];
+              if (sC <= maxC && m3 >= minM3 && prev <= maxPrev && gap >= gapMin && (!best || sC < best.sC || (sC === best.sC && (m3 > best.m3 || (m3 === best.m3 && prev < best.prev))))) best = { c, sC, m3, prev };
+            }
+            if (best) { const balls15 = dragon15PickIdx(draws, i, best.c); events.push({ i, m: dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) }); }
+          }
+          evalAndStore({ kind: "dragon", marketLabel: "Dragon 15", odds: 1.5, wC, maxC, minM3, maxPrev, gapMin, name: `Dragon 15 (${wC}d<=${maxC}, m3>=${minM3}, p<=${maxPrev}${gapMin ? ", gap>=" + gapMin : ""})`, ruleDesc: `${wC}d<=${maxC}, 3+miss>=${minM3}, prev<=${maxPrev}, gap>=${gapMin}` }, events);
+        }
+      }
+
+      candidates.sort((a, b) => b.score - a.score);
+      const topPool = candidates.slice(0, 45);
+      statusEl.textContent = `Optimizing Aggressive (Turbo) staking across top ${topPool.length} aged-edge rules...`;
+      await new Promise(r => setTimeout(r, 15));
+
+      const winners = [];
+      for (const item of topPool) {
+        let bestTurbo = null;
+        for (const preset of TURBO_PRESETS) {
+          const fullT = evalEventsWithCfg(item.events, 0, N, "turbo", preset.cfg, bank, baseTicket);
+          if (fullT.busted || fullT.maxDD > maxDDCap) continue;
+          const trT = evalEventsWithCfg(item.events, 0, splitIdx, "turbo", preset.cfg, bank, baseTicket);
+          const teT = evalEventsWithCfg(item.events, splitIdx, N, "turbo", preset.cfg, bank, baseTicket);
+          if (trT.busted || teT.busted || trT.maxDD > maxDDCap || teT.maxDD > maxDDCap) continue;
+          if (agedMode === "strict" && (trT.roi <= 0 || teT.roi <= 0)) continue;
+          if (!bestTurbo || fullT.roi > bestTurbo.fullT.roi) bestTurbo = { preset, fullT, trT, teT };
+        }
+        if (bestTurbo) winners.push({ ...item, ...bestTurbo });
+      }
+
+      winners.sort((a, b) => b.fullT.roi - a.fullT.roi);
+      lastFinderWinners = winners.slice(0, 15);
+      btn.disabled = false; btn.textContent = "Run Strategy Finder on Loaded Draws";
+
+      if (!lastFinderWinners.length) { statusEl.textContent = `Scanned ${N.toLocaleString()} draws: no rules passed all filters. Try lowering Min Total Bets or switching Aging Filter to "Show All Top ROI".`; resBox.innerHTML = ""; return; }
+      statusEl.textContent = `Found ${lastFinderWinners.length} strategies verified across ${N.toLocaleString()} draws (Train 0..${splitIdx.toLocaleString()} | Test ${splitIdx.toLocaleString()}..${N.toLocaleString()}).`;
+
+      resBox.innerHTML = lastFinderWinners.map((w, idx) => `
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 space-y-2">
+          <div class="flex flex-wrap justify-between items-start gap-2">
+            <div><p class="font-bold text-sm text-white">${idx + 1}. ${w.spec.name}</p><p class="text-[11px] text-indigo-300">${w.spec.marketLabel} • Aggressive Model: <b>${w.preset.label}</b></p><p class="text-[11px] text-slate-400">Rule: ${w.spec.ruleDesc}</p></div>
+            <div class="text-left md:text-right"><p class="text-[11px] text-slate-400">Full ${N.toLocaleString()}-Draw Aggressive</p><p class="text-base font-extrabold text-emerald-400">${fmtN(w.fullT.finalBank)} (+${w.fullT.roi.toFixed(1)}%)</p></div>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-[11px]">
+            <div class="bg-slate-900/80 p-2 rounded"><p class="text-slate-400">Train (${Math.round(splitRatio * 100)}% Old)</p><p>Flat: <b class="${w.trFlat.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${w.trFlat.roi >= 0 ? "+" : ""}${w.trFlat.roi.toFixed(1)}%</b> (${w.trFlat.wr.toFixed(1)}%W)</p><p>Turbo: <b class="${w.trT.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${w.trT.roi >= 0 ? "+" : ""}${w.trT.roi.toFixed(1)}%</b> (DD ${w.trT.maxDD.toFixed(1)}%)</p></div>
+            <div class="bg-slate-900/80 p-2 rounded"><p class="text-slate-400">Test (${Math.round((1 - splitRatio) * 100)}% Newest)</p><p>Flat: <b class="${w.teFlat.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${w.teFlat.roi >= 0 ? "+" : ""}${w.teFlat.roi.toFixed(1)}%</b> (${w.teFlat.wr.toFixed(1)}%W)</p><p>Turbo: <b class="${w.teT.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${w.teT.roi >= 0 ? "+" : ""}${w.teT.roi.toFixed(1)}%</b> (DD ${w.teT.maxDD.toFixed(1)}%)</p></div>
+            <div class="bg-slate-900/80 p-2 rounded"><p class="text-slate-400">Volume & Win Rate</p><p><b>${w.fullT.bets}</b> bets (${((w.fullT.bets / N) * 100).toFixed(2)}%)</p><p>WR: <b>${w.fullT.wr.toFixed(2)}%</b> • MaxL: <b>${w.fullT.maxL}L</b></p></div>
+            <div class="bg-slate-900/80 p-2 rounded"><p class="text-slate-400">Full Risk & Flat</p><p>Max DD: <b class="text-amber-300">${w.fullT.maxDD.toFixed(1)}%</b></p><p>Flat ROI: <b>+${w.fullFlat.roi.toFixed(1)}%</b></p></div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="previewFinderWinner(${idx})" class="bg-amber-500 text-black font-bold px-3 py-1.5 rounded-lg text-xs">Preview in Engine</button>
+            <button id="copy-btn-${idx}" onclick="copyFinderCode(${idx})" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold px-3 py-1.5 rounded-lg text-xs">Copy JS Code</button>
+          </div>
+          <textarea id="code-box-${idx}" readonly class="hidden w-full bg-slate-950 text-emerald-300 font-mono text-[10px] p-2 rounded border border-slate-700 h-28"></textarea>
+        </div>
       `).join("");
     }
 
-    function downloadPDF() {
-      const limit = document.getElementById("pdf-limit").value;
-      window.location.href = `/api/export-pdf?limit=${limit}`;
+    function previewFinderWinner(idx) {
+      const w = lastFinderWinners[idx]; if (!w) return;
+      const built = buildFinderStrategyObject(w.spec, w.preset);
+      STRATEGIES.unshift(built.obj); rebuildStrategyDropdowns();
+      advSel.value = built.obj.id; btSel.value = built.obj.id;
+      onStrategyChange(); refreshViews(); switchTab("backtest"); verifySelected();
     }
-    function downloadCSV() {
-      const limit = document.getElementById("pdf-limit").value;
-      window.location.href = `/api/export-csv?limit=${limit}`;
+    function copyFinderCode(idx) {
+      const w = lastFinderWinners[idx]; if (!w) return;
+      const built = buildFinderStrategyObject(w.spec, w.preset), box = document.getElementById(`code-box-${idx}`), btn = document.getElementById(`copy-btn-${idx}`);
+      box.value = built.codeStr; box.classList.remove("hidden");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(built.codeStr).then(() => { btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = "Copy JS Code"; }, 2000); })
+          .catch(() => { box.select(); document.execCommand("copy"); btn.textContent = "Select & Copy Below"; });
+      } else { box.select(); document.execCommand("copy"); btn.textContent = "Copied!"; }
     }
 
-    async function forceReloadDraws() {
-      lastDrawId = null;
-      await loadDashboard();
+    function renderDrawsTab(draws, stats, totalDraws, offlineMode = false) {
+      document.getElementById("status").textContent = offlineMode ? "Offline (Showing saved copy)" : `Online • Live (${totalDraws.toLocaleString()} saved)`;
+      document.getElementById("stats-grid").innerHTML = `
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800"><p class="text-slate-400 text-xs">Hi / Mid / Lo (Last ${stats.sample_size})</p><p class="font-semibold mt-1">Hi: ${stats.hilo_counts.Hi} • Mid: ${stats.hilo_counts.Mid} • Lo: ${stats.hilo_counts.Lo}</p></div>
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800"><p class="text-slate-400 text-xs">Hot Numbers</p><p class="text-sm mt-1">${stats.hot_numbers.map(([n, c]) => `#${n}(${c}x)`).join(", ") || "Waiting..."}</p></div>
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-800"><p class="text-slate-400 text-xs">Longest Droughts</p><p class="text-sm mt-1">${stats.longest_droughts.map(([n, d]) => `#${n}(${d})`).join(", ") || "Waiting..."}</p></div>`;
+      document.getElementById("draws-body").innerHTML = draws.map(d => `
+        <tr><td class="p-3 font-mono">${d.draw_id}</td><td class="p-3 flex gap-1">${d.balls.map((b, i) => `<span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${colorBadge[d.ball_colors[i]]}">${b}</span>`).join("")}</td><td class="p-3 font-semibold">${d.total_sum}</td><td class="p-3">${d.hilo}</td><td class="p-3 font-mono">${d.RED}/${d.BLUE}/${d.GREEN}</td><td class="p-3 font-semibold">${d.winCol}</td></tr>`).join("");
     }
+
+    function downloadPDF() { window.location.href = `/api/export-pdf?limit=${document.getElementById("pdf-limit").value}`; }
+    function downloadCSV() { window.location.href = `/api/export-csv?limit=${document.getElementById("pdf-limit").value}`; }
+    async function forceReloadDraws() { lastDrawId = null; await loadDashboard(); }
 
     async function loadDashboard() {
       try {
-        const healthRes = await fetch("/api/health");
-        const health = await healthRes.json();
+        const healthRes = await fetch("/api/health"), health = await healthRes.json();
         if (lastDrawId === health.latest_draw_id && cachedAllChrono.length > 0) {
-          document.getElementById("status").textContent = `Online • Live (${(health.total_draws || 0).toLocaleString()} saved)`;
-          return;
+          document.getElementById("status").textContent = `Online • Live (${(health.total_draws || 0).toLocaleString()} saved)`; return;
         }
-        const poolLimit = document.getElementById("st-pool").value || 2000;
-        const [drawsRes, statsRes, allRes] = await Promise.all([
-          fetch("/api/draws?limit=30"),
-          fetch("/api/stats?window=100"),
-          fetch(`/api/draws?limit=${poolLimit}`),
-        ]);
-        const draws = (await drawsRes.json()).map(enrichDraw);
-        const stats = await statsRes.json();
-        const allRaw = await allRes.json();
+        const poolLimit = document.getElementById("st-pool").value || 20000;
+        const [drawsRes, statsRes, allRes] = await Promise.all([fetch("/api/draws?limit=30"), fetch("/api/stats?window=100"), fetch(`/api/draws?limit=${poolLimit}`)]);
+        const draws = (await drawsRes.json()).map(enrichDraw), stats = await statsRes.json(), allRaw = await allRes.json();
         lastDrawId = health.latest_draw_id;
         try {
           localStorage.setItem("cached_draws", JSON.stringify(draws));
@@ -1251,17 +1229,13 @@
           localStorage.setItem("cached_all_draws", JSON.stringify(allRaw.slice(0, 2000)));
         } catch {}
         cachedAllChrono = allRaw.map(enrichDraw).reverse();
-        rebuildPrefixes();
-        renderDrawsTab(draws, stats, health.total_draws || allRaw.length, false);
-        refreshViews();
+        rebuildPrefixes(); renderDrawsTab(draws, stats, health.total_draws || allRaw.length, false); refreshViews();
       } catch {
         const draws = JSON.parse(localStorage.getItem("cached_draws") || "[]").map(enrichDraw);
         const stats = JSON.parse(localStorage.getItem("cached_stats") || '{"sample_size":0,"hilo_counts":{"Hi":0,"Mid":0,"Lo":0},"hot_numbers":[],"longest_droughts":[]}');
         const allRaw = JSON.parse(localStorage.getItem("cached_all_draws") || "[]");
         cachedAllChrono = allRaw.map(enrichDraw).reverse();
-        rebuildPrefixes();
-        renderDrawsTab(draws, stats, allRaw.length, true);
-        refreshViews();
+        rebuildPrefixes(); renderDrawsTab(draws, stats, allRaw.length, true); refreshViews();
       }
     }
 

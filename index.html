@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>49ja Master 14-Strategy Engine</title>
+  <title>49ja Master 15-Strategy Engine</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 p-3 md:p-5">
@@ -11,7 +11,7 @@
     <!-- Top Bar -->
     <header class="flex flex-wrap gap-3 justify-between items-center border-b border-slate-800 pb-3">
       <div>
-        <h1 class="text-lg md:text-xl font-bold">49ja 14-Strategy Engine</h1>
+        <h1 class="text-lg md:text-xl font-bold">49ja 15-Strategy Engine</h1>
         <p id="status" class="text-xs text-emerald-400">Syncing...</p>
       </div>
       <div class="flex gap-2 items-center">
@@ -24,6 +24,7 @@
           <option value="10000">Last 10,000</option>
           <option value="25000">Last 25,000</option>
           <option value="50000">Last 50,000</option>
+          <option value="100000">Last 100,000</option>
         </select>
         <button onclick="downloadPDF()" class="bg-emerald-600 text-white text-xs md:text-sm font-semibold px-3 py-2 rounded-lg">PDF</button>
         <button onclick="downloadCSV()" class="bg-sky-600 text-white text-xs md:text-sm font-semibold px-3 py-2 rounded-lg">CSV</button>
@@ -50,7 +51,7 @@
       <div>
         <label class="block text-slate-400 mb-1">Staking Approach</label>
         <select id="st-mode" onchange="refreshViews()" class="w-full bg-slate-800 rounded-lg p-2 border border-slate-700">
-          <option value="auto">Best Fit (Max-Win)</option>
+          <option value="auto">Best Fit (Auto)</option>
           <option value="maxwin">Max-Win Optimizer</option>
           <option value="comp">Equity Compounding</option>
           <option value="turbo">Aggressive (Turbo)</option>
@@ -71,7 +72,9 @@
           <option value="2000" selected>Last 2,000 (Fast)</option>
           <option value="5000">Last 5,000</option>
           <option value="10000">Last 10,000</option>
-          <option value="15000">Last 15,000 (Full)</option>
+          <option value="15000">Last 15,000</option>
+          <option value="50000">Last 50,000</option>
+          <option value="100000">Last 100,000 (Max)</option>
         </select>
       </div>
     </section>
@@ -101,7 +104,7 @@
 
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
         <div class="flex justify-between items-center">
-          <h2 class="text-sm font-bold text-emerald-400">All 14 Strategies Live Control Board</h2>
+          <h2 class="text-sm font-bold text-emerald-400">All 15 Strategies Live Control Board</h2>
           <span class="text-xs text-slate-400">Tap any row to inspect</span>
         </div>
         <div id="all-board" class="overflow-x-auto"></div>
@@ -112,9 +115,9 @@
     <div id="tab-backtest" class="hidden space-y-4">
       <section class="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-4">
         <div class="flex flex-wrap gap-2 justify-between items-center">
-          <h2 class="text-base font-bold text-amber-400">Verify & Rank All 14 Strategies</h2>
+          <h2 class="text-base font-bold text-amber-400">Verify & Rank All 15 Strategies</h2>
           <button onclick="scanAllStrategies()" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-            Rank All 14 Now
+            Rank All 15 Now
           </button>
         </div>
         <select id="st-id" onchange="onStrategyChange()" class="w-full bg-slate-800 rounded-lg p-2.5 text-xs border border-slate-700"></select>
@@ -196,9 +199,34 @@
       return Math.floor(x / 50) * 50;
     }
 
+    let cachedAllChrono = [];
+    let prefR = new Int32Array(0);
+    let prefG = new Int32Array(0);
+    let prefB = new Int32Array(0);
+    let lastDrawId = null;
+    let ledgerFilter = "all";
+
+    function rebuildPrefixes() {
+      const n = cachedAllChrono.length;
+      prefR = new Int32Array(n + 1);
+      prefG = new Int32Array(n + 1);
+      prefB = new Int32Array(n + 1);
+      for (let i = 0; i < n; i++) {
+        const d = cachedAllChrono[i];
+        prefR[i + 1] = prefR[i] + d.RED;
+        prefG[i + 1] = prefG[i] + d.GREEN;
+        prefB[i + 1] = prefB[i] + d.BLUE;
+      }
+    }
+
     function sumColWin(draws, end, W, col) {
-      let s = 0;
       const from = Math.max(0, end - W);
+      if (draws === cachedAllChrono && prefR.length === draws.length + 1) {
+        if (col === "RED") return prefR[end] - prefR[from];
+        if (col === "GREEN") return prefG[end] - prefG[from];
+        return prefB[end] - prefB[from];
+      }
+      let s = 0;
       for (let k = from; k < end; k++) s += draws[k][col];
       return s;
     }
@@ -254,6 +282,45 @@
     }
 
     const STRATEGIES = [
+      {
+        id: "bz2_turbo_apex", rank: 0, name: "Bet Zero 2 Apex Blitz (1.25x · Aggressive)", category: "Bet Zero · Aggressive Apex",
+        isDragon: false, minDraws: 55, picks: 1, odds: 1.25, bestMode: "turbo", compPct: 12.0, norm100: 2500,
+        mw: { type: "regime_adapt", basePct: 8.0, hotAdd: 0.2, maxHotW: 4, coldMult: 0.65 },
+        turbo: { type: "hwm_turbo", basePct: 18.0, cushPct: 35.0, lockPct: 45.0 },
+        eval: (draws, end) => {
+          if (end < 55) return null;
+          const s6Map = {
+            RED: sumColWin(draws, end, 6, "RED"),
+            GREEN: sumColWin(draws, end, 6, "GREEN"),
+            BLUE: sumColWin(draws, end, 6, "BLUE"),
+          };
+          const lastBalls = draws[end - 1].balls;
+          const cand = [];
+          for (let i = 0; i < lastBalls.length; i++) {
+            const b = lastBalls[i];
+            if (b < 1 || b > 48) continue;
+            const st = ballStreak(draws, end, b);
+            if (st < 2) continue;
+            const col = b % 3 === 1 ? "RED" : b % 3 === 2 ? "BLUE" : "GREEN";
+            const h24 = ballHits(draws, end, 24, b);
+            const h55 = ballHits(draws, end, 55, b);
+            const hotColGate = s6Map[col] >= 12 && h24 >= 5 && h24 <= 10;
+            const dualExhaustGate = h24 >= 4 && h24 <= 8 && h55 >= 9;
+            if (hotColGate || dualExhaustGate) {
+              cand.push({ ball: b, streak: st, h24, h55, colS6: s6Map[col] });
+            }
+          }
+          if (cand.length < 2) return null;
+          cand.sort((a, b) => b.streak - a.streak || b.colS6 - a.colS6 || b.h24 - a.h24 || b.h55 - a.h55 || a.ball - b.ball);
+          if (cand[0].colS6 < 13 && cand[0].streak < 3) return null;
+          if (cand[0].h24 + cand[1].h24 > 17) return null;
+          const picked = [cand[0].ball, cand[1].ball];
+          return {
+            pick: `BZ2 Apex [${picked.join(", ")}]`,
+            mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0,
+          };
+        },
+      },
       {
         id: "wincol_cold_snap", rank: 1, name: "Winning Colour Cold Snap (3.80x)", category: "Streak Trader · Total Colour",
         isDragon: false, minDraws: 8, picks: 1, odds: 3.8, bestMode: "maxwin", compPct: 1.0, norm100: 10900,
@@ -354,8 +421,9 @@
             const b = lastBalls[i];
             if (b < 1 || b > 49) continue;
             const st = ballStreak(draws, end, b);
+            if (st < 1) continue;
             const h24 = ballHits(draws, end, 24, b);
-            if (st >= 1 && h24 >= 4 && h24 <= 8) cand.push({ ball: b, streak: st, h24 });
+            if (h24 >= 4 && h24 <= 8) cand.push({ ball: b, streak: st, h24 });
           }
           cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball);
           if (cand.length < 3) return null;
@@ -506,8 +574,9 @@
             const b = lastBalls[i];
             if (b < 1 || b > 48 || (b % 3) !== targetRem) continue;
             const st = ballStreak(draws, end, b);
+            if (st < 2) continue;
             const h24 = ballHits(draws, end, 24, b);
-            if (st >= 2 && h24 >= 6 && h24 <= 10) cand.push({ ball: b, streak: st, h24 });
+            if (h24 >= 6 && h24 <= 10) cand.push({ ball: b, streak: st, h24 });
           }
           if (cand.length < 2) return null;
           cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball);
@@ -531,9 +600,11 @@
             const b = lastBalls[i];
             if (b < 1 || b > 49) continue;
             const st = ballStreak(draws, end, b);
+            if (st < 2) continue;
             const h24 = ballHits(draws, end, 24, b);
+            if (h24 < 3 || h24 > 6) continue;
             const h55 = ballHits(draws, end, 55, b);
-            if (st >= 2 && h24 >= 3 && h24 <= 6 && h55 >= 8) cand.push({ ball: b, streak: st, h24 });
+            if (h55 >= 8) cand.push({ ball: b, streak: st, h24 });
           }
           if (cand.length < 2) return null;
           cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball);
@@ -610,9 +681,6 @@
       flat: "Flat",
     };
     const ALL_MODES = ["maxwin", "comp", "turbo", "prog", "flat"];
-    let cachedAllChrono = [];
-    let lastDrawId = null;
-    let ledgerFilter = "all";
 
     function fmtN(n) { return "₦" + Math.round(n).toLocaleString(); }
 
@@ -700,7 +768,7 @@
       return nextTick;
     }
 
-    function simulateStrategy(s, drawsChrono, mode, startBank, baseBet, smartRecovery) {
+    function simulateStrategy(s, drawsChrono, mode, startBank, baseBet, smartRecovery, collectLogs = true) {
       const baseTicket = snapNearest(Math.max(50, baseBet));
       let bankroll = startBank, peak = startBank, maxDD = 0;
       let bets = 0, wins = 0, losses = 0, maxW = 0, maxL = 0, curW = 0, curL = 0;
@@ -771,11 +839,13 @@
             const ddNow = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
             if (ddNow > maxDD) maxDD = ddNow;
 
-            logs.push({
-              id: d.draw_id, pick: sig.pick, stateLabel: stInfo.label, stakeTick, totalStake,
-              won, multHit: m, pnl: roundPnl, bal: bankroll,
-              streak: won ? `${curW}W` : `${curL}L`,
-            });
+            if (collectLogs) {
+              logs.push({
+                id: d.draw_id, pick: sig.pick, stateLabel: stInfo.label, stakeTick, totalStake,
+                won, multHit: m, pnl: roundPnl, bal: bankroll,
+                streak: won ? `${curW}W` : `${curL}L`,
+              });
+            }
           }
         }
       }
@@ -813,7 +883,7 @@
 
       return {
         mode, bets, wins, losses, winRate, maxW, maxL, curW, curL, maxDD, curDD, busted,
-        finalBank: bankroll, roi, logs: [...logs].reverse(),
+        finalBank: bankroll, roi, logs: collectLogs ? [...logs].reverse() : [],
         nextSig, nextState: nextInfo.label, nextTickStake, nextTotalStake, ifWinStake, ifLossStake,
       };
     }
@@ -821,11 +891,12 @@
     const advSel = document.getElementById("adv-strat");
     const btSel = document.getElementById("st-id");
     STRATEGIES.forEach(s => {
+      const tag = s.rank === 0 ? "★ NEW" : `#${s.rank}`;
       const o1 = document.createElement("option");
-      o1.value = s.id; o1.textContent = `#${s.rank} ${s.name}`;
+      o1.value = s.id; o1.textContent = `${tag} ${s.name}`;
       advSel.appendChild(o1);
       const o2 = document.createElement("option");
-      o2.value = s.id; o2.textContent = `#${s.rank} ${s.name}`;
+      o2.value = s.id; o2.textContent = `${tag} ${s.name}`;
       btSel.appendChild(o2);
     });
 
@@ -879,7 +950,7 @@
         return;
       }
 
-      const res = simulateStrategy(s, cachedAllChrono, mode, bank, base, smart);
+      const res = simulateStrategy(s, cachedAllChrono, mode, bank, base, smart, true);
       const needsMin = cachedAllChrono.length < s.minDraws;
       let badgeHtml = `<span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">WAIT (No Signal)</span>`;
       if (needsMin) badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-900 text-amber-300 font-bold">NEED ${s.minDraws}+ DRAWS</span>`;
@@ -970,7 +1041,7 @@
       const { bank, base, modeSel, smart } = getGlobalInputs();
       const items = STRATEGIES.map(s => {
         const mode = resolveMode(s, modeSel);
-        return { s, mode, res: simulateStrategy(s, cachedAllChrono, mode, bank, base, smart) };
+        return { s, mode, res: simulateStrategy(s, cachedAllChrono, mode, bank, base, smart, false) };
       });
       board.innerHTML = `
         <table class="w-full text-left text-xs">
@@ -989,9 +1060,10 @@
               const statusTxt = res.busted ? `<span class="text-rose-500 font-bold">BUST</span>`
                 : res.nextSig ? `<span class="text-emerald-400 font-bold">BET NOW</span>`
                 : `<span class="text-slate-500">WAIT</span>`;
+              const tag = s.rank === 0 ? `<span class="text-amber-400">★</span>` : `<b>#${s.rank}</b>`;
               return `
                 <tr onclick="selectFromBoard('${s.id}')" class="cursor-pointer hover:bg-slate-800/60 ${res.nextSig ? "bg-emerald-950/20" : ""}">
-                  <td class="p-2"><b>#${s.rank}</b> ${s.name}<br><span class="text-[10px] text-slate-400">${MODE_NAMES[mode]} • ${res.nextState}</span></td>
+                  <td class="p-2">${tag} ${s.name}<br><span class="text-[10px] text-slate-400">${MODE_NAMES[mode]} • ${res.nextState}</span></td>
                   <td class="p-2">${statusTxt}</td>
                   <td class="p-2 font-semibold max-w-[160px] truncate">${res.nextSig ? res.nextSig.pick : "-"}</td>
                   <td class="p-2 font-mono font-bold ${res.nextSig ? "text-emerald-400" : "text-slate-500"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</td>
@@ -1029,7 +1101,7 @@
       const s = STRATEGIES.find(x => x.id === btSel.value);
       const { bank, base, modeSel, smart } = getGlobalInputs();
       const selectedMode = resolveMode(s, modeSel);
-      const allModes = ALL_MODES.map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart));
+      const allModes = ALL_MODES.map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart, false));
       const mainRes = allModes.find(r => r.mode === selectedMode);
 
       box.innerHTML = `
@@ -1080,15 +1152,16 @@
       const { bank, base, modeSel, smart } = getGlobalInputs();
       const ranked = STRATEGIES.map(s => {
         const activeMode = resolveMode(s, modeSel);
-        const all5 = ALL_MODES.map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart));
+        const all5 = ALL_MODES.map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart, false));
         return { s, activeMode, mainRes: all5.find(r => r.mode === activeMode), all5 };
       }).sort((a, b) => b.mainRes.roi - a.mainRes.roi);
 
-      const modeTitle = modeSel === "auto" ? "Max-Win Optimizer" : MODE_NAMES[modeSel];
+      const modeTitle = modeSel === "auto" ? "Best Fit Each" : MODE_NAMES[modeSel];
       box.innerHTML = `
         <p class="text-indigo-400 font-bold">All ${STRATEGIES.length} Ranked (${cachedAllChrono.length.toLocaleString()} draws • ${modeTitle}) — Tap any row:</p>
         ${ranked.map(({ s, activeMode, mainRes, all5 }, idx) => {
           const pnl = mainRes.finalBank - bank;
+          const tagPrefix = s.rank === 0 ? "★" : `#${s.rank}`;
           const mini = all5.map(r => {
             const tag = r.mode === "maxwin" ? "MW" : r.mode === "comp" ? "Comp" : r.mode === "turbo" ? "Turbo" : r.mode === "prog" ? "Prog" : "Flat";
             return `<span class="${r.roi >= 0 ? "text-emerald-300" : "text-rose-300"}">${tag}:${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(1)}%</span>`;
@@ -1096,7 +1169,7 @@
           return `
             <div onclick="inspectFromRank('${s.id}')" class="cursor-pointer bg-slate-800/70 hover:bg-slate-800 px-2.5 py-2 rounded space-y-1">
               <div class="flex justify-between items-center gap-2">
-                <span>${idx + 1}. <b>#${s.rank} ${s.name}</b> [${MODE_NAMES[activeMode]}] (${mainRes.bets} bets, ${mainRes.winRate.toFixed(1)}%W)</span>
+                <span>${idx + 1}. <b>${tagPrefix} ${s.name}</b> [${MODE_NAMES[activeMode]}] (${mainRes.bets} bets, ${mainRes.winRate.toFixed(1)}%W)</span>
                 <span class="font-bold whitespace-nowrap ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(1)}% (${pnl >= 0 ? "+" : ""}${fmtN(pnl)})</span>
               </div>
               <div class="text-[10px] font-mono">${mini}</div>
@@ -1178,6 +1251,7 @@
           localStorage.setItem("cached_all_draws", JSON.stringify(allRaw.slice(0, 2000)));
         } catch {}
         cachedAllChrono = allRaw.map(enrichDraw).reverse();
+        rebuildPrefixes();
         renderDrawsTab(draws, stats, health.total_draws || allRaw.length, false);
         refreshViews();
       } catch {
@@ -1185,6 +1259,7 @@
         const stats = JSON.parse(localStorage.getItem("cached_stats") || '{"sample_size":0,"hilo_counts":{"Hi":0,"Mid":0,"Lo":0},"hot_numbers":[],"longest_droughts":[]}');
         const allRaw = JSON.parse(localStorage.getItem("cached_all_draws") || "[]");
         cachedAllChrono = allRaw.map(enrichDraw).reverse();
+        rebuildPrefixes();
         renderDrawsTab(draws, stats, allRaw.length, true);
         refreshViews();
       }

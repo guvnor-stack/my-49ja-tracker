@@ -16,13 +16,18 @@ from analytics import analyze_draw
 
 DB_PATH = os.getenv("DB_PATH", "49ja_draws.db")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
 FEED_URL = "https://kurosofthub.com/api/49ja-draws"
+DASHBOARD_PIN = os.getenv("DASHBOARD_PIN", "1234").strip()
 
 sync_status = {
     "last_sync_utc": None,
     "last_error": None,
     "last_neon_sync_utc": None,
     "neon_error": None,
+    "last_trader_draw_id": None,
+    "last_discord_utc": None,
+    "discord_error": None,
 }
 
 
@@ -44,6 +49,75 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS trader_tickets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            draw_id TEXT UNIQUE NOT NULL,
+            market TEXT NOT NULL,
+            selection TEXT NOT NULL,
+            stake REAL NOT NULL,
+            confidence TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'SENT',
+            bankroll_snapshot REAL NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    conn.commit()
+    conn.close()
+    ensure_control_table()
+
+
+def ensure_control_table():
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS control_settings (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            active_strategy_id TEXT NOT NULL DEFAULT 'dragon_cold_colour_15',
+            staking_mode TEXT NOT NULL DEFAULT 'flat',
+            start_bankroll REAL NOT NULL DEFAULT 30000.0,
+            current_bankroll REAL NOT NULL DEFAULT 30000.0,
+            peak_bankroll REAL NOT NULL DEFAULT 30000.0,
+            base_unit REAL NOT NULL DEFAULT 100.0,
+            drawdown_enabled INTEGER NOT NULL DEFAULT 1,
+            drawdown_from_peak INTEGER NOT NULL DEFAULT 0,
+            stop_loss_pct REAL NOT NULL DEFAULT 0.50,
+            take_profit_enabled INTEGER NOT NULL DEFAULT 0,
+            take_profit_pct REAL NOT NULL DEFAULT 0.20,
+            take_profit_amt REAL NOT NULL DEFAULT 3000.0,
+            max_stake_enabled INTEGER NOT NULL DEFAULT 1,
+            max_stake_amt REAL NOT NULL DEFAULT 1500.0,
+            high_conf_multiplier REAL NOT NULL DEFAULT 2.0,
+            loss_streak_enabled INTEGER NOT NULL DEFAULT 0,
+            max_consecutive_losses INTEGER NOT NULL DEFAULT 5,
+            consecutive_losses INTEGER NOT NULL DEFAULT 0,
+            auto_trader_enabled INTEGER NOT NULL DEFAULT 0,
+            session_locked INTEGER NOT NULL DEFAULT 0,
+            lock_reason TEXT NOT NULL DEFAULT ''
+        )
+    """)
+    existing_cols = {
+        row[1] for row in conn.execute("PRAGMA table_info(control_settings)").fetchall()
+    }
+    migrations = {
+        "current_bankroll": "REAL NOT NULL DEFAULT 30000.0",
+        "peak_bankroll": "REAL NOT NULL DEFAULT 30000.0",
+        "drawdown_enabled": "INTEGER NOT NULL DEFAULT 1",
+        "drawdown_from_peak": "INTEGER NOT NULL DEFAULT 0",
+        "take_profit_enabled": "INTEGER NOT NULL DEFAULT 0",
+        "take_profit_pct": "REAL NOT NULL DEFAULT 0.20",
+        "max_stake_enabled": "INTEGER NOT NULL DEFAULT 1",
+        "max_stake_amt": "REAL NOT NULL DEFAULT 1500.0",
+        "high_conf_multiplier": "REAL NOT NULL DEFAULT 2.0",
+        "loss_streak_enabled": "INTEGER NOT NULL DEFAULT 0",
+        "max_consecutive_losses": "INTEGER NOT NULL DEFAULT 5",
+        "consecutive_losses": "INTEGER NOT NULL DEFAULT 0",
+        "auto_trader_enabled": "INTEGER NOT NULL DEFAULT 0",
+        "lock_reason": "TEXT NOT NULL DEFAULT ''",
+    }
+    for col, col_def in migrations.items():
+        if col not in existing_cols:
+            conn.execute(f"ALTER TABLE control_settings ADD COLUMN {col} {col_def}")
+    conn.execute("INSERT OR IGNORE INTO control_settings (id) VALUES (1)")
     conn.commit()
     conn.close()
 
@@ -126,9 +200,7 @@ def push_to_neon(rows: list[dict]) -> bool:
 
 def get_latest_draw_id() -> int:
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
-    row = conn.execute(
-        "SELECT MAX(CAST(draw_id AS INTEGER)) FROM draws"
-    ).fetchone()
+    row = conn.execute("SELECT MAX(CAST(draw_id AS INTEGER)) FROM draws").fetchone()
     conn.close()
     return row[0] if row and row[0] is not None else 0
 
@@ -152,6 +224,178 @@ def save_draw_local(data: dict):
     ))
     conn.commit()
     conn.close()
+
+
+def read_controls_dict() -> dict:
+    ensure_control_table()
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    conn.row_factory = sqlite3.Row
+    row = conn.execute("SELECT * FROM control_settings WHERE id = 1").fetchone()
+    conn.close()
+    data = dict(row)
+    for bool_col in (
+        "drawdown_enabled",
+        "drawdown_from_peak",
+        "take_profit_enabled",
+        "max_stake_enabled",
+        "loss_streak_enabled",
+        "auto_trader_enabled",
+        "session_locked",
+    ):
+        data[bool_col] = bool(data[bool_col])
+
+    ref_bank = data["peak_bankroll"] if data["drawdown_from_peak"] else data["start_bankroll"]
+    data["stop_loss_floor"] = round(ref_bank * (1.0 - data["stop_loss_pct"]), 2)
+    data["take_profit_target"] = round(data["start_bankroll"] * (1.0 + data["take_profit_pct"]), 2)
+    return data
+
+
+def compute_stake(ctrl: dict, high_confidence: bool = False) -> tuple[bool, float, str]:
+    if not ctrl["auto_trader_enabled"]:
+        return False, 0.0, "Auto Trader is OFF"
+    if ctrl["session_locked"]:
+        return False, 0.0, ctrl["lock_reason"] or "Session locked"
+
+    bank = float(ctrl["current_bankroll"])
+    if ctrl["drawdown_enabled"] and bank <= ctrl["stop_loss_floor"]:
+        return False, 0.0, f"Drawdown limit hit (₦{bank:,.0f} <= ₦{ctrl['stop_loss_floor']:,.0f})"
+
+    if ctrl["take_profit_enabled"] and bank >= ctrl["take_profit_target"]:
+        return False, 0.0, f"Take-profit target hit (₦{bank:,.0f} >= ₦{ctrl['take_profit_target']:,.0f})"
+
+    if ctrl["loss_streak_enabled"] and ctrl["consecutive_losses"] >= ctrl["max_consecutive_losses"]:
+        return False, 0.0, f"Max consecutive losses ({ctrl['consecutive_losses']}) reached"
+
+    unit = max(50.0, float(ctrl["base_unit"]))
+    mode = ctrl["staking_mode"]
+
+    if mode == "compound":
+        pct = unit / max(1.0, float(ctrl["start_bankroll"]))
+        stake = max(50.0, round((bank * pct) / 50.0) * 50.0)
+    elif mode == "step_recovery":
+        step = min(ctrl["consecutive_losses"], 4)
+        stake = unit * (2 ** step)
+    elif mode == "turbo":
+        stake = unit * 1.5
+    else:
+        stake = unit
+
+    if high_confidence:
+        stake *= max(1.0, float(ctrl["high_conf_multiplier"]))
+
+    if ctrl["max_stake_enabled"]:
+        stake = min(stake, max(50.0, float(ctrl["max_stake_amt"])))
+
+    stake = max(50.0, round(stake / 50.0) * 50.0)
+    if stake > bank:
+        return False, 0.0, "Insufficient bankroll for minimum stake"
+
+    return True, stake, "OK"
+
+
+def evaluate_signal_from_recent() -> dict | None:
+    recent = get_draws(limit=15)
+    if len(recent) < 6:
+        return None
+    latest_id = int(recent[0]["draw_id"])
+    next_id = str(latest_id + 1)
+
+    win_colors = [d["winning_color"] for d in recent[:6] if d["winning_color"] in ("Red", "Blue", "Green")]
+    if len(win_colors) >= 4 and len(set(win_colors[:4])) == 1:
+        streak_col = win_colors[0]
+        alt = [c for c in ("Red", "Blue", "Green") if c != streak_col]
+        return {
+            "target_draw_id": next_id,
+            "market": "Winning Colour Reversal",
+            "selection": f"Fade {streak_col} ({alt[0]} / {alt[1]})",
+            "high_confidence": len(set(win_colors[:5])) == 1 and len(win_colors) >= 5,
+        }
+
+    hilos = [d["hilo"] for d in recent[:5] if d["hilo"] in ("Hi", "Lo")]
+    if len(hilos) >= 4 and len(set(hilos[:4])) == 1:
+        opp = "Lo" if hilos[0] == "Hi" else "Hi"
+        return {
+            "target_draw_id": next_id,
+            "market": "Hi/Lo Streak Reversal",
+            "selection": opp,
+            "high_confidence": len(hilos) == 5 and len(set(hilos)) == 1,
+        }
+    return None
+
+
+async def send_discord_ticket(ticket: dict, ctrl: dict):
+    if not DISCORD_WEBHOOK_URL:
+        sync_status["discord_error"] = "DISCORD_WEBHOOK_URL not set"
+        return
+    msg = (
+        f"**49ja Auto Trader Ticket — Draw #{ticket['draw_id']}**\n"
+        f"• **Market:** {ticket['market']}\n"
+        f"• **Selection:** {ticket['selection']}\n"
+        f"• **Stake:** ₦{ticket['stake']:,.0f} ({ticket['confidence']})\n"
+        f"• **Bankroll:** ₦{ctrl['current_bankroll']:,.0f} | **Drawdown Floor:** "
+        f"{'₦' + f'{ctrl[\"stop_loss_floor\"]:,.0f}' if ctrl['drawdown_enabled'] else 'OFF'}"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(DISCORD_WEBHOOK_URL, json={"content": msg})
+        if resp.status_code in (200, 204):
+            sync_status["last_discord_utc"] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+            sync_status["discord_error"] = None
+        else:
+            sync_status["discord_error"] = f"Discord HTTP {resp.status_code}"
+    except Exception as err:
+        sync_status["discord_error"] = str(err)
+
+
+async def run_auto_trader_cycle():
+    ctrl = read_controls_dict()
+    signal = evaluate_signal_from_recent()
+    if not signal:
+        return
+    target_id = signal["target_draw_id"]
+    if sync_status["last_trader_draw_id"] == target_id:
+        return
+
+    allowed, stake, reason = compute_stake(ctrl, high_confidence=signal["high_confidence"])
+    if not allowed:
+        if ctrl["auto_trader_enabled"] and "limit hit" in reason.lower() or "target hit" in reason.lower():
+            conn = sqlite3.connect(DB_PATH, timeout=30.0)
+            conn.execute(
+                "UPDATE control_settings SET session_locked = 1, lock_reason = ? WHERE id = 1",
+                (reason,),
+            )
+            conn.commit()
+            conn.close()
+        return
+
+    ticket = {
+        "draw_id": target_id,
+        "market": signal["market"],
+        "selection": signal["selection"],
+        "stake": stake,
+        "confidence": "HIGH CONFIDENCE" if signal["high_confidence"] else "STANDARD",
+        "bankroll_snapshot": ctrl["current_bankroll"],
+    }
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    cur = conn.execute("""
+        INSERT OR IGNORE INTO trader_tickets
+        (draw_id, market, selection, stake, confidence, status, bankroll_snapshot)
+        VALUES (?, ?, ?, ?, ?, 'SENT', ?)
+    """, (
+        ticket["draw_id"],
+        ticket["market"],
+        ticket["selection"],
+        ticket["stake"],
+        ticket["confidence"],
+        ticket["bankroll_snapshot"],
+    ))
+    inserted = cur.rowcount > 0
+    conn.commit()
+    conn.close()
+
+    sync_status["last_trader_draw_id"] = target_id
+    if inserted:
+        await send_discord_ticket(ticket, ctrl)
 
 
 async def extractor_loop():
@@ -179,6 +423,7 @@ async def extractor_loop():
                             analyzed = analyze_draw(draw_id, balls)
                             save_draw_local(analyzed)
                             pending_neon.append(analyzed)
+                    await run_auto_trader_cycle()
                 sync_status["last_sync_utc"] = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
                 sync_status["last_error"] = None
             else:
@@ -213,6 +458,11 @@ def home():
     return FileResponse("index.html")
 
 
+@app.get("/trader")
+def trader_page():
+    return FileResponse("trader.html")
+
+
 @app.get("/api/health")
 def health():
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
@@ -227,6 +477,9 @@ def health():
         "neon_connected": bool(DATABASE_URL),
         "last_neon_sync_utc": sync_status["last_neon_sync_utc"],
         "neon_error": sync_status["neon_error"],
+        "discord_connected": bool(DISCORD_WEBHOOK_URL),
+        "last_discord_utc": sync_status["last_discord_utc"],
+        "discord_error": sync_status["discord_error"],
     }
 
 
@@ -285,28 +538,6 @@ def get_stats(window: int = 100):
     }
 
 
-DASHBOARD_PIN = os.getenv("DASHBOARD_PIN", "1234").strip()
-
-
-def ensure_control_table():
-    conn = sqlite3.connect(DB_PATH, timeout=30.0)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS control_settings (
-            id INTEGER PRIMARY KEY CHECK (id = 1),
-            active_strategy_id TEXT NOT NULL DEFAULT 'dragon_cold_colour_15',
-            staking_mode TEXT NOT NULL DEFAULT 'turbo',
-            start_bankroll REAL NOT NULL DEFAULT 30000.0,
-            base_unit REAL NOT NULL DEFAULT 100.0,
-            stop_loss_pct REAL NOT NULL DEFAULT 0.50,
-            take_profit_amt REAL NOT NULL DEFAULT 3000.0,
-            session_locked INTEGER NOT NULL DEFAULT 0
-        )
-    """)
-    conn.execute("INSERT OR IGNORE INTO control_settings (id) VALUES (1)")
-    conn.commit()
-    conn.close()
-
-
 def verify_pin(x_pin: str | None):
     if not x_pin or not hmac.compare_digest(x_pin.strip(), DASHBOARD_PIN):
         raise HTTPException(status_code=401, detail="Wrong PIN")
@@ -316,8 +547,24 @@ class ControlUpdate(BaseModel):
     active_strategy_id: str | None = None
     staking_mode: str | None = None
     start_bankroll: float | None = None
+    current_bankroll: float | None = None
+    peak_bankroll: float | None = None
     base_unit: float | None = None
+    drawdown_enabled: bool | None = None
+    drawdown_from_peak: bool | None = None
+    stop_loss_pct: float | None = None
+    take_profit_enabled: bool | None = None
+    take_profit_pct: float | None = None
+    take_profit_amt: float | None = None
+    max_stake_enabled: bool | None = None
+    max_stake_amt: float | None = None
+    high_conf_multiplier: float | None = None
+    loss_streak_enabled: bool | None = None
+    max_consecutive_losses: int | None = None
+    consecutive_losses: int | None = None
+    auto_trader_enabled: bool | None = None
     session_locked: bool | None = None
+    lock_reason: str | None = None
 
 
 class DrawImportItem(BaseModel):
@@ -337,15 +584,7 @@ def check_pin(x_pin: str | None = Header(default=None)):
 
 @app.get("/api/controls")
 def read_controls():
-    ensure_control_table()
-    conn = sqlite3.connect(DB_PATH, timeout=30.0)
-    conn.row_factory = sqlite3.Row
-    row = conn.execute("SELECT * FROM control_settings WHERE id = 1").fetchone()
-    conn.close()
-    data = dict(row)
-    data["session_locked"] = bool(data["session_locked"])
-    data["stop_loss_floor"] = round(data["start_bankroll"] * (1.0 - data["stop_loss_pct"]), 2)
-    return data
+    return read_controls_dict()
 
 
 @app.post("/api/controls")
@@ -353,15 +592,57 @@ def save_controls(payload: ControlUpdate, x_pin: str | None = Header(default=Non
     verify_pin(x_pin)
     ensure_control_table()
     updates = {k: v for k, v in payload.model_dump().items() if v is not None}
-    if "session_locked" in updates:
-        updates["session_locked"] = int(updates["session_locked"])
+    bool_fields = {
+        "drawdown_enabled",
+        "drawdown_from_peak",
+        "take_profit_enabled",
+        "max_stake_enabled",
+        "loss_streak_enabled",
+        "auto_trader_enabled",
+        "session_locked",
+    }
+    for f in bool_fields:
+        if f in updates:
+            updates[f] = int(updates[f])
+    if "session_locked" in updates and updates["session_locked"] == 0 and "lock_reason" not in updates:
+        updates["lock_reason"] = ""
     if updates:
         set_clause = ", ".join(f"{k} = ?" for k in updates.keys())
         conn = sqlite3.connect(DB_PATH, timeout=30.0)
         conn.execute(f"UPDATE control_settings SET {set_clause} WHERE id = 1", list(updates.values()))
         conn.commit()
         conn.close()
-    return read_controls()
+    return read_controls_dict()
+
+
+@app.get("/api/trader/tickets")
+def get_trader_tickets(limit: int = 30):
+    init_db()
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute(
+        "SELECT * FROM trader_tickets ORDER BY id DESC LIMIT ?",
+        (min(max(1, limit), 200),),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+@app.post("/api/trader/test-ticket")
+async def trigger_test_ticket(x_pin: str | None = Header(default=None)):
+    verify_pin(x_pin)
+    ctrl = read_controls_dict()
+    allowed, stake, reason = compute_stake(ctrl, high_confidence=False)
+    ticket = {
+        "draw_id": str(get_latest_draw_id() + 1),
+        "market": "Test Signal Preview",
+        "selection": "Red / Hi",
+        "stake": stake if allowed else max(50.0, float(ctrl["base_unit"])),
+        "confidence": "TEST",
+        "bankroll_snapshot": ctrl["current_bankroll"],
+    }
+    await send_discord_ticket(ticket, ctrl)
+    return {"sent": True, "allowed": allowed, "reason": reason, "ticket": ticket}
 
 
 @app.post("/api/draws/import")

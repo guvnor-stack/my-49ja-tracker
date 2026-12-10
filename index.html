@@ -3,24 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>49ja Master 15-Strategy Engine</title>
+  <title>49ja Quant — 15-Strategy Terminal</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-3 md:p-6 antialiased selection:bg-amber-500 selection:text-black">
-  <div class="max-w-6xl mx-auto space-y-4">
-    <!-- Top Header -->
-    <header class="bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/60 border border-slate-800/90 rounded-2xl p-4 flex flex-wrap gap-3 justify-between items-center shadow-lg">
+<body class="bg-[#070b14] text-slate-100 min-h-screen p-3 md:p-6 antialiased selection:bg-amber-500 selection:text-black">
+  <div class="max-w-6xl mx-auto space-y-5">
+
+    <!-- Header -->
+    <header class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-wrap gap-3 justify-between items-center shadow-xl">
       <div class="space-y-1">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <h1 class="text-lg md:text-xl font-extrabold tracking-tight bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 bg-clip-text text-transparent">
-            49ja Master 15-Strategy Engine
+        <div class="flex items-center gap-2.5">
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+          </span>
+          <h1 class="text-base md:text-xl font-bold tracking-tight text-white">
+            49ja Quant <span class="text-amber-400">15-Strategy Terminal</span>
           </h1>
         </div>
-        <p id="status" class="text-xs text-emerald-400 font-medium pl-4">Syncing live draws...</p>
+        <p id="status" class="text-[11px] text-emerald-400 font-medium pl-5">Syncing draw feed...</p>
       </div>
-      <div class="flex gap-2 items-center">
-        <select id="pdf-limit" class="bg-slate-800/90 text-xs rounded-xl px-2.5 py-2 border border-slate-700 text-slate-200">
+      <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+        <select id="pdf-limit" class="bg-slate-950 text-xs rounded-xl px-3 py-2 border border-slate-800 text-slate-300 focus:outline-none focus:border-amber-500">
           <option value="50">Last 50</option>
           <option value="200" selected>Last 200</option>
           <option value="500">Last 500</option>
@@ -31,103 +35,121 @@
           <option value="50000">Last 50,000</option>
           <option value="100000">Last 100,000</option>
         </select>
-        <button onclick="downloadPDF()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow">PDF</button>
-        <button onclick="downloadCSV()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow">CSV</button>
+        <button onclick="downloadPDF()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow">Export PDF</button>
+        <button onclick="downloadCSV()" class="bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">CSV</button>
       </div>
     </header>
 
-    <!-- Navigation Tabs -->
-    <nav class="grid grid-cols-2 md:grid-cols-4 gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 text-xs font-bold shadow">
-      <button id="tab-btn-advisor" onclick="switchTab('advisor')" class="py-2.5 rounded-xl bg-amber-500 text-black shadow">Live Stakes & Ledger</button>
-      <button id="tab-btn-backtest" onclick="switchTab('backtest')" class="py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60">Backtester (All Modes)</button>
-      <button id="tab-btn-finder" onclick="switchTab('finder')" class="py-2.5 rounded-xl text-indigo-300 hover:bg-slate-800/60">Strategy Finder</button>
-      <button id="tab-btn-draws" onclick="switchTab('draws')" class="py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60">Live Draws & Stats</button>
+    <!-- Primary Navigation -->
+    <nav class="grid grid-cols-2 md:grid-cols-4 gap-2 bg-slate-900/70 p-1.5 rounded-2xl border border-slate-800 text-xs font-bold">
+      <button id="tab-btn-advisor" onclick="switchTab('advisor')" class="py-2.5 px-3 rounded-xl bg-amber-500 text-black shadow transition">Live Signals & Ledger</button>
+      <button id="tab-btn-backtest" onclick="switchTab('backtest')" class="py-2.5 px-3 rounded-xl text-slate-300 hover:bg-slate-800/70 transition">Backtester & Rank</button>
+      <button id="tab-btn-finder" onclick="switchTab('finder')" class="py-2.5 px-3 rounded-xl text-indigo-300 hover:bg-slate-800/70 transition">Strategy Finder</button>
+      <button id="tab-btn-draws" onclick="switchTab('draws')" class="py-2.5 px-3 rounded-xl text-slate-300 hover:bg-slate-800/70 transition">Draw Feed & Stats</button>
     </nav>
 
-    <!-- Global Controls -->
-    <section class="bg-slate-900/80 backdrop-blur rounded-2xl border border-slate-800 p-3.5 grid grid-cols-2 md:grid-cols-5 gap-2.5 text-xs shadow">
-      <div>
-        <label class="block text-[11px] text-slate-400 font-semibold mb-1">Start Bankroll (NGN)</label>
-        <input id="st-bank" type="number" min="50" value="50000" onchange="refreshViews()" class="w-full bg-slate-800/90 rounded-xl p-2 border border-slate-700 font-mono text-amber-300 font-bold" />
+    <!-- Risk & Capital Parameters -->
+    <section class="bg-slate-900/80 rounded-2xl border border-slate-800 p-4 space-y-3 shadow">
+      <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Capital & Staking Parameters</span>
+        <span class="text-[11px] text-slate-500">Bet9ja Ladder (₦50 min)</span>
       </div>
-      <div>
-        <label class="block text-[11px] text-slate-400 font-semibold mb-1">Base Bet / Ticket (₦50+)</label>
-        <input id="st-base" type="number" min="50" value="100" onchange="refreshViews()" class="w-full bg-slate-800/90 rounded-xl p-2 border border-slate-700 font-mono font-bold" />
-      </div>
-      <div>
-        <label class="block text-[11px] text-slate-400 font-semibold mb-1">Staking Approach</label>
-        <select id="st-mode" onchange="refreshViews()" class="w-full bg-slate-800/90 rounded-xl p-2 border border-slate-700 font-semibold">
-          <option value="auto">Best Fit (Auto)</option>
-          <option value="maxwin">Max-Win Optimizer</option>
-          <option value="comp">Equity Compounding</option>
-          <option value="turbo">Aggressive (Turbo)</option>
-          <option value="prog">Progression Recovery</option>
-          <option value="flat">Flat Staking</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-[11px] text-slate-400 font-semibold mb-1">Smart Recovery (Prog)</label>
-        <select id="st-smart" onchange="refreshViews()" class="w-full bg-slate-800/90 rounded-xl p-2 border border-slate-700">
-          <option value="false">Standard (100%)</option>
-          <option value="true">Smart Recovery ON</option>
-        </select>
-      </div>
-      <div class="col-span-2 md:col-span-1">
-        <label class="block text-[11px] text-slate-400 font-semibold mb-1">Test Draws Pool</label>
-        <select id="st-pool" onchange="forceReloadDraws()" class="w-full bg-slate-800/90 rounded-xl p-2 border border-slate-700">
-          <option value="2000">Last 2,000 (Fast)</option>
-          <option value="5000">Last 5,000</option>
-          <option value="10000">Last 10,000</option>
-          <option value="20000" selected>Last 20,000 (17k+)</option>
-          <option value="50000">Last 50,000</option>
-          <option value="100000">Last 100,000 (Max)</option>
-        </select>
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+        <div>
+          <label class="block text-[11px] text-slate-400 font-medium mb-1">Start Bankroll (₦)</label>
+          <input id="st-bank" type="number" min="50" value="50000" onchange="refreshViews()" class="w-full bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 font-mono text-amber-300 font-bold focus:outline-none focus:border-amber-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 font-medium mb-1">Base Bet (₦50+)</label>
+          <input id="st-base" type="number" min="50" value="100" onchange="refreshViews()" class="w-full bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 font-mono text-white font-bold focus:outline-none focus:border-amber-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 font-medium mb-1">Staking Approach</label>
+          <select id="st-mode" onchange="refreshViews()" class="w-full bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 font-semibold text-slate-200 focus:outline-none focus:border-amber-500">
+            <option value="auto">Best Fit (Auto)</option>
+            <option value="maxwin">Max-Win Optimizer</option>
+            <option value="comp">Equity Compounding</option>
+            <option value="turbo">Aggressive (Turbo)</option>
+            <option value="prog">Progression Recovery</option>
+            <option value="flat">Flat Staking</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 font-medium mb-1">Progression Shield</label>
+          <select id="st-smart" onchange="refreshViews()" class="w-full bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 text-slate-200 focus:outline-none focus:border-amber-500">
+            <option value="false">Standard (100%)</option>
+            <option value="true">Smart Recovery ON</option>
+          </select>
+        </div>
+        <div class="col-span-2 md:col-span-1">
+          <label class="block text-[11px] text-slate-400 font-medium mb-1">Draws History Pool</label>
+          <select id="st-pool" onchange="forceReloadDraws()" class="w-full bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 text-slate-200 focus:outline-none focus:border-amber-500">
+            <option value="2000">Last 2,000 (Fast)</option>
+            <option value="5000">Last 5,000</option>
+            <option value="10000">Last 10,000</option>
+            <option value="20000" selected>Last 20,000 (17k+)</option>
+            <option value="50000">Last 50,000</option>
+            <option value="100000">Last 100,000 (Max)</option>
+          </select>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 1: LIVE STAKES & LEDGER -->
-    <div id="tab-advisor" class="space-y-4">
-      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 space-y-3 shadow-lg">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <h2 class="text-sm font-bold text-amber-400">Next Draw Stake Advisor (Bet9ja Ladder)</h2>
-          <span id="adv-pool" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Loading...</span>
+    <!-- TAB 1: LIVE SIGNALS & LEDGER -->
+    <div id="tab-advisor" class="space-y-5">
+      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 space-y-3.5 shadow-lg">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800/80 pb-2.5">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Live Signal Terminal</span>
+            <h2 class="text-sm font-bold text-white">Next Draw Stake Advisor</h2>
+          </div>
+          <span id="adv-pool" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-950 text-slate-300 border border-slate-800">Loading...</span>
         </div>
-        <select id="adv-strat" onchange="refreshAdvisor()" class="w-full bg-slate-800 rounded-xl p-2.5 text-xs font-semibold border border-slate-700"></select>
+        <select id="adv-strat" onchange="refreshAdvisor()" class="w-full bg-slate-950 rounded-xl p-3 text-xs font-semibold border border-slate-800 text-slate-100 focus:outline-none focus:border-amber-500"></select>
         <div id="adv-next-card" class="space-y-3 text-xs"></div>
       </section>
 
       <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 space-y-3 shadow-lg">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <h2 class="text-sm font-bold text-slate-200">Every Win & Loss Draw-by-Draw</h2>
-          <div class="flex gap-1.5 text-xs">
-            <button onclick="setLedgerFilter('all')" id="flt-all" class="px-3 py-1 rounded-lg bg-slate-600 font-bold">All</button>
-            <button onclick="setLedgerFilter('win')" id="flt-win" class="px-3 py-1 rounded-lg bg-slate-800 text-emerald-400">Wins</button>
-            <button onclick="setLedgerFilter('loss')" id="flt-loss" class="px-3 py-1 rounded-lg bg-slate-800 text-rose-400">Losses</button>
+        <div class="flex justify-between items-center border-b border-slate-800/80 pb-2.5">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Strategy Matrix</span>
+            <h2 id="board-heading" class="text-sm font-bold text-white">All 15 Strategies Control Board</h2>
           </div>
+          <span class="text-[11px] text-slate-400">Tap any card to inspect</span>
         </div>
-        <div id="adv-ledger" class="overflow-x-auto max-h-96 overflow-y-auto rounded-xl border border-slate-800/80"></div>
+        <div id="all-board" class="space-y-2"></div>
       </section>
 
       <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 space-y-3 shadow-lg">
-        <div class="flex justify-between items-center">
-          <h2 id="board-heading" class="text-sm font-bold text-emerald-400">All 15 Strategies Live Control Board</h2>
-          <span class="text-[11px] text-slate-400">Tap any row to inspect</span>
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800/80 pb-2.5">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Audit Trail</span>
+            <h2 class="text-sm font-bold text-white">Draw-by-Draw Execution Ledger</h2>
+          </div>
+          <div class="flex gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+            <button onclick="setLedgerFilter('all')" id="flt-all" class="px-3 py-1 rounded-lg bg-slate-700 font-bold text-white">All</button>
+            <button onclick="setLedgerFilter('win')" id="flt-win" class="px-3 py-1 rounded-lg text-emerald-400">Wins</button>
+            <button onclick="setLedgerFilter('loss')" id="flt-loss" class="px-3 py-1 rounded-lg text-rose-400">Losses</button>
+          </div>
         </div>
-        <div id="all-board" class="overflow-x-auto rounded-xl border border-slate-800/80"></div>
+        <div id="adv-ledger" class="overflow-x-auto max-h-96 overflow-y-auto rounded-xl border border-slate-800/80"></div>
       </section>
     </div>
 
     <!-- TAB 2: BACKTESTER -->
     <div id="tab-backtest" class="hidden space-y-4">
       <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 space-y-4 shadow-lg">
-        <div class="flex flex-wrap gap-2 justify-between items-center">
-          <h2 id="bt-heading" class="text-base font-bold text-amber-400">Verify & Rank All 15 Strategies</h2>
-          <button id="bt-rank-btn" onclick="scanAllStrategies()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow">Rank All 15 Now</button>
+        <div class="flex flex-wrap gap-2 justify-between items-center border-b border-slate-800/80 pb-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Performance Verification</span>
+            <h2 id="bt-heading" class="text-base font-bold text-white">Verify & Rank All 15 Strategies</h2>
+          </div>
+          <button id="bt-rank-btn" onclick="scanAllStrategies()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition">Rank All 15 Now</button>
         </div>
-        <select id="st-id" onchange="onStrategyChange()" class="w-full bg-slate-800 rounded-xl p-2.5 text-xs font-semibold border border-slate-700"></select>
-        <p id="st-meta" class="text-xs text-slate-300 bg-slate-800/70 p-3 rounded-xl border border-slate-700/60"></p>
-        <button onclick="verifySelected()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-extrabold text-sm py-3 rounded-xl shadow-lg">
-          Verify Selected Strategy (Compare All 5 Approaches)
+        <select id="st-id" onchange="onStrategyChange()" class="w-full bg-slate-950 rounded-xl p-3 text-xs font-semibold border border-slate-800 text-slate-100"></select>
+        <p id="st-meta" class="text-xs text-slate-300 bg-slate-950/70 p-3 rounded-xl border border-slate-800"></p>
+        <button onclick="verifySelected()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-extrabold text-sm py-3 rounded-xl shadow-lg transition">
+          Verify Selected Strategy (All 5 Modes)
         </button>
         <div id="st-results" class="hidden space-y-3 pt-2 border-t border-slate-800 text-xs"></div>
         <div id="all-results" class="hidden space-y-2 pt-2 border-t border-slate-800 text-xs"></div>
@@ -136,15 +158,16 @@
 
     <!-- TAB 3: STRATEGY FINDER -->
     <div id="tab-finder" class="hidden space-y-4">
-      <section class="bg-slate-900/90 rounded-2xl border border-indigo-900/70 p-4 space-y-4 shadow-lg">
-        <div class="space-y-1">
-          <h2 class="text-base font-bold text-indigo-400">Walk-Forward Strategy Finder (Aggressive Optimizer)</h2>
-          <p class="text-xs text-slate-400">Splits your draws into <b>Older Train</b> vs <b>Newest Test (Aging)</b> to find rules that stay profitable on unseen recent draws, then optimizes <b>Aggressive (Turbo)</b> staking.</p>
+      <section class="bg-slate-900/90 rounded-2xl border border-indigo-900/60 p-4 space-y-4 shadow-lg">
+        <div class="border-b border-slate-800/80 pb-3 space-y-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Walk-Forward Engine</span>
+          <h2 class="text-base font-bold text-white">Strategy Finder (Fast 17k+ Optimizer)</h2>
+          <p class="text-xs text-slate-400">Splits loaded draws into <b>Older Train</b> vs <b>Newest Test</b> to isolate edges that hold up on recent draws, then optimizes Aggressive staking.</p>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-2.5 text-xs">
           <div>
-            <label class="block text-slate-400 mb-1">Market to Scan</label>
-            <select id="fnd-market" class="w-full bg-slate-800 rounded-xl p-2 border border-slate-700">
+            <label class="block text-[11px] text-slate-400 mb-1">Market</label>
+            <select id="fnd-market" class="w-full bg-slate-950 rounded-xl p-2 border border-slate-800">
               <option value="all" selected>All 7 Markets</option>
               <option value="dragon">Dragon 15 (1.5x–175x)</option>
               <option value="rb4">Rainbow 4+ (12x)</option>
@@ -156,24 +179,24 @@
             </select>
           </div>
           <div>
-            <label class="block text-slate-400 mb-1">Train / Test Split</label>
-            <select id="fnd-split" class="w-full bg-slate-800 rounded-xl p-2 border border-slate-700">
+            <label class="block text-[11px] text-slate-400 mb-1">Aging Split</label>
+            <select id="fnd-split" class="w-full bg-slate-950 rounded-xl p-2 border border-slate-800">
               <option value="0.7" selected>70% Old / 30% New</option>
               <option value="0.6">60% Old / 40% New</option>
               <option value="0.8">80% Old / 20% New</option>
             </select>
           </div>
           <div>
-            <label class="block text-slate-400 mb-1">Max Drawdown Cap</label>
-            <select id="fnd-dd" class="w-full bg-slate-800 rounded-xl p-2 border border-slate-700">
+            <label class="block text-[11px] text-slate-400 mb-1">Max Drawdown</label>
+            <select id="fnd-dd" class="w-full bg-slate-950 rounded-xl p-2 border border-slate-800">
               <option value="45">Strict ≤ 45%</option>
               <option value="55" selected>Standard ≤ 55%</option>
               <option value="65">High Risk ≤ 65%</option>
             </select>
           </div>
           <div>
-            <label class="block text-slate-400 mb-1">Min Total Bets</label>
-            <select id="fnd-minbets" class="w-full bg-slate-800 rounded-xl p-2 border border-slate-700">
+            <label class="block text-[11px] text-slate-400 mb-1">Min Bets</label>
+            <select id="fnd-minbets" class="w-full bg-slate-950 rounded-xl p-2 border border-slate-800">
               <option value="30">30+ Bets</option>
               <option value="60" selected>60+ Bets</option>
               <option value="120">120+ Bets</option>
@@ -181,28 +204,28 @@
             </select>
           </div>
           <div class="col-span-2 md:col-span-1">
-            <label class="block text-slate-400 mb-1">Aging Filter</label>
-            <select id="fnd-aged" class="w-full bg-slate-800 rounded-xl p-2 border border-slate-700">
-              <option value="strict" selected>Aged Well Only (&gt;0%)</option>
-              <option value="all">Show All Top ROI</option>
+            <label class="block text-[11px] text-slate-400 mb-1">Aging Filter</label>
+            <select id="fnd-aged" class="w-full bg-slate-950 rounded-xl p-2 border border-slate-800">
+              <option value="strict" selected>Aged Well (&gt;0% Both)</option>
+              <option value="all">Top Overall ROI</option>
             </select>
           </div>
         </div>
-        <button id="fnd-run-btn" onclick="runStrategyFinder()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm py-3 rounded-xl shadow">Run Strategy Finder on Loaded Draws</button>
-        <p id="fnd-status" class="text-xs text-slate-400">Load your draws and tap Run.</p>
+        <button id="fnd-run-btn" onclick="runStrategyFinder()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm py-3 rounded-xl shadow transition">Run Strategy Finder</button>
+        <p id="fnd-status" class="text-xs text-slate-400 font-medium">Ready to scan loaded draws.</p>
         <div id="fnd-results" class="space-y-3 text-xs"></div>
       </section>
     </div>
 
-    <!-- TAB 4: LIVE DRAWS & STATS -->
+    <!-- TAB 4: DRAW FEED & STATS -->
     <div id="tab-draws" class="hidden space-y-4">
       <section id="stats-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></section>
       <section class="bg-slate-900/90 rounded-2xl border border-slate-800 overflow-x-auto shadow-lg">
         <table class="w-full text-left text-xs md:text-sm">
-          <thead class="bg-slate-800 text-slate-300">
-            <tr><th class="p-3">Draw ID</th><th class="p-3">Balls (49=Gold)</th><th class="p-3">Sum</th><th class="p-3">Hi/Lo</th><th class="p-3">R/B/G</th><th class="p-3">Win Col</th></tr>
+          <thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
+            <tr><th class="p-3">Draw ID</th><th class="p-3">6 Balls (49=Gold)</th><th class="p-3">Sum</th><th class="p-3">Hi/Lo</th><th class="p-3">R/B/G</th><th class="p-3">Win Col</th></tr>
           </thead>
-          <tbody id="draws-body" class="divide-y divide-slate-800"></tbody>
+          <tbody id="draws-body" class="divide-y divide-slate-800/80"></tbody>
         </table>
       </section>
     </div>
@@ -225,10 +248,10 @@
     }
 
     const colorBadge = {
-      Red: "bg-gradient-to-b from-red-500 to-red-700 text-white shadow-sm",
-      Blue: "bg-gradient-to-b from-blue-500 to-blue-700 text-white shadow-sm",
-      Green: "bg-gradient-to-b from-emerald-500 to-emerald-700 text-white shadow-sm",
-      Gold: "bg-gradient-to-b from-amber-300 to-amber-500 text-black shadow-sm",
+      Red: "bg-gradient-to-b from-red-500 to-red-700 text-white ring-1 ring-red-400/30 shadow",
+      Blue: "bg-gradient-to-b from-blue-500 to-blue-700 text-white ring-1 ring-blue-400/30 shadow",
+      Green: "bg-gradient-to-b from-emerald-500 to-emerald-700 text-white ring-1 ring-emerald-400/30 shadow",
+      Gold: "bg-gradient-to-b from-amber-300 to-amber-500 text-black ring-1 ring-amber-200/50 shadow",
     };
     const COLS = ["RED", "GREEN", "BLUE"];
     function snapNearest(x) { return x < 62.5 ? 50 : x < 87.5 ? 75 : x < 125 ? 100 : Math.max(100, Math.round(x / 50) * 50); }
@@ -271,26 +294,7 @@
 
     const STRATEGIES = [
       {
-        id: "dragon_15_aggressive_apex", rank: 15, name: "Dragon 15 Aggressive Apex (1.5x–175x)", category: "Dragon · Dragon 15",
-        isDragon: true, minDraws: 55, picks: 1, odds: 1.5, bestMode: "turbo", compPct: 1.0, norm100: 2350,
-        mw: { type: "hybrid_surge", basePct: 0.75, rec1Mult: 2.0, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
-        turbo: { type: "hybrid_surge", basePct: 1.25, rec1Mult: 3.0, cold2Mult: 0.85, winAdd: 0.45, maxWinBoost: 4 },
-        eval: (draws, end) => {
-          if (end < 55) return null;
-          const last = draws[end - 1], s8Map = {};
-          COLS.forEach(c => { s8Map[c] = sumColWin(draws, end, 8, c); });
-          const items = COLS.map(c => {
-            const others = COLS.filter(o => o !== c).map(o => s8Map[o]);
-            return { col: c, s8: s8Map[c], s21: sumColWin(draws, end, 21, c), gap: Math.min(...others) - s8Map[c], m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] };
-          }).filter(x => x.s8 <= 10 && x.s21 <= 32 && x.gap >= 4 && x.prev <= 1)
-            .sort((a, b) => a.s8 - b.s8 || a.s21 - b.s21 || b.m3 - a.m3 || a.prev - b.prev);
-          if (!items.length) return null;
-          const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
-        },
-      },
-      {
-        id: "wincol_cold_snap", rank: 1, name: "Winning Colour Cold Snap (3.80x)", category: "Streak Trader · Total Colour",
+        id: "wincol_cold_snap", rank: 1, name: "Winning Colour Cold Snap (3.80x)", category: "Total Colour",
         isDragon: false, minDraws: 8, picks: 1, odds: 3.8, bestMode: "maxwin", compPct: 1.0, norm100: 10900,
         mw: { type: "dd_ratchet", basePct: 2.5, ddTrig: 8, shieldMult: 0.4, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
         turbo: { type: "paroli_eq", basePct: 2.0, mult: 2.0, capW: 3 },
@@ -305,7 +309,7 @@
         },
       },
       {
-        id: "rb2_daily_bank_pro", rank: 2, name: "Rainbow 2+ Daily Bank Pro (1.50x)", category: "Streak Trader · Rainbow 2+",
+        id: "rb2_daily_bank_pro", rank: 2, name: "Rainbow 2+ Daily Bank Pro (1.50x)", category: "Rainbow 2+",
         isDragon: false, minDraws: 18, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 6.0, norm100: 16100,
         mw: { type: "paroli_eq", basePct: 5.0, mult: 2.0, capW: 2 },
         turbo: { type: "pos_cycle_eq", basePct: 4.0, ladder: [1, 3, 2, 6] },
@@ -320,7 +324,7 @@
         },
       },
       {
-        id: "rb4_hot_surge", rank: 3, name: "Rainbow 4+ Hot Surge (12.00x)", category: "Momentum · Rainbow 4+",
+        id: "rb4_hot_surge", rank: 3, name: "Rainbow 4+ Hot Surge (12.00x)", category: "Rainbow 4+",
         isDragon: false, minDraws: 12, picks: 1, odds: 12.0, bestMode: "maxwin", compPct: 1.0, norm100: 7950,
         mw: { type: "regime_adapt", basePct: 1.0, hotAdd: 0.15, maxHotW: 4, coldMult: 1.0 },
         turbo: { type: "rebound_eq", basePct: 0.8, mult: 1.75, capL: 2 },
@@ -334,7 +338,7 @@
         },
       },
       {
-        id: "rb2_vault_sniper", rank: 4, name: "Rainbow 2+ Precision Vault (1.50x)", category: "Streak Trader · Rainbow 2+",
+        id: "rb2_vault_sniper", rank: 4, name: "Rainbow 2+ Precision Vault (1.50x)", category: "Rainbow 2+",
         isDragon: false, minDraws: 12, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 2.0, norm100: 16100,
         mw: { type: "dd_ratchet", basePct: 3.0, ddTrig: 10, shieldMult: 0.4, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
         turbo: { type: "dd_ratchet", basePct: 4.0, ddTrig: 24, shieldMult: 0.5, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
@@ -350,7 +354,7 @@
         },
       },
       {
-        id: "betzero3_sum_fade", rank: 5, name: "Bet Zero 3 Trio Ball Exhaustion (1.45x)", category: "Bet Zero · Bet Zero 3",
+        id: "betzero3_sum_fade", rank: 5, name: "Bet Zero 3 Trio Ball Exhaustion (1.45x)", category: "Bet Zero 3",
         isDragon: false, minDraws: 24, picks: 1, odds: 1.45, bestMode: "maxwin", compPct: 2.5, norm100: 21850,
         mw: { type: "dd_ratchet", basePct: 4.0, ddTrig: 10, shieldMult: 0.4, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
         turbo: { type: "paroli_eq", basePct: 2.0, mult: 3.0, capW: 3 },
@@ -369,7 +373,7 @@
         },
       },
       {
-        id: "dragon_cold_colour_15", rank: 6, name: "Dragon 15 Cold Colour Bounce (1.5x–175x)", category: "Dragon · Dragon 15",
+        id: "dragon_cold_colour_15", rank: 6, name: "Dragon 15 Cold Colour Bounce (1.5x–175x)", category: "Dragon 15",
         isDragon: true, minDraws: 55, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 0.5, norm100: 5400,
         mw: { type: "paroli_eq", basePct: 0.5, mult: 2.0, capW: 2 },
         turbo: { type: "paroli_eq", basePct: 1.0, mult: 3.0, capW: 2 },
@@ -380,11 +384,11 @@
             .filter(x => x.s9 <= 10 && x.prev <= 1).sort((a, b) => a.s9 - b.s9 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
+          return { pick: `D15 ${items[0].col} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
       {
-        id: "dragon_6d_surge_15", rank: 7, name: "Dragon 15 6-Draw Dual Surge (1.5x–175x)", category: "Dragon · Dragon 15",
+        id: "dragon_6d_surge_15", rank: 7, name: "Dragon 15 6-Draw Dual Surge (1.5x–175x)", category: "Dragon 15",
         isDragon: true, minDraws: 55, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 0.25, norm100: 4400,
         mw: { type: "pos_cycle_eq", basePct: 0.25, ladder: [1, 1.5, 2.25, 3.25] },
         turbo: { type: "paroli_eq", basePct: 0.5, mult: 2.0, capW: 3 },
@@ -396,11 +400,11 @@
             .filter(x => x.s6 <= 7 && x.gap >= 4 && x.m3 >= 2 && x.prev <= 1).sort((a, b) => a.s6 - b.s6 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
+          return { pick: `D15 ${items[0].col} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
       {
-        id: "dragon_quantum_vault_15", rank: 8, name: "Dragon 15 Quantum Vault (1.5x–175x)", category: "Dragon · Dragon 15",
+        id: "dragon_quantum_vault_15", rank: 8, name: "Dragon 15 Quantum Vault (1.5x–175x)", category: "Dragon 15",
         isDragon: true, minDraws: 55, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 0.5, norm100: 4900,
         mw: { type: "oscars_eq", basePct: 0.15, maxUnits: 6 },
         turbo: { type: "paroli_eq", basePct: 0.75, mult: 3.0, capW: 2 },
@@ -411,11 +415,11 @@
             .filter(x => x.s6 <= 7 && x.s12 <= 16 && x.m3 >= 3 && x.prev <= 1).sort((a, b) => a.s6 - b.s6 || a.s12 - b.s12 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
+          return { pick: `D15 ${items[0].col} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
       {
-        id: "dragon_cold_shield_15", rank: 9, name: "Dragon 15 Cold Shield (1.5x–175x)", category: "Dragon · Dragon 15",
+        id: "dragon_cold_shield_15", rank: 9, name: "Dragon 15 Cold Shield (1.5x–175x)", category: "Dragon 15",
         isDragon: true, minDraws: 55, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 0.75, norm100: 3100,
         mw: { type: "hybrid_surge", basePct: 0.5, rec1Mult: 2.0, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 4 },
         turbo: { type: "hybrid_surge", basePct: 0.75, rec1Mult: 3.0, cold2Mult: 0.65, winAdd: 0.45, maxWinBoost: 4 },
@@ -426,11 +430,11 @@
             .filter(x => x.s8 <= 9 && x.s15 <= 23 && x.m3 >= 3 && x.prev <= 1).sort((a, b) => a.s8 - b.s8 || a.s15 - b.s15 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
+          return { pick: `D15 ${items[0].col} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
       {
-        id: "rb0_hot_exhaust", rank: 10, name: "Rainbow 0 Hot Exhaust (12.00x)", category: "Momentum · Rainbow 0",
+        id: "rb0_hot_exhaust", rank: 10, name: "Rainbow 0 Hot Exhaust (12.00x)", category: "Rainbow 0",
         isDragon: false, minDraws: 18, picks: 1, odds: 12.0, bestMode: "maxwin", compPct: 0.75, norm100: 6000,
         mw: { type: "regime_adapt", basePct: 0.75, hotAdd: 0.15, maxHotW: 4, coldMult: 1.0 },
         turbo: { type: "rebound_eq", basePct: 0.6, mult: 1.75, capL: 2 },
@@ -445,7 +449,7 @@
         },
       },
       {
-        id: "betzero2_hotcol_exhaust", rank: 11, name: "Bet Zero 2 Hot-Colour Vault (1.25x)", category: "Bet Zero · Bet Zero 2",
+        id: "betzero2_hotcol_exhaust", rank: 11, name: "Bet Zero 2 Hot-Colour Vault (1.25x)", category: "Bet Zero 2",
         isDragon: false, minDraws: 24, picks: 1, odds: 1.25, bestMode: "maxwin", compPct: 15.0, norm100: 900,
         mw: { type: "regime_adapt", basePct: 10.0, hotAdd: 0.15, maxHotW: 4, coldMult: 0.65 },
         turbo: { type: "rebound_eq", basePct: 24.0, mult: 2.0, capL: 1 },
@@ -466,7 +470,7 @@
         },
       },
       {
-        id: "betzero2_dual_exhaust", rank: 12, name: "Bet Zero 2 Dual-Exhaustion Vault (1.25x)", category: "Bet Zero · Bet Zero 2",
+        id: "betzero2_dual_exhaust", rank: 12, name: "Bet Zero 2 Dual-Exhaustion Vault (1.25x)", category: "Bet Zero 2",
         isDragon: false, minDraws: 55, picks: 1, odds: 1.25, bestMode: "maxwin", compPct: 5.0, norm100: 4900,
         mw: { type: "oscars_eq", basePct: 2.0, maxUnits: 6 },
         turbo: { type: "regime_adapt", basePct: 8.0, hotAdd: 0.35, maxHotW: 4, coldMult: 1.0 },
@@ -487,7 +491,7 @@
         },
       },
       {
-        id: "dragon_4d_flash_15", rank: 13, name: "Dragon 15 5-Draw Flash & 3+Miss (1.5x–175x)", category: "Dragon · Dragon 15",
+        id: "dragon_4d_flash_15", rank: 13, name: "Dragon 15 5-Draw Flash & 3+Miss (1.5x–175x)", category: "Dragon 15",
         isDragon: true, minDraws: 55, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 0.25, norm100: 6500,
         mw: { type: "rebound_eq", basePct: 0.35, mult: 2.0, capL: 1 },
         turbo: { type: "rebound_eq", basePct: 0.35, mult: 3.0, capL: 1 },
@@ -498,11 +502,11 @@
             .filter(x => x.s5 <= 5 && x.s10 <= 14 && x.m3 >= 2 && x.prev <= 1).sort((a, b) => a.s5 - b.s5 || a.s10 - b.s10 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
+          return { pick: `D15 ${items[0].col} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
       {
-        id: "dragon_12d_cycle_15", rank: 14, name: "Dragon 15 15-Draw Cycle Bounce (1.5x–175x)", category: "Dragon · Dragon 15",
+        id: "dragon_12d_cycle_15", rank: 14, name: "Dragon 15 15-Draw Cycle Bounce (1.5x–175x)", category: "Dragon 15",
         isDragon: true, minDraws: 55, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 0.25, norm100: 4400,
         mw: { type: "linear_step_eq", basePct: 0.15, stepAdd: 0.5, maxCapL: 4 },
         turbo: { type: "paroli_eq", basePct: 0.35, mult: 2.0, capW: 3 },
@@ -514,7 +518,24 @@
             .filter(x => x.gap >= 4 && x.m3 >= 5 && x.prev <= 1).sort((a, b) => a.s15 - b.s15 || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null;
           const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
+          return { pick: `D15 ${items[0].col} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
+        },
+      },
+      {
+        id: "dragon_15_aggressive_apex", rank: 15, name: "Dragon 15 Aggressive Apex (1.5x–175x)", category: "Dragon 15",
+        isDragon: true, minDraws: 55, picks: 1, odds: 1.5, bestMode: "turbo", compPct: 1.0, norm100: 2350,
+        mw: { type: "hybrid_surge", basePct: 0.75, rec1Mult: 2.0, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
+        turbo: { type: "hybrid_surge", basePct: 1.25, rec1Mult: 3.0, cold2Mult: 0.85, winAdd: 0.45, maxWinBoost: 4 },
+        eval: (draws, end) => {
+          if (end < 55) return null;
+          const last = draws[end - 1], s8Map = {};
+          COLS.forEach(c => { s8Map[c] = sumColWin(draws, end, 8, c); });
+          const items = COLS.map(c => ({ col: c, s8: s8Map[c], s21: sumColWin(draws, end, 21, c), gap: Math.min(...COLS.filter(o => o !== c).map(o => s8Map[o])) - s8Map[c], m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] }))
+            .filter(x => x.s8 <= 10 && x.s21 <= 32 && x.gap >= 4 && x.prev <= 1)
+            .sort((a, b) => a.s8 - b.s8 || a.s21 - b.s21 || b.m3 - a.m3 || a.prev - b.prev);
+          if (!items.length) return null;
+          const balls15 = dragon15PickIdx(draws, end, items[0].col);
+          return { pick: `D15 ${items[0].col} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         },
       },
     ];
@@ -661,13 +682,13 @@
       const curAdv = advSel.value, curBt = btSel.value;
       advSel.innerHTML = ""; btSel.innerHTML = "";
       STRATEGIES.forEach(s => {
-        const tag = s.rank === 0 ? "★ FINDER" : s.rank === 15 ? "★ #15" : `#${s.rank}`;
-        const o1 = document.createElement("option"); o1.value = s.id; o1.textContent = `${tag} ${s.name}`; advSel.appendChild(o1);
-        const o2 = document.createElement("option"); o2.value = s.id; o2.textContent = `${tag} ${s.name}`; btSel.appendChild(o2);
+        const tag = s.rank === 0 ? "★ FINDER" : `#${s.rank}`;
+        const o1 = document.createElement("option"); o1.value = s.id; o1.textContent = `${tag} · ${s.name}`; advSel.appendChild(o1);
+        const o2 = document.createElement("option"); o2.value = s.id; o2.textContent = `${tag} · ${s.name}`; btSel.appendChild(o2);
       });
       if (STRATEGIES.some(x => x.id === curAdv)) advSel.value = curAdv;
       if (STRATEGIES.some(x => x.id === curBt)) btSel.value = curBt;
-      document.getElementById("board-heading").textContent = `All ${STRATEGIES.length} Strategies Live Control Board`;
+      document.getElementById("board-heading").textContent = `All ${STRATEGIES.length} Strategies Control Board`;
       document.getElementById("bt-heading").textContent = `Verify & Rank All ${STRATEGIES.length} Strategies`;
       document.getElementById("bt-rank-btn").textContent = `Rank All ${STRATEGIES.length} Now`;
     }
@@ -686,13 +707,15 @@
       ["advisor", "backtest", "finder", "draws"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`tab-btn-${t}`);
-        btn.className = t === tab ? (t === "finder" ? "py-2.5 rounded-xl bg-indigo-500 text-white shadow" : "py-2.5 rounded-xl bg-amber-500 text-black shadow") : (t === "finder" ? "py-2.5 rounded-xl text-indigo-300 hover:bg-slate-800/60" : "py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/60");
+        btn.className = t === tab
+          ? (t === "finder" ? "py-2.5 px-3 rounded-xl bg-indigo-600 text-white shadow transition" : "py-2.5 px-3 rounded-xl bg-amber-500 text-black shadow transition")
+          : (t === "finder" ? "py-2.5 px-3 rounded-xl text-indigo-300 hover:bg-slate-800/70 transition" : "py-2.5 px-3 rounded-xl text-slate-300 hover:bg-slate-800/70 transition");
       });
     }
     function setLedgerFilter(f) {
       ledgerFilter = f;
       ["all", "win", "loss"].forEach(x => {
-        document.getElementById(`flt-${x}`).className = x === f ? "px-3 py-1 rounded-lg bg-slate-600 font-bold text-white" : `px-3 py-1 rounded-lg bg-slate-800 ${x === "win" ? "text-emerald-400" : x === "loss" ? "text-rose-400" : "text-slate-300"}`;
+        document.getElementById(`flt-${x}`).className = x === f ? "px-3 py-1 rounded-lg bg-slate-700 font-bold text-white" : `px-3 py-1 rounded-lg ${x === "win" ? "text-emerald-400" : x === "loss" ? "text-rose-400" : "text-slate-300"}`;
       });
       refreshAdvisor();
     }
@@ -701,58 +724,82 @@
     function refreshAdvisor() {
       const { bank, base, modeSel, smart } = getGlobalInputs();
       const s = STRATEGIES.find(x => x.id === advSel.value) || STRATEGIES[0], mode = resolveMode(s, modeSel);
-      document.getElementById("adv-pool").textContent = `${cachedAllChrono.length.toLocaleString()} draws loaded`;
+      document.getElementById("adv-pool").textContent = `${cachedAllChrono.length.toLocaleString()} draws`;
       const card = document.getElementById("adv-next-card"), ledgerBox = document.getElementById("adv-ledger");
       if (cachedAllChrono.length < 10) { card.innerHTML = `<p class="text-slate-400">Waiting for saved draws...</p>`; ledgerBox.innerHTML = ""; return; }
       const res = simulateStrategy(s, cachedAllChrono, mode, bank, base, smart, true), needsMin = cachedAllChrono.length < s.minDraws;
-      let badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold">WAIT (Standby)</span>`;
-      if (needsMin) badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-amber-900 text-amber-300 font-bold">NEED ${s.minDraws}+ DRAWS</span>`;
+      let badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-bold">STANDBY</span>`;
+      if (needsMin) badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-amber-900/70 text-amber-300 font-bold">NEED ${s.minDraws}+ DRAWS</span>`;
       else if (res.busted) badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-rose-700 text-white font-bold">BUSTED</span>`;
-      else if (res.nextSig) badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-black font-extrabold animate-pulse">BET NOW</span>`;
+      else if (res.nextSig) badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-black font-extrabold">BET NOW</span>`;
 
-      const pickTxt = res.nextSig ? res.nextSig.pick : (needsMin ? `Need ${s.minDraws} draws (have ${cachedAllChrono.length})` : "Wait for next trigger");
+      const pickTxt = res.nextSig ? res.nextSig.pick : (needsMin ? `Need ${s.minDraws} draws (have ${cachedAllChrono.length})` : "No trigger on latest draw");
       const ballChips = res.nextSig && res.nextSig.balls
-        ? `<div class="flex flex-wrap gap-1.5 mt-2">${res.nextSig.balls.map(b => `<span class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${colorBadge[classifyBall(b)]}">${b}</span>`).join("")}</div>`
+        ? `<div class="flex flex-wrap gap-1.5 pt-2">${res.nextSig.balls.map(b => `<span class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${colorBadge[classifyBall(b)]}">${b}</span>`).join("")}</div>`
         : "";
-      const progNote = mode === "prog" ? (s.isDragon ? `<span class="text-emerald-300">Dragon Tiered Ladder (Max 6x · Survival ${fmtN(s.norm100)})</span>` : `<span class="text-slate-400">₦100 Survival: ${fmtN(s.norm100)}</span>`) : "";
 
       card.innerHTML = `
-        <div class="flex flex-wrap justify-between items-center gap-3 p-3.5 rounded-xl border ${res.nextSig ? "bg-emerald-950/30 border-emerald-500/70 shadow-emerald-950/40 shadow-lg" : "bg-slate-800/70 border-slate-700"}">
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-2">${badgeHtml}<span class="text-slate-400">Mode: <b class="text-slate-200">${MODE_NAMES[mode]}</b> • <b class="text-sky-300">${res.nextState}</b></span>${progNote}</div>
-            <p class="text-sm font-bold text-white break-all">Next Pick: <span class="text-amber-300">${pickTxt}</span></p>
+        <div class="flex flex-wrap justify-between items-center gap-3 p-4 rounded-xl border ${res.nextSig ? "bg-emerald-950/25 border-emerald-500/60" : "bg-slate-950/60 border-slate-800"}">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              ${badgeHtml}
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">${s.category}</span>
+              <span class="text-slate-400">${MODE_NAMES[mode]} · <b class="text-sky-300">${res.nextState}</b></span>
+            </div>
+            <p class="text-sm font-bold text-white">Next Pick: <span class="text-amber-300">${pickTxt}</span></p>
             ${ballChips}
           </div>
-          <div class="text-left md:text-right bg-slate-950/60 px-3.5 py-2 rounded-xl border border-slate-800">
-            <p class="text-[11px] text-slate-400">Stake Next Draw</p>
-            <p class="text-xl font-black font-mono ${res.nextSig ? "text-emerald-400" : "text-slate-400"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</p>
+          <div class="bg-slate-900/90 px-4 py-2.5 rounded-xl border border-slate-800 text-left md:text-right min-w-[140px]">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Stake Next Draw</p>
+            <p class="text-xl font-black font-mono mt-0.5 ${res.nextSig ? "text-emerald-400" : "text-slate-500"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</p>
           </div>
         </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60"><p class="text-[11px] text-slate-400">Simulated Balance</p><p class="font-bold font-mono text-sm mt-0.5 ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.finalBank)} (${res.roi >= 0 ? "+" : ""}${res.roi.toFixed(1)}%)</p></div>
-          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60"><p class="text-[11px] text-slate-400">Wins / Losses</p><p class="font-bold text-sm mt-0.5">${res.wins}W / ${res.losses}L <span class="text-slate-400 text-xs">(${res.winRate.toFixed(1)}%)</span></p></div>
-          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60"><p class="text-[11px] text-slate-400">If Next WINS → Stake</p><p class="font-bold font-mono text-sm mt-0.5 text-emerald-400">${fmtN(res.ifWinStake)}</p></div>
-          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60"><p class="text-[11px] text-slate-400">If Next LOSSES → Stake</p><p class="font-bold font-mono text-sm mt-0.5 text-amber-400">${fmtN(res.ifLossStake)}</p></div>
+          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-[11px] text-slate-400">Simulated Equity</p><p class="font-bold font-mono text-sm mt-0.5 ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.finalBank)} (${res.roi >= 0 ? "+" : ""}${res.roi.toFixed(1)}%)</p></div>
+          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-[11px] text-slate-400">Record & Win Rate</p><p class="font-bold text-sm mt-0.5">${res.wins}W / ${res.losses}L <span class="text-slate-400 text-xs">(${res.winRate.toFixed(1)}%)</span></p></div>
+          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-[11px] text-slate-400">If Next WINS → Stake</p><p class="font-bold font-mono text-sm mt-0.5 text-emerald-400">${fmtN(res.ifWinStake)}</p></div>
+          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-[11px] text-slate-400">If Next LOSSES → Stake</p><p class="font-bold font-mono text-sm mt-0.5 text-amber-400">${fmtN(res.ifLossStake)}</p></div>
         </div>
-        <p class="text-[11px] text-slate-400 px-1">Streak: <b class="text-slate-200">${res.curW > 0 ? res.curW + "W" : res.curL + "L"}</b> • Max: <b class="text-slate-200">${res.maxW}W / ${res.maxL}L</b> • DD: <b class="text-slate-200">${res.curDD.toFixed(1)}%</b> (Max <b class="text-amber-300">${res.maxDD.toFixed(1)}%</b>)</p>
+        <div class="flex flex-wrap gap-3 text-[11px] text-slate-400 bg-slate-950/50 px-3 py-2 rounded-xl border border-slate-800/70">
+          <span>Current Streak: <b class="text-slate-200">${res.curW > 0 ? res.curW + "W" : res.curL + "L"}</b></span>
+          <span>•</span>
+          <span>Max Streaks: <b class="text-slate-200">${res.maxW}W / ${res.maxL}L</b></span>
+          <span>•</span>
+          <span>Drawdown: <b class="text-slate-200">${res.curDD.toFixed(1)}%</b> (Max <b class="text-amber-300">${res.maxDD.toFixed(1)}%</b>)</span>
+        </div>
       `;
       const rows = res.logs.filter(r => ledgerFilter === "win" ? r.won : ledgerFilter === "loss" ? !r.won : true);
-      ledgerBox.innerHTML = rows.length === 0 ? `<p class="text-slate-500 text-xs p-4">No matching triggered draws yet for this strategy.</p>` : `
-        <table class="w-full text-left text-xs"><thead class="bg-slate-800 text-slate-300 sticky top-0"><tr><th class="p-2.5">Draw</th><th class="p-2.5">Pick / State</th><th class="p-2.5">Stake</th><th class="p-2.5">Result</th><th class="p-2.5">P/L</th><th class="p-2.5">Balance</th></tr></thead>
-        <tbody class="divide-y divide-slate-800/80">${rows.slice(0, 300).map(r => `<tr class="${r.won ? "bg-emerald-950/20" : "bg-rose-950/15"}"><td class="p-2.5 font-mono text-slate-300">#${r.id}</td><td class="p-2.5">${r.pick}<br><span class="text-[10px] text-sky-300">${r.stateLabel}</span></td><td class="p-2.5 font-mono">${fmtN(r.totalStake)}</td><td class="p-2.5 font-bold ${r.won ? "text-emerald-400" : "text-rose-400"}">${r.won ? `WIN ${r.multHit}x` : "LOSS"} (${r.streak})</td><td class="p-2.5 font-mono font-semibold ${r.pnl >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.pnl >= 0 ? "+" : ""}${fmtN(r.pnl)}</td><td class="p-2.5 font-mono">${fmtN(r.bal)}</td></tr>`).join("")}</tbody></table>`;
+      ledgerBox.innerHTML = rows.length === 0 ? `<p class="text-slate-500 text-xs p-4">No matching triggered draws yet.</p>` : `
+        <table class="w-full text-left text-xs"><thead class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0"><tr><th class="p-2.5">Draw</th><th class="p-2.5">Pick / State</th><th class="p-2.5">Stake</th><th class="p-2.5">Outcome</th><th class="p-2.5">P/L</th><th class="p-2.5">Balance</th></tr></thead>
+        <tbody class="divide-y divide-slate-800/80">${rows.slice(0, 300).map(r => `<tr class="${r.won ? "bg-emerald-950/15" : "bg-rose-950/10"}"><td class="p-2.5 font-mono text-slate-300">#${r.id}</td><td class="p-2.5">${r.pick}<br><span class="text-[10px] text-sky-400">${r.stateLabel}</span></td><td class="p-2.5 font-mono">${fmtN(r.totalStake)}</td><td class="p-2.5 font-bold ${r.won ? "text-emerald-400" : "text-rose-400"}">${r.won ? `WIN ${r.multHit}x` : "LOSS"} (${r.streak})</td><td class="p-2.5 font-mono font-semibold ${r.pnl >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.pnl >= 0 ? "+" : ""}${fmtN(r.pnl)}</td><td class="p-2.5 font-mono">${fmtN(r.bal)}</td></tr>`).join("")}</tbody></table>`;
     }
 
     function refreshAllBoard() {
       const board = document.getElementById("all-board");
-      if (cachedAllChrono.length < 10) { board.innerHTML = `<p class="text-slate-500 text-xs p-3">Waiting for draws...</p>`; return; }
+      if (cachedAllChrono.length < 10) { board.innerHTML = `<p class="text-slate-500 text-xs p-2">Waiting for draws...</p>`; return; }
       const { bank, base, modeSel, smart } = getGlobalInputs();
       const items = STRATEGIES.map(s => { const mode = resolveMode(s, modeSel); return { s, mode, res: simulateStrategy(s, cachedAllChrono, mode, bank, base, smart, false) }; });
-      board.innerHTML = `<table class="w-full text-left text-xs"><thead class="bg-slate-800 text-slate-300"><tr><th class="p-2.5">Strategy</th><th class="p-2.5">Status</th><th class="p-2.5">Next Pick</th><th class="p-2.5">Next Stake</th><th class="p-2.5">W / L</th><th class="p-2.5">Balance</th></tr></thead>
-      <tbody class="divide-y divide-slate-800/80">${items.map(({ s, mode, res }) => {
-        const statusTxt = res.busted ? `<span class="px-2 py-0.5 rounded bg-rose-900/70 text-rose-300 font-bold">BUST</span>` : res.nextSig ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold">BET NOW</span>` : `<span class="text-slate-500">WAIT</span>`;
-        const tag = s.rank === 0 ? `<span class="text-indigo-400 font-bold">★</span>` : s.rank === 15 ? `<span class="text-amber-400 font-bold">#15</span>` : `<b>#${s.rank}</b>`;
-        return `<tr onclick="selectFromBoard('${s.id}')" class="cursor-pointer hover:bg-slate-800/70 transition ${res.nextSig ? "bg-emerald-950/20" : ""}"><td class="p-2.5">${tag} <span class="font-semibold">${s.name}</span><br><span class="text-[10px] text-slate-400">${MODE_NAMES[mode]} • ${res.nextState}</span></td><td class="p-2.5 whitespace-nowrap">${statusTxt}</td><td class="p-2.5 font-semibold max-w-[160px] truncate">${res.nextSig ? res.nextSig.pick : "-"}</td><td class="p-2.5 font-mono font-bold ${res.nextSig ? "text-emerald-400" : "text-slate-500"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</td><td class="p-2.5 whitespace-nowrap">${res.wins}W/${res.losses}L</td><td class="p-2.5 font-mono font-bold ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.finalBank)}</td></tr>`;
-      }).join("")}</tbody></table>`;
+      board.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">` + items.map(({ s, mode, res }) => {
+        const badge = res.busted ? `<span class="px-2 py-0.5 rounded-full bg-rose-900/70 text-rose-300 text-[10px] font-bold">BUST</span>`
+          : res.nextSig ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-extrabold">BET NOW</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-semibold">WAIT</span>`;
+        const tag = s.rank === 0 ? `<span class="text-indigo-400 font-bold">★</span>` : `<span class="text-amber-400 font-bold">#${s.rank}</span>`;
+        return `
+          <div onclick="selectFromBoard('${s.id}')" class="cursor-pointer rounded-xl p-3 border transition ${res.nextSig ? "bg-emerald-950/20 border-emerald-500/50 hover:border-emerald-400" : "bg-slate-950/70 border-slate-800 hover:border-slate-700"}">
+            <div class="flex justify-between items-start gap-2 mb-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${tag} ${s.name}</p>
+                <p class="text-[10px] text-slate-400">${s.category} · ${MODE_NAMES[mode]} (${res.nextState})</p>
+              </div>
+              ${badge}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[11px] bg-slate-900/80 p-2 rounded-lg border border-slate-800/60">
+              <div><p class="text-[10px] text-slate-500">Pick</p><p class="font-semibold text-amber-300 truncate">${res.nextSig ? res.nextSig.pick : "—"}</p></div>
+              <div><p class="text-[10px] text-slate-500">Stake</p><p class="font-mono font-bold ${res.nextSig ? "text-emerald-400" : "text-slate-500"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</p></div>
+              <div class="text-right"><p class="text-[10px] text-slate-500">${res.wins}W/${res.losses}L</p><p class="font-mono font-bold ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.finalBank)}</p></div>
+            </div>
+          </div>`;
+      }).join("") + `</div>`;
     }
 
     function refreshViews() {
@@ -762,7 +809,7 @@
     }
     function onStrategyChange() {
       const s = STRATEGIES.find(x => x.id === btSel.value) || STRATEGIES[0];
-      document.getElementById("st-meta").innerHTML = `<b>Category:</b> ${s.category} · <b>Kelly Comp:</b> ${s.compPct}% · <b>₦100 Survival Cost:</b> ${fmtN(s.norm100)} ${s.isDragon ? '<span class="text-emerald-400 font-semibold">(Tiered Dragon Ladder)</span>' : ""}`;
+      document.getElementById("st-meta").innerHTML = `<b>Market:</b> ${s.category} · <b>Kelly Comp:</b> ${s.compPct}% · <b>₦100 Survival Cost:</b> ${fmtN(s.norm100)} ${s.isDragon ? '<span class="text-emerald-400 font-semibold">(Tiered Dragon Ladder)</span>' : ""}`;
     }
     onStrategyChange();
 
@@ -773,13 +820,13 @@
       const allModes = ALL_MODES.map(m => simulateStrategy(s, cachedAllChrono, m, bank, base, smart, false)), mainRes = allModes.find(r => r.mode === selectedMode);
       box.innerHTML = `
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60"><p class="text-slate-400">${MODE_NAMES[selectedMode]} Balance</p><p class="text-sm font-bold font-mono mt-0.5 ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(mainRes.finalBank)} (${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(2)}%)</p></div>
-          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60"><p class="text-slate-400">Bets / Win Rate</p><p class="text-sm font-bold mt-0.5">${mainRes.bets} • ${mainRes.winRate.toFixed(1)}% (${mainRes.wins}W/${mainRes.losses}L)</p></div>
-          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60"><p class="text-slate-400">Max Streaks</p><p class="text-sm font-bold text-amber-400 mt-0.5">${mainRes.maxW}W / ${mainRes.maxL}L</p></div>
-          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60"><p class="text-slate-400">Max Drawdown</p><p class="text-sm font-bold mt-0.5">${mainRes.busted ? '<span class="text-rose-500">BUSTED</span>' : mainRes.maxDD.toFixed(2) + "%"}</p></div>
+          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-slate-400">${MODE_NAMES[selectedMode]} Balance</p><p class="text-sm font-bold font-mono mt-0.5 ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(mainRes.finalBank)} (${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(2)}%)</p></div>
+          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-slate-400">Bets / Win Rate</p><p class="text-sm font-bold mt-0.5">${mainRes.bets} · ${mainRes.winRate.toFixed(1)}% (${mainRes.wins}W/${mainRes.losses}L)</p></div>
+          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-slate-400">Max Streaks</p><p class="text-sm font-bold text-amber-400 mt-0.5">${mainRes.maxW}W / ${mainRes.maxL}L</p></div>
+          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-slate-400">Max Drawdown</p><p class="text-sm font-bold mt-0.5">${mainRes.busted ? '<span class="text-rose-500">BUSTED</span>' : mainRes.maxDD.toFixed(2) + "%"}</p></div>
         </div>
         <div class="space-y-1.5"><p class="text-slate-400 font-semibold">All 5 Staking Approaches Compared (${cachedAllChrono.length.toLocaleString()} draws):</p>
-        ${allModes.map(r => `<div class="flex justify-between items-center px-3 py-2 rounded-xl ${r.mode === selectedMode ? "bg-emerald-950/35 border border-emerald-700/60" : "bg-slate-800/70 border border-slate-700/40"}"><span><b>${MODE_NAMES[r.mode]}</b> <span class="text-slate-400">(${r.bets} bets, MaxDD ${r.maxDD.toFixed(1)}%)</span></span><span class="font-bold font-mono ${r.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(2)}% (${fmtN(r.finalBank - bank)})</span></div>`).join("")}</div>`;
+        ${allModes.map(r => `<div class="flex justify-between items-center px-3 py-2.5 rounded-xl ${r.mode === selectedMode ? "bg-emerald-950/35 border border-emerald-700/60" : "bg-slate-950/70 border border-slate-800"}"><span><b>${MODE_NAMES[r.mode]}</b> <span class="text-slate-400">(${r.bets} bets · MaxDD ${r.maxDD.toFixed(1)}%)</span></span><span class="font-bold font-mono ${r.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(2)}% (${fmtN(r.finalBank - bank)})</span></div>`).join("")}</div>`;
     }
     function inspectFromRank(id) { btSel.value = id; onStrategyChange(); verifySelected(); document.getElementById("st-results").scrollIntoView({ behavior: "smooth", block: "start" }); }
 
@@ -792,11 +839,11 @@
         return { s, activeMode, mainRes: all5.find(r => r.mode === activeMode), all5 };
       }).sort((a, b) => b.mainRes.roi - a.mainRes.roi);
       const modeTitle = modeSel === "auto" ? "Best Fit Each" : MODE_NAMES[modeSel];
-      box.innerHTML = `<p class="text-indigo-400 font-bold">All ${STRATEGIES.length} Ranked (${cachedAllChrono.length.toLocaleString()} draws • ${modeTitle}) — Tap any row:</p>` +
+      box.innerHTML = `<p class="text-indigo-400 font-bold">All ${STRATEGIES.length} Ranked (${cachedAllChrono.length.toLocaleString()} draws · ${modeTitle}) — Tap any row:</p>` +
         ranked.map(({ s, activeMode, mainRes, all5 }, idx) => {
           const pnl = mainRes.finalBank - bank, tagPrefix = s.rank === 0 ? "★" : `#${s.rank}`;
-          const mini = all5.map(r => `<span class="${r.roi >= 0 ? "text-emerald-300" : "text-rose-300"}">${r.mode === "maxwin" ? "MW" : r.mode === "comp" ? "Comp" : r.mode === "turbo" ? "Turbo" : r.mode === "prog" ? "Prog" : "Flat"}:${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(1)}%</span>`).join(" · ");
-          return `<div onclick="inspectFromRank('${s.id}')" class="cursor-pointer bg-slate-800/70 hover:bg-slate-800 border border-slate-700/50 px-3 py-2.5 rounded-xl space-y-1 transition"><div class="flex justify-between items-center gap-2"><span><b class="text-slate-400">${idx + 1}.</b> <b>${tagPrefix} ${s.name}</b> <span class="text-slate-400">[${MODE_NAMES[activeMode]}] (${mainRes.bets} bets, ${mainRes.winRate.toFixed(1)}%W)</span></span><span class="font-bold font-mono whitespace-nowrap ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(1)}% (${pnl >= 0 ? "+" : ""}${fmtN(pnl)})</span></div><div class="text-[10px] font-mono">${mini}</div></div>`;
+          const mini = all5.map(r => `<span class="px-1.5 py-0.5 rounded bg-slate-900 ${r.roi >= 0 ? "text-emerald-300" : "text-rose-300"}">${r.mode === "maxwin" ? "MW" : r.mode === "comp" ? "Comp" : r.mode === "turbo" ? "Turbo" : r.mode === "prog" ? "Prog" : "Flat"}:${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(1)}%</span>`).join(" ");
+          return `<div onclick="inspectFromRank('${s.id}')" class="cursor-pointer bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800 px-3 py-2.5 rounded-xl space-y-1.5 transition"><div class="flex justify-between items-center gap-2"><span><span class="inline-block w-6 text-amber-400 font-bold">${idx + 1}.</span> <b>${tagPrefix} ${s.name}</b> <span class="text-slate-400">[${MODE_NAMES[activeMode]}] · ${mainRes.bets} bets · ${mainRes.winRate.toFixed(1)}%W</span></span><span class="font-bold font-mono whitespace-nowrap ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(1)}% (${pnl >= 0 ? "+" : ""}${fmtN(pnl)})</span></div><div class="flex flex-wrap gap-1 text-[10px] font-mono">${mini}</div></div>`;
         }).join("");
     }
     let lastFinderWinners = [];
@@ -805,6 +852,7 @@
       const m2R = new Int16Array(n), m2G = new Int16Array(n), m2B = new Int16Array(n), m3R = new Int16Array(n), m3G = new Int16Array(n), m3B = new Int16Array(n);
       const m4R = new Int16Array(n), m4G = new Int16Array(n), m4B = new Int16Array(n), m0R = new Int16Array(n), m0G = new Int16Array(n), m0B = new Int16Array(n);
       const mwR = new Int16Array(n), mwG = new Int16Array(n), mwB = new Int16Array(n), curSt = new Int16Array(50), curH24 = new Int16Array(50), curH55 = new Int16Array(50), inCur = new Uint8Array(50);
+      const d15Pay = new Float32Array(n * 3);
       const ballFeats = new Array(n); ballFeats[0] = [];
       for (let i = 0; i < n; i++) {
         if (i > 0) {
@@ -817,6 +865,18 @@
           const pb = prev.balls, arr = [];
           for (let j = 0; j < pb.length; j++) { const b = pb[j]; arr.push({ ball: b, st: curSt[b], h24: curH24[b], h55: curH55[b] }); }
           ballFeats[i] = arr;
+          if (i >= 55) {
+            const cur = draws[i], cb = cur.balls;
+            for (let ci = 0; ci < 3; ci++) {
+              const startB = ci === 0 ? 1 : ci === 1 ? 3 : 2;
+              let maxCnt = -1, hotB = startB;
+              for (let b = startB; b <= 48; b += 3) {
+                if (curH55[b] >= maxCnt) { maxCnt = curH55[b]; hotB = b; }
+              }
+              const colCnt = ci === 0 ? cur.RED : ci === 1 ? cur.GREEN : cur.BLUE;
+              d15Pay[i * 3 + ci] = dragonPayout(colCnt - (cb.includes(hotB) ? 1 : 0));
+            }
+          }
         }
         inCur.fill(0); const cb = draws[i].balls;
         for (let j = 0; j < cb.length; j++) { const b = cb[j]; inCur[b] = 1; curH24[b]++; curH55[b]++; }
@@ -824,18 +884,24 @@
         if (i >= 24) { const o24 = draws[i - 24].balls; for (let j = 0; j < o24.length; j++) curH24[o24[j]]--; }
         if (i >= 55) { const o55 = draws[i - 55].balls; for (let j = 0; j < o55.length; j++) curH55[o55[j]]--; }
       }
-      return { m2R, m2G, m2B, m3R, m3G, m3B, m4R, m4G, m4B, m0R, m0G, m0B, mwR, mwG, mwB, ballFeats };
+      return { m2R, m2G, m2B, m3R, m3G, m3B, m4R, m4G, m4B, m0R, m0G, m0B, mwR, mwG, mwB, ballFeats, d15Pay };
     }
 
     const TURBO_PRESETS = [
-      { label: "Paroli 2% x2 (3W)", cfg: { type: "paroli_eq", basePct: 2.0, mult: 2.0, capW: 3 } },
-      { label: "Paroli 3% x2 (3W)", cfg: { type: "paroli_eq", basePct: 3.0, mult: 2.0, capW: 3 } },
+      { label: "Turbo 3-Gear 1.25% b1x3 +45%/W", cfg: { type: "hybrid_surge", basePct: 1.25, rec1Mult: 3.0, cold2Mult: 0.85, winAdd: 0.45, maxWinBoost: 4 } },
+      { label: "Turbo 3-Gear 0.75% b1x3 +45%/W", cfg: { type: "hybrid_surge", basePct: 0.75, rec1Mult: 3.0, cold2Mult: 0.65, winAdd: 0.45, maxWinBoost: 4 } },
+      { label: "Turbo 3-Gear 1.0% b1x2.5 +35%/W", cfg: { type: "hybrid_surge", basePct: 1.0, rec1Mult: 2.5, cold2Mult: 0.7, winAdd: 0.35, maxWinBoost: 4 } },
+      { label: "Paroli 0.75% x3 (2W)", cfg: { type: "paroli_eq", basePct: 0.75, mult: 3.0, capW: 2 } },
+      { label: "Paroli 1.5% x2 (3W)", cfg: { type: "paroli_eq", basePct: 1.5, mult: 2.0, capW: 3 } },
+      { label: "Paroli 2.5% x2 (3W)", cfg: { type: "paroli_eq", basePct: 2.5, mult: 2.0, capW: 3 } },
       { label: "1-3-2-6 Ladder 4%", cfg: { type: "pos_cycle_eq", basePct: 4.0, ladder: [1, 3, 2, 6] } },
+      { label: "1-2-4-8 Ladder 2%", cfg: { type: "pos_cycle_eq", basePct: 2.0, ladder: [1, 2, 4, 8] } },
       { label: "Bounce 0.8% x1.75 (2L)", cfg: { type: "rebound_eq", basePct: 0.8, mult: 1.75, capL: 2 } },
+      { label: "Bounce 1.5% x2 (1L)", cfg: { type: "rebound_eq", basePct: 1.5, mult: 2.0, capL: 1 } },
       { label: "Bounce 18% x2 (1L)", cfg: { type: "rebound_eq", basePct: 18.0, mult: 2.0, capL: 1 } },
       { label: "Peak Blitz 4% dip24", cfg: { type: "dd_ratchet", basePct: 4.0, ddTrig: 24, shieldMult: 0.5, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 } },
-      { label: "House-Money 4% +35%cush", cfg: { type: "hwm_turbo", basePct: 4.0, cushPct: 35.0, lockPct: 45.0 } },
-      { label: "Turbo 3-Gear 1.25% b1x3 +45%/W", cfg: { type: "hybrid_surge", basePct: 1.25, rec1Mult: 3.0, cold2Mult: 0.85, winAdd: 0.45, maxWinBoost: 4 } },
+      { label: "House-Money 3% +30%cush", cfg: { type: "hwm_turbo", basePct: 3.0, cushPct: 30.0, lockPct: 45.0 } },
+      { label: "House-Money 8% +35%cush", cfg: { type: "hwm_turbo", basePct: 8.0, cushPct: 35.0, lockPct: 45.0 } },
     ];
 
     function evalEventsWithCfg(events, startIdx, endIdx, mode, cfg, startBank, baseTicket) {
@@ -861,7 +927,7 @@
     function buildFinderStrategyObject(spec, turboPreset) {
       const id = `finder_${spec.kind}_${Date.now().toString(36).slice(-4)}_${Math.floor(Math.random() * 90 + 10)}`;
       const isDragon = spec.kind === "dragon", minDraws = isDragon || spec.kind === "bz2_dual" ? 55 : spec.kind.startsWith("bz") ? 24 : 18, odds = spec.odds;
-      const mwCfg = { type: "rebound_eq", basePct: odds >= 10 ? 0.8 : 2.5, mult: 1.5, capL: 1 }, turboCfg = turboPreset.cfg;
+      const mwCfg = { type: "rebound_eq", basePct: odds >= 10 || isDragon ? 0.8 : 2.5, mult: 1.5, capL: 1 }, turboCfg = turboPreset.cfg;
       let evalFn, evalSrc;
       if (spec.kind === "rb4") {
         const { wH, minH, minM4, maxPrev } = spec;
@@ -927,17 +993,18 @@
         };
         evalSrc = `(draws, end) => { if (end < 24) return null; const lastBalls = draws[end - 1].balls, cand = []; for (let i = 0; i < lastBalls.length; i++) { const b = lastBalls[i]; if (b < 1 || b > 49) continue; const st = ballStreak(draws, end, b); if (st < ${minSt2}) continue; const h24 = ballHits(draws, end, 24, b); if (h24 >= ${h24Min} && h24 <= ${h24Max}) cand.push({ ball: b, streak: st, h24 }); } if (cand.length < 3) return null; cand.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball); if (cand[0].streak < ${minSt1} || cand[0].h24 + cand[1].h24 + cand[2].h24 > ${maxTrioH24}) return null; const picked = [cand[0].ball, cand[1].ball, cand[2].ball]; return { pick: \`BZ3 [\${picked.join(", ")}]\`, balls: picked, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.45 : 0 }; }`;
       } else if (spec.kind === "dragon") {
-        const { wC, maxC, minM3, maxPrev, gapMin } = spec;
+        const { wC, maxC, wL, maxL, minM3, maxPrev, gapMin } = spec;
         evalFn = (draws, end) => {
           if (end < 55) return null; const last = draws[end - 1], sCMap = {}; COLS.forEach(c => { sCMap[c] = sumColWin(draws, end, wC, c); });
-          const items = COLS.map(c => ({ col: c, sC: sCMap[c], gap: Math.min(...COLS.filter(o => o !== c).map(o => sCMap[o])) - sCMap[c], m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] })).filter(x => x.sC <= maxC && x.m3 >= minM3 && x.prev <= maxPrev && x.gap >= gapMin).sort((a, b) => a.sC - b.sC || b.m3 - a.m3 || a.prev - b.prev);
+          const items = COLS.map(c => ({ col: c, sC: sCMap[c], sL: sumColWin(draws, end, wL, c), gap: Math.min(...COLS.filter(o => o !== c).map(o => sCMap[o])) - sCMap[c], m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] }))
+            .filter(x => x.sC <= maxC && x.sL <= maxL && x.m3 >= minM3 && x.prev <= maxPrev && x.gap >= gapMin).sort((a, b) => a.sC - b.sC || a.sL - b.sL || b.m3 - a.m3 || a.prev - b.prev);
           if (!items.length) return null; const balls15 = dragon15PickIdx(draws, end, items[0].col);
-          return { pick: `D15 ${items[0].col} [${balls15.join(",")}]`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
+          return { pick: `D15 ${items[0].col} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
         };
-        evalSrc = `(draws, end) => { if (end < 55) return null; const last = draws[end - 1], sCMap = {}; COLS.forEach(c => { sCMap[c] = sumColWin(draws, end, ${wC}, c); }); const items = COLS.map(c => ({ col: c, sC: sCMap[c], gap: Math.min(...COLS.filter(o => o !== c).map(o => sCMap[o])) - sCMap[c], m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] })).filter(x => x.sC <= ${maxC} && x.m3 >= ${minM3} && x.prev <= ${maxPrev} && x.gap >= ${gapMin}).sort((a, b) => a.sC - b.sC || b.m3 - a.m3 || a.prev - b.prev); if (!items.length) return null; const balls15 = dragon15PickIdx(draws, end, items[0].col); return { pick: \`D15 \${items[0].col} [\${balls15.join(",")}]\`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) }; }`;
+        evalSrc = `(draws, end) => { if (end < 55) return null; const last = draws[end - 1], sCMap = {}; COLS.forEach(c => { sCMap[c] = sumColWin(draws, end, ${wC}, c); }); const items = COLS.map(c => ({ col: c, sC: sCMap[c], sL: sumColWin(draws, end, ${wL}, c), gap: Math.min(...COLS.filter(o => o !== c).map(o => sCMap[o])) - sCMap[c], m3: streakTailIdx(draws, end, d => d[c] < 3), prev: last[c] })).filter(x => x.sC <= ${maxC} && x.sL <= ${maxL} && x.m3 >= ${minM3} && x.prev <= ${maxPrev} && x.gap >= ${gapMin}).sort((a, b) => a.sC - b.sC || a.sL - b.sL || b.m3 - a.m3 || a.prev - b.prev); if (!items.length) return null; const balls15 = dragon15PickIdx(draws, end, items[0].col); return { pick: \`D15 \${items[0].col} (15 Balls)\`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) }; }`;
       }
-      const obj = { id, rank: 0, name: spec.name, category: `Finder · ${spec.marketLabel}`, isDragon, minDraws, picks: 1, odds, bestMode: "turbo", compPct: odds >= 10 ? 0.75 : 3.0, norm100: 10000, mw: mwCfg, turbo: turboCfg, eval: evalFn };
-      const codeStr = `      {\n        id: "${id}", rank: 0, name: "${spec.name}", category: "Finder · ${spec.marketLabel}",\n        isDragon: ${isDragon}, minDraws: ${minDraws}, picks: 1, odds: ${odds}, bestMode: "turbo", compPct: ${obj.compPct}, norm100: 10000,\n        mw: ${JSON.stringify(mwCfg)},\n        turbo: ${JSON.stringify(turboCfg)},\n        eval: ${evalSrc},\n      },`;
+      const obj = { id, rank: 0, name: spec.name, category: spec.marketLabel, isDragon, minDraws, picks: 1, odds, bestMode: "turbo", compPct: odds >= 10 || isDragon ? 0.75 : 3.0, norm100: 10000, mw: mwCfg, turbo: turboCfg, eval: evalFn };
+      const codeStr = `      {\n        id: "${id}", rank: 0, name: "${spec.name}", category: "${spec.marketLabel}",\n        isDragon: ${isDragon}, minDraws: ${minDraws}, picks: 1, odds: ${odds}, bestMode: "turbo", compPct: ${obj.compPct}, norm100: 10000,\n        mw: ${JSON.stringify(mwCfg)},\n        turbo: ${JSON.stringify(turboCfg)},\n        eval: ${evalSrc},\n      },`;
       return { obj, codeStr };
     }
 
@@ -945,117 +1012,135 @@
       const btn = document.getElementById("fnd-run-btn"), statusEl = document.getElementById("fnd-status"), resBox = document.getElementById("fnd-results");
       if (cachedAllChrono.length < 300) { statusEl.textContent = "Need at least 300 loaded draws first."; return; }
       btn.disabled = true; btn.textContent = "Scanning Draws..."; resBox.innerHTML = "";
-      await new Promise(r => setTimeout(r, 20));
+      await new Promise(r => setTimeout(r, 15));
       const market = document.getElementById("fnd-market").value, splitRatio = parseFloat(document.getElementById("fnd-split").value), maxDDCap = parseFloat(document.getElementById("fnd-dd").value), minBets = parseInt(document.getElementById("fnd-minbets").value, 10), agedMode = document.getElementById("fnd-aged").value;
       const { bank, base } = getGlobalInputs(), baseTicket = snapNearest(Math.max(50, base)), draws = cachedAllChrono, N = draws.length, splitIdx = Math.floor(N * splitRatio);
-      statusEl.textContent = `Precomputing tables for ${N.toLocaleString()} draws...`; await new Promise(r => setTimeout(r, 15));
-      const ft = buildFastTables(draws), candidates = [];
+      statusEl.textContent = `Building fast index for ${N.toLocaleString()} draws...`; await new Promise(r => setTimeout(r, 15));
+      const ft = buildFastTables(draws), allCandidates = [];
       const evalAndStore = (spec, events) => {
         if (events.length < minBets) return;
         const trFlat = evalEventsWithCfg(events, 0, splitIdx, "flat", null, bank, baseTicket), teFlat = evalEventsWithCfg(events, splitIdx, N, "flat", null, bank, baseTicket);
-        if (trFlat.bets < 10 || teFlat.bets < 10) return;
-        if (agedMode === "strict" && (trFlat.roi <= 0 || teFlat.roi <= 0)) return;
-        const fullFlat = evalEventsWithCfg(events, 0, N, "flat", null, bank, baseTicket);
-        candidates.push({ spec, events, trFlat, teFlat, fullFlat, score: Math.min(trFlat.roi, teFlat.roi) + fullFlat.roi * 0.25 });
+        if (trFlat.bets < 8 || teFlat.bets < 8) return;
+        const fullFlat = evalEventsWithCfg(events, 0, N, "flat", null, bank, baseTicket), agedPass = trFlat.roi > 0 && teFlat.roi > 0;
+        if (agedMode === "strict" && !agedPass && fullFlat.roi <= 0) return;
+        allCandidates.push({ spec, events, trFlat, teFlat, fullFlat, agedPass, score: (agedPass ? 1000 : 0) + Math.min(trFlat.roi, teFlat.roi) + fullFlat.roi * 0.4 });
       };
       const sR = (i, w) => prefR[i] - prefR[Math.max(0, i - w)], sG = (i, w) => prefG[i] - prefG[Math.max(0, i - w)], sB = (i, w) => prefB[i] - prefB[Math.max(0, i - w)];
       const sCol = (c, i, w) => c === "RED" ? sR(i, w) : c === "GREEN" ? sG(i, w) : sB(i, w);
       const getMiss = (arrR, arrG, arrB, c, i) => c === "RED" ? arrR[i] : c === "GREEN" ? arrG[i] : arrB[i];
 
+      if (market === "all" || market === "dragon") {
+        statusEl.textContent = "Scanning Dragon 15..."; await new Promise(r => setTimeout(r, 10));
+        for (const [wC, maxC, wL, maxL] of [[6, 7, 12, 18], [8, 9, 15, 24], [8, 10, 21, 32], [8, 10, 21, 34], [9, 10, 21, 34], [6, 6, 18, 28]]) {
+          for (const minM3 of [0, 2, 3]) for (const maxPrev of [0, 1]) for (const gapMin of [0, 3, 4]) {
+            const events = [];
+            for (let i = 55; i < N; i++) {
+              const last = draws[i - 1], sr = sR(i, wC), sg = sG(i, wC), sb = sB(i, wC), cMap = { RED: sr, GREEN: sg, BLUE: sb }; let best = null;
+              for (let ci = 0; ci < 3; ci++) {
+                const c = COLS[ci], sC = cMap[c], sL = sCol(c, i, wL), gap = (c === "RED" ? Math.min(sg, sb) : c === "GREEN" ? Math.min(sr, sb) : Math.min(sr, sg)) - sC;
+                const m3 = getMiss(ft.m3R, ft.m3G, ft.m3B, c, i), prev = last[c];
+                if (sC <= maxC && sL <= maxL && m3 >= minM3 && prev <= maxPrev && gap >= gapMin && (!best || sC < best.sC || (sC === best.sC && (sL < best.sL || (sL === best.sL && (m3 > best.m3 || (m3 === best.m3 && prev < best.prev))))))) best = { ci, sC, sL, m3, prev };
+              }
+              if (best) events.push({ i, m: ft.d15Pay[i * 3 + best.ci] });
+            }
+            evalAndStore({ kind: "dragon", marketLabel: "Dragon 15", odds: 1.5, wC, maxC, wL, maxL, minM3, maxPrev, gapMin, name: `Dragon 15 (${wC}d<=${maxC}, ${wL}d<=${maxL}, g>=${gapMin}, p<=${maxPrev})`, ruleDesc: `${wC}d<=${maxC}, ${wL}d<=${maxL}, m3>=${minM3}, gap>=${gapMin}, prev<=${maxPrev}` }, events);
+          }
+        }
+      }
       if (market === "all" || market === "rb4") {
         statusEl.textContent = "Scanning Rainbow 4+..."; await new Promise(r => setTimeout(r, 10));
-        for (const wH of [8, 10, 12]) for (const minH of [20, 22, 24, 26, 28]) { if (minH > wH * 3) continue; for (const minM4 of [8, 10, 12, 14, 16]) for (const maxPrev of [2, 6]) {
+        for (const wH of [8, 10, 12]) for (const minH of [22, 24, 26, 28]) { if (minH > wH * 3) continue; for (const minM4 of [8, 10, 12, 14, 16]) for (const maxPrev of [2, 6]) {
           const events = []; for (let i = wH; i < N; i++) { const d = draws[i], last = draws[i - 1]; let best = null; for (let ci = 0; ci < 3; ci++) { const c = COLS[ci], sh = sCol(c, i, wH), m4 = getMiss(ft.m4R, ft.m4G, ft.m4B, c, i); if (sh >= minH && m4 >= minM4 && last[c] <= maxPrev && (!best || sh > best.sh || (sh === best.sh && m4 > best.m4))) best = { c, sh, m4 }; } if (best) events.push({ i, m: d[best.c] >= 4 ? 12.0 : 0 }); }
-          evalAndStore({ kind: "rb4", marketLabel: "Rainbow 4+", odds: 12.0, wH, minH, minM4, maxPrev, name: `RB4+ Surge (${wH}d>=${minH}, m4>=${minM4}${maxPrev < 6 ? ", p<=" + maxPrev : ""})`, ruleDesc: `${wH}d sum >= ${minH}, 4+ miss >= ${minM4}, prev <= ${maxPrev}` }, events);
+          evalAndStore({ kind: "rb4", marketLabel: "Rainbow 4+", odds: 12.0, wH, minH, minM4, maxPrev, name: `RB4+ Surge (${wH}d>=${minH}, m4>=${minM4}${maxPrev < 6 ? ", p<=" + maxPrev : ""})`, ruleDesc: `${wH}d>=${minH}, 4+miss>=${minM4}, prev<=${maxPrev}` }, events);
         } }
       }
       if (market === "all" || market === "rb2") {
         statusEl.textContent = "Scanning Rainbow 2+..."; await new Promise(r => setTimeout(r, 10));
-        for (const [wS, maxS, wL, maxL] of [[5, 4, 15, 22], [6, 5, 18, 26], [6, 6, 18, 27], [6, 6, 15, 22], [8, 8, 18, 26], [6, 7, 12, 20], [5, 5, 12, 19]]) for (const minM2 of [1, 2, 3]) for (const maxPrev of [0, 1, 2]) for (const gapMin of [0, 1, 2]) {
+        for (const [wS, maxS, wL, maxL] of [[5, 4, 15, 22], [6, 5, 18, 26], [6, 6, 18, 27], [6, 6, 15, 22], [8, 8, 18, 26], [6, 7, 12, 20]]) for (const minM2 of [1, 2, 3]) for (const maxPrev of [0, 1, 2]) for (const gapMin of [0, 1, 2]) {
           const events = []; for (let i = wL; i < N; i++) { const d = draws[i], last = draws[i - 1], sr = sR(i, wL), sg = sG(i, wL), sb = sB(i, wL), lMap = { RED: sr, GREEN: sg, BLUE: sb }; let best = null; for (let ci = 0; ci < 3; ci++) { const c = COLS[ci], sS = sCol(c, i, wS), sL = lMap[c], gap = (c === "RED" ? Math.min(sg, sb) : c === "GREEN" ? Math.min(sr, sb) : Math.min(sr, sg)) - sL, m2 = getMiss(ft.m2R, ft.m2G, ft.m2B, c, i), prev = last[c]; if (sS <= maxS && sL <= maxL && m2 >= minM2 && prev <= maxPrev && gap >= gapMin && (!best || sS < best.sS || (sS === best.sS && (sL < best.sL || (sL === best.sL && (m2 > best.m2 || (m2 === best.m2 && prev < best.prev))))))) best = { c, sS, sL, m2, prev }; } if (best) events.push({ i, m: d[best.c] >= 2 ? 1.5 : 0 }); }
-          evalAndStore({ kind: "rb2", marketLabel: "Rainbow 2+", odds: 1.5, wS, maxS, wL, maxL, minM2, maxPrev, gapMin, name: `RB2+ Cold (${wS}d<=${maxS}, ${wL}d<=${maxL}, m2>=${minM2}, p<=${maxPrev}${gapMin ? ", gap>=" + gapMin : ""})`, ruleDesc: `${wS}d<=${maxS}, ${wL}d<=${maxL}, 2+miss>=${minM2}, prev<=${maxPrev}, gap>=${gapMin}` }, events);
+          evalAndStore({ kind: "rb2", marketLabel: "Rainbow 2+", odds: 1.5, wS, maxS, wL, maxL, minM2, maxPrev, gapMin, name: `RB2+ Cold (${wS}d<=${maxS}, ${wL}d<=${maxL}, m2>=${minM2}, p<=${maxPrev}${gapMin ? ", g>=" + gapMin : ""})`, ruleDesc: `${wS}d<=${maxS}, ${wL}d<=${maxL}, m2>=${minM2}, p<=${maxPrev}, gap>=${gapMin}` }, events);
         }
       }
       if (market === "all" || market === "wincol") {
         statusEl.textContent = "Scanning Total Colour..."; await new Promise(r => setTimeout(r, 10));
-        for (const wC of [4, 5, 6, 8]) for (const maxC of [4, 5, 6, 8]) { if (maxC > wC + 2) continue; for (const minMW of [5, 7, 8, 10, 12]) for (const maxPrev of [0, 1, 2]) {
+        for (const wC of [4, 5, 6, 8]) for (const maxC of [4, 5, 6, 8]) { if (maxC > wC + 2) continue; for (const minMW of [6, 8, 10, 12]) for (const maxPrev of [0, 1]) {
           const events = []; for (let i = Math.max(wC, minMW); i < N; i++) { const d = draws[i], last = draws[i - 1]; let best = null; for (let ci = 0; ci < 3; ci++) { const c = COLS[ci], sC = sCol(c, i, wC), mw = getMiss(ft.mwR, ft.mwG, ft.mwB, c, i), prev = last[c]; if (sC <= maxC && mw >= minMW && prev <= maxPrev && (!best || sC < best.sC || (sC === best.sC && (mw > best.mw || (mw === best.mw && prev < best.prev))))) best = { c, sC, mw, prev }; } if (best) events.push({ i, m: d.winCol === best.c ? 3.8 : 0 }); }
           evalAndStore({ kind: "wincol", marketLabel: "Total Colour", odds: 3.8, wC, maxC, minMW, maxPrev, name: `WinCol Cold (${wC}d<=${maxC}, mw>=${minMW}, p<=${maxPrev})`, ruleDesc: `${wC}d<=${maxC}, win-miss>=${minMW}, prev<=${maxPrev}` }, events);
         } }
       }
       if (market === "all" || market === "rb0") {
         statusEl.textContent = "Scanning Rainbow 0..."; await new Promise(r => setTimeout(r, 10));
-        for (const wH of [12, 15, 18]) for (const minH of [34, 38, 42, 46, 48]) { if (minH > wH * 3) continue; for (const minM0 of [8, 10, 12]) for (const minPrev of [1, 2]) {
+        for (const wH of [12, 15, 18]) for (const minH of [36, 40, 44, 48]) { if (minH > wH * 3) continue; for (const minM0 of [8, 10, 12]) for (const minPrev of [1, 2]) {
           const events = []; for (let i = wH; i < N; i++) { const d = draws[i], last = draws[i - 1]; let best = null; for (let ci = 0; ci < 3; ci++) { const c = COLS[ci], sH = sCol(c, i, wH), m0 = getMiss(ft.m0R, ft.m0G, ft.m0B, c, i), prev = last[c]; if (sH >= minH && m0 >= minM0 && prev >= minPrev && (!best || sH > best.sH || (sH === best.sH && (m0 > best.m0 || (m0 === best.m0 && prev > best.prev))))) best = { c, sH, m0, prev }; } if (best) events.push({ i, m: d[best.c] === 0 ? 12.0 : 0 }); }
           evalAndStore({ kind: "rb0", marketLabel: "Rainbow 0", odds: 12.0, wH, minH, minM0, minPrev, name: `RB0 Exhaust (${wH}d>=${minH}, m0>=${minM0}, p>=${minPrev})`, ruleDesc: `${wH}d>=${minH}, 0-miss>=${minM0}, prev>=${minPrev}` }, events);
         } }
       }
       if (market === "all" || market === "bz2") {
         statusEl.textContent = "Scanning Bet Zero 2..."; await new Promise(r => setTimeout(r, 10));
-        for (const minCol6 of [11, 12, 13, 14]) for (const minSt of [2, 3]) for (const [h24Min, h24Max] of [[4, 9], [5, 10], [6, 10]]) {
+        for (const minCol6 of [12, 13, 14]) for (const minSt of [2, 3]) for (const [h24Min, h24Max] of [[5, 10], [6, 10]]) {
           const events = []; for (let i = 24; i < N; i++) { const hotCols = COLS.filter(c => sCol(c, i, 6) >= minCol6); if (hotCols.length !== 1) continue; const targetRem = hotCols[0] === "RED" ? 1 : hotCols[0] === "BLUE" ? 2 : 0, bf = ft.ballFeats[i], cand = []; for (let j = 0; j < bf.length; j++) { const x = bf[j]; if (x.ball <= 48 && (x.ball % 3) === targetRem && x.st >= minSt && x.h24 >= h24Min && x.h24 <= h24Max) cand.push(x); } if (cand.length < 2) continue; cand.sort((a, b) => b.st - a.st || b.h24 - a.h24 || a.ball - b.ball); const cur = draws[i].balls; events.push({ i, m: (!cur.includes(cand[0].ball) && !cur.includes(cand[1].ball)) ? 1.25 : 0 }); }
           evalAndStore({ kind: "bz2_hotcol", marketLabel: "Bet Zero 2", odds: 1.25, minCol6, minSt, h24Min, h24Max, name: `BZ2 HotCol (6d>=${minCol6}, st>=${minSt}, h24:${h24Min}-${h24Max})`, ruleDesc: `Single col 6d>=${minCol6}, st>=${minSt}, h24 ${h24Min}..${h24Max}` }, events);
         }
-        for (const minSt1 of [2, 3]) for (const [h24Min, h24Max] of [[3, 6], [4, 7], [4, 8]]) for (const minH55 of [0, 7, 8, 9]) for (const maxPairH24 of [10, 12, 14]) {
+        for (const minSt1 of [2, 3]) for (const [h24Min, h24Max] of [[3, 6], [4, 7]]) for (const minH55 of [0, 8]) for (const maxPairH24 of [10, 12]) {
           const events = []; for (let i = 55; i < N; i++) { const bf = ft.ballFeats[i], cand = []; for (let j = 0; j < bf.length; j++) { const x = bf[j]; if (x.st >= 2 && x.h24 >= h24Min && x.h24 <= h24Max && x.h55 >= minH55) cand.push(x); } if (cand.length < 2) continue; cand.sort((a, b) => b.st - a.st || b.h24 - a.h24 || a.ball - b.ball); if (cand[0].st < minSt1 || cand[0].h24 + cand[1].h24 > maxPairH24) continue; const cur = draws[i].balls; events.push({ i, m: (!cur.includes(cand[0].ball) && !cur.includes(cand[1].ball)) ? 1.25 : 0 }); }
           evalAndStore({ kind: "bz2_dual", marketLabel: "Bet Zero 2", odds: 1.25, minSt1, minSt2: 2, h24Min, h24Max, minH55, maxPairH24, name: `BZ2 Dual (st1>=${minSt1}, h24:${h24Min}-${h24Max}, h55>=${minH55}, sum<=${maxPairH24})`, ruleDesc: `Top st>=${minSt1}, st2>=2, h24 ${h24Min}-${h24Max}, h55>=${minH55}, pair<=${maxPairH24}` }, events);
         }
       }
       if (market === "all" || market === "bz3") {
         statusEl.textContent = "Scanning Bet Zero 3..."; await new Promise(r => setTimeout(r, 10));
-        for (const minSt1 of [2, 3]) for (const minSt2 of [1, 2]) for (const [h24Min, h24Max] of [[3, 7], [4, 8], [5, 9]]) for (const maxTrioH24 of [18, 20, 22]) {
+        for (const minSt1 of [2, 3]) for (const minSt2 of [1, 2]) for (const [h24Min, h24Max] of [[3, 7], [4, 8]]) for (const maxTrioH24 of [18, 20]) {
           const events = []; for (let i = 24; i < N; i++) { const bf = ft.ballFeats[i], cand = []; for (let j = 0; j < bf.length; j++) { const x = bf[j]; if (x.st >= minSt2 && x.h24 >= h24Min && x.h24 <= h24Max) cand.push(x); } if (cand.length < 3) continue; cand.sort((a, b) => b.st - a.st || b.h24 - a.h24 || a.ball - b.ball); if (cand[0].st < minSt1 || cand[0].h24 + cand[1].h24 + cand[2].h24 > maxTrioH24) continue; const cur = draws[i].balls; events.push({ i, m: (!cur.includes(cand[0].ball) && !cur.includes(cand[1].ball) && !cur.includes(cand[2].ball)) ? 1.45 : 0 }); }
           evalAndStore({ kind: "bz3", marketLabel: "Bet Zero 3", odds: 1.45, minSt1, minSt2, h24Min, h24Max, maxTrioH24, name: `BZ3 Trio (st>=${minSt1}/${minSt2}, h24:${h24Min}-${h24Max}, sum<=${maxTrioH24})`, ruleDesc: `Top3 st>=${minSt1}/${minSt2}, h24 ${h24Min}-${h24Max}, trio sum <= ${maxTrioH24}` }, events);
         }
       }
-      if (market === "all" || market === "dragon") {
-        statusEl.textContent = "Scanning Dragon 15..."; await new Promise(r => setTimeout(r, 10));
-        for (const [wC, maxC] of [[6, 6], [6, 7], [8, 9], [8, 10], [9, 10], [12, 14], [15, 22]]) for (const minM3 of [0, 2, 3, 4]) for (const maxPrev of [0, 1]) for (const gapMin of [0, 3, 4]) {
-          const events = []; for (let i = 55; i < N; i++) { const d = draws[i], last = draws[i - 1], sr = sR(i, wC), sg = sG(i, wC), sb = sB(i, wC), cMap = { RED: sr, GREEN: sg, BLUE: sb }; let best = null; for (let ci = 0; ci < 3; ci++) { const c = COLS[ci], sC = cMap[c], gap = (c === "RED" ? Math.min(sg, sb) : c === "GREEN" ? Math.min(sr, sb) : Math.min(sr, sg)) - sC, m3 = getMiss(ft.m3R, ft.m3G, ft.m3B, c, i), prev = last[c]; if (sC <= maxC && m3 >= minM3 && prev <= maxPrev && gap >= gapMin && (!best || sC < best.sC || (sC === best.sC && (m3 > best.m3 || (m3 === best.m3 && prev < best.prev))))) best = { c, sC, m3, prev }; } if (best) { const balls15 = dragon15PickIdx(draws, i, best.c); events.push({ i, m: dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) }); } }
-          evalAndStore({ kind: "dragon", marketLabel: "Dragon 15", odds: 1.5, wC, maxC, minM3, maxPrev, gapMin, name: `Dragon 15 (${wC}d<=${maxC}, m3>=${minM3}, p<=${maxPrev}${gapMin ? ", gap>=" + gapMin : ""})`, ruleDesc: `${wC}d<=${maxC}, 3+miss>=${minM3}, prev<=${maxPrev}, gap>=${gapMin}` }, events);
-        }
-      }
 
-      candidates.sort((a, b) => b.score - a.score);
-      const topPool = candidates.slice(0, 45);
-      statusEl.textContent = `Optimizing Aggressive staking across top ${topPool.length} rules...`; await new Promise(r => setTimeout(r, 15));
-      const winners = [];
+      const byKind = {}; allCandidates.sort((a, b) => b.score - a.score);
+      for (const c of allCandidates) { if (!byKind[c.spec.kind]) byKind[c.spec.kind] = []; if (byKind[c.spec.kind].length < 12) byKind[c.spec.kind].push(c); }
+      const topPool = Object.values(byKind).flat();
+
+      statusEl.textContent = `Testing 14 Aggressive models on ${topPool.length} best rules...`; await new Promise(r => setTimeout(r, 15));
+      const strictWinners = [], relaxedWinners = [];
       for (const item of topPool) {
-        let bestTurbo = null;
+        let bestStrict = null, bestRelaxed = null;
         for (const preset of TURBO_PRESETS) {
           const fullT = evalEventsWithCfg(item.events, 0, N, "turbo", preset.cfg, bank, baseTicket);
           if (fullT.busted || fullT.maxDD > maxDDCap) continue;
           const trT = evalEventsWithCfg(item.events, 0, splitIdx, "turbo", preset.cfg, bank, baseTicket);
           const teT = evalEventsWithCfg(item.events, splitIdx, N, "turbo", preset.cfg, bank, baseTicket);
-          if (trT.busted || teT.busted || trT.maxDD > maxDDCap || teT.maxDD > maxDDCap) continue;
-          if (agedMode === "strict" && (trT.roi <= 0 || teT.roi <= 0)) continue;
-          if (!bestTurbo || fullT.roi > bestTurbo.fullT.roi) bestTurbo = { preset, fullT, trT, teT };
+          if (!bestRelaxed || fullT.roi > bestRelaxed.fullT.roi) bestRelaxed = { preset, fullT, trT, teT };
+          if (item.agedPass && !trT.busted && !teT.busted && trT.maxDD <= maxDDCap && teT.maxDD <= maxDDCap && trT.roi > 0 && teT.roi > 0) {
+            if (!bestStrict || fullT.roi > bestStrict.fullT.roi) bestStrict = { preset, fullT, trT, teT };
+          }
         }
-        if (bestTurbo) winners.push({ ...item, ...bestTurbo });
+        if (bestStrict) strictWinners.push({ ...item, ...bestStrict, strictOk: true });
+        else if (bestRelaxed && bestRelaxed.fullT.roi > 0) relaxedWinners.push({ ...item, ...bestRelaxed, strictOk: false });
       }
-      winners.sort((a, b) => b.fullT.roi - a.fullT.roi);
-      lastFinderWinners = winners.slice(0, 15);
-      btn.disabled = false; btn.textContent = "Run Strategy Finder on Loaded Draws";
-      if (!lastFinderWinners.length) { statusEl.textContent = `Scanned ${N.toLocaleString()} draws: no rules passed all filters.`; resBox.innerHTML = ""; return; }
-      statusEl.textContent = `Found ${lastFinderWinners.length} strategies verified across ${N.toLocaleString()} draws.`;
+
+      strictWinners.sort((a, b) => b.fullT.roi - a.fullT.roi); relaxedWinners.sort((a, b) => b.fullT.roi - a.fullT.roi);
+      lastFinderWinners = (agedMode === "strict" && strictWinners.length ? strictWinners : strictWinners.concat(relaxedWinners)).slice(0, 15);
+      btn.disabled = false; btn.textContent = "Run Strategy Finder";
+
+      if (!lastFinderWinners.length) { statusEl.textContent = `Scanned ${N.toLocaleString()} draws: no rules passed MaxDD <= ${maxDDCap}%. Try raising Max Drawdown or lowering Min Bets.`; resBox.innerHTML = ""; return; }
+      statusEl.textContent = strictWinners.length ? `Done! Found ${lastFinderWinners.length} aged-well strategies across ${N.toLocaleString()} draws.` : `Done! 0 strict split matches, showing top ${lastFinderWinners.length} overall across ${N.toLocaleString()} draws.`;
 
       resBox.innerHTML = lastFinderWinners.map((w, idx) => `
-        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3.5 space-y-2.5">
+        <div class="bg-slate-950/80 border ${w.strictOk ? "border-emerald-700/60" : "border-amber-700/50"} rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap justify-between items-start gap-2">
-            <div><p class="font-bold text-sm text-white">${idx + 1}. ${w.spec.name}</p><p class="text-[11px] text-indigo-300">${w.spec.marketLabel} • <b>${w.preset.label}</b></p><p class="text-[11px] text-slate-400">Rule: ${w.spec.ruleDesc}</p></div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2"><p class="font-bold text-sm text-white">${idx + 1}. ${w.spec.name}</p><span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${w.strictOk ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${w.strictOk ? "AGED WELL ✓" : "OVERALL TOP"}</span></div>
+              <p class="text-[11px] text-indigo-300 mt-0.5">${w.spec.marketLabel} · <b>${w.preset.label}</b></p>
+              <p class="text-[11px] text-slate-400">Rule: ${w.spec.ruleDesc}</p>
+            </div>
             <div class="text-left md:text-right"><p class="text-[11px] text-slate-400">Full ${N.toLocaleString()} Draws</p><p class="text-base font-extrabold font-mono text-emerald-400">${fmtN(w.fullT.finalBank)} (+${w.fullT.roi.toFixed(1)}%)</p></div>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-[11px]">
-            <div class="bg-slate-900/90 p-2 rounded-xl"><p class="text-slate-400">Train (${Math.round(splitRatio * 100)}% Old)</p><p>Flat: <b class="text-emerald-400">+${w.trFlat.roi.toFixed(1)}%</b></p><p>Turbo: <b class="text-emerald-400">+${w.trT.roi.toFixed(1)}%</b> (DD ${w.trT.maxDD.toFixed(1)}%)</p></div>
-            <div class="bg-slate-900/90 p-2 rounded-xl"><p class="text-slate-400">Test (${Math.round((1 - splitRatio) * 100)}% New)</p><p>Flat: <b class="text-emerald-400">+${w.teFlat.roi.toFixed(1)}%</b></p><p>Turbo: <b class="text-emerald-400">+${w.teT.roi.toFixed(1)}%</b> (DD ${w.teT.maxDD.toFixed(1)}%)</p></div>
-            <div class="bg-slate-900/90 p-2 rounded-xl"><p class="text-slate-400">Volume & WR</p><p><b>${w.fullT.bets}</b> bets</p><p>WR: <b>${w.fullT.wr.toFixed(2)}%</b> • MaxL: <b>${w.fullT.maxL}L</b></p></div>
-            <div class="bg-slate-900/90 p-2 rounded-xl"><p class="text-slate-400">Risk & Flat</p><p>Max DD: <b class="text-amber-300">${w.fullT.maxDD.toFixed(1)}%</b></p><p>Flat ROI: <b>+${w.fullFlat.roi.toFixed(1)}%</b></p></div>
+            <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800"><p class="text-slate-400">Train (${Math.round(splitRatio * 100)}% Old)</p><p>Flat: <b class="${w.trFlat.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${w.trFlat.roi >= 0 ? "+" : ""}${w.trFlat.roi.toFixed(1)}%</b></p><p>Turbo: <b class="${w.trT.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${w.trT.roi >= 0 ? "+" : ""}${w.trT.roi.toFixed(1)}%</b> (DD ${w.trT.maxDD.toFixed(1)}%)</p></div>
+            <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800"><p class="text-slate-400">Test (${Math.round((1 - splitRatio) * 100)}% New)</p><p>Flat: <b class="${w.teFlat.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${w.teFlat.roi >= 0 ? "+" : ""}${w.teFlat.roi.toFixed(1)}%</b></p><p>Turbo: <b class="${w.teT.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${w.teT.roi >= 0 ? "+" : ""}${w.teT.roi.toFixed(1)}%</b> (DD ${w.teT.maxDD.toFixed(1)}%)</p></div>
+            <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800"><p class="text-slate-400">Volume & WR</p><p><b>${w.fullT.bets}</b> bets</p><p>WR: <b>${w.fullT.wr.toFixed(2)}%</b> · MaxL: <b>${w.fullT.maxL}L</b></p></div>
+            <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800"><p class="text-slate-400">Risk & Flat</p><p>Max DD: <b class="text-amber-300">${w.fullT.maxDD.toFixed(1)}%</b></p><p>Flat ROI: <b>${w.fullFlat.roi >= 0 ? "+" : ""}${w.fullFlat.roi.toFixed(1)}%</b></p></div>
           </div>
-          <div class="flex flex-wrap gap-2 pt-1">
-            <button onclick="previewFinderWinner(${idx})" class="bg-amber-500 text-black font-bold px-3 py-1.5 rounded-xl text-xs">Preview in Engine</button>
-            <button id="copy-btn-${idx}" onclick="copyFinderCode(${idx})" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold px-3 py-1.5 rounded-xl text-xs">Copy JS Code</button>
-          </div>
-          <textarea id="code-box-${idx}" readonly class="hidden w-full bg-slate-950 text-emerald-300 font-mono text-[10px] p-2 rounded-xl border border-slate-700 h-28"></textarea>
+          <div class="flex flex-wrap gap-2"><button onclick="previewFinderWinner(${idx})" class="bg-amber-500 text-black font-bold px-3 py-1.5 rounded-xl text-xs">Preview in Engine</button><button id="copy-btn-${idx}" onclick="copyFinderCode(${idx})" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-1.5 rounded-xl text-xs border border-slate-700">Copy JS Code</button></div>
+          <textarea id="code-box-${idx}" readonly class="hidden w-full bg-slate-950 text-emerald-300 font-mono text-[10px] p-2 rounded-xl border border-slate-800 h-28"></textarea>
         </div>`).join("");
     }
 
@@ -1077,13 +1162,13 @@
     }
 
     function renderDrawsTab(draws, stats, totalDraws, offlineMode = false) {
-      document.getElementById("status").textContent = offlineMode ? "Offline (Showing saved copy)" : `Online • Live (${totalDraws.toLocaleString()} saved)`;
+      document.getElementById("status").textContent = offlineMode ? "Offline (Cached copy)" : `Online · Live (${totalDraws.toLocaleString()} draws synced)`;
       document.getElementById("stats-grid").innerHTML = `
-        <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800"><p class="text-slate-400 text-xs">Hi / Mid / Lo (Last ${stats.sample_size})</p><p class="font-bold mt-1">Hi: ${stats.hilo_counts.Hi} • Mid: ${stats.hilo_counts.Mid} • Lo: ${stats.hilo_counts.Lo}</p></div>
-        <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800"><p class="text-slate-400 text-xs">Hot Numbers</p><p class="text-sm font-semibold mt-1 text-amber-300">${stats.hot_numbers.map(([n, c]) => `#${n}(${c}x)`).join(", ") || "Waiting..."}</p></div>
-        <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800"><p class="text-slate-400 text-xs">Longest Droughts</p><p class="text-sm font-semibold mt-1 text-sky-300">${stats.longest_droughts.map(([n, d]) => `#${n}(${d})`).join(", ") || "Waiting..."}</p></div>`;
+        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800"><p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Hi / Mid / Lo (Last ${stats.sample_size})</p><p class="font-bold text-sm mt-1">Hi: ${stats.hilo_counts.Hi} · Mid: ${stats.hilo_counts.Mid} · Lo: ${stats.hilo_counts.Lo}</p></div>
+        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800"><p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Hot Numbers</p><p class="text-sm font-semibold mt-1 text-amber-300">${stats.hot_numbers.map(([n, c]) => `#${n}(${c}x)`).join(", ") || "Waiting..."}</p></div>
+        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800"><p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Longest Droughts</p><p class="text-sm font-semibold mt-1 text-sky-300">${stats.longest_droughts.map(([n, d]) => `#${n}(${d})`).join(", ") || "Waiting..."}</p></div>`;
       document.getElementById("draws-body").innerHTML = draws.map(d => `
-        <tr class="hover:bg-slate-800/40"><td class="p-3 font-mono text-slate-300">${d.draw_id}</td><td class="p-3 flex gap-1.5">${d.balls.map((b, i) => `<span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${colorBadge[d.ball_colors[i]]}">${b}</span>`).join("")}</td><td class="p-3 font-bold">${d.total_sum}</td><td class="p-3">${d.hilo}</td><td class="p-3 font-mono">${d.RED}/${d.BLUE}/${d.GREEN}</td><td class="p-3 font-bold">${d.winCol}</td></tr>`).join("");
+        <tr class="hover:bg-slate-800/40"><td class="p-3 font-mono text-slate-300">#${d.draw_id}</td><td class="p-3 flex gap-1.5">${d.balls.map((b, i) => `<span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${colorBadge[d.ball_colors[i]]}">${b}</span>`).join("")}</td><td class="p-3 font-bold">${d.total_sum}</td><td class="p-3">${d.hilo}</td><td class="p-3 font-mono">${d.RED}/${d.BLUE}/${d.GREEN}</td><td class="p-3 font-bold">${d.winCol}</td></tr>`).join("");
     }
 
     function downloadPDF() { window.location.href = `/api/export-pdf?limit=${document.getElementById("pdf-limit").value}`; }
@@ -1094,7 +1179,7 @@
       try {
         const healthRes = await fetch("/api/health"), health = await healthRes.json();
         if (lastDrawId === health.latest_draw_id && cachedAllChrono.length > 0) {
-          document.getElementById("status").textContent = `Online • Live (${(health.total_draws || 0).toLocaleString()} saved)`; return;
+          document.getElementById("status").textContent = `Online · Live (${(health.total_draws || 0).toLocaleString()} draws synced)`; return;
         }
         const poolLimit = document.getElementById("st-pool").value || 20000;
         const [drawsRes, statsRes, allRes] = await Promise.all([fetch("/api/draws?limit=30"), fetch("/api/stats?window=100"), fetch(`/api/draws?limit=${poolLimit}`)]);

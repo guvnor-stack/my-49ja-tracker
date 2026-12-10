@@ -7,7 +7,9 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 import httpx
 import psycopg
-from fastapi import FastAPI, Response
+import hmac
+from fastapi import FastAPI, Header, HTTPException, Response
+from pydantic import BaseModel
 from fastapi.responses import FileResponse
 from fpdf import FPDF
 from analytics import analyze_draw
@@ -281,6 +283,76 @@ def get_stats(window: int = 100):
         "hot_numbers": hot,
         "longest_droughts": droughts,
     }
+
+
+DASHBOARD_PIN = os.getenv("DASHBOARD_PIN", "1234").strip()
+
+
+def ensure_control_table():
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS control_settings (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            active_strategy_id TEXT NOT NULL DEFAULT 'dragon_cold_colour_15',
+            staking_mode TEXT NOT NULL DEFAULT 'turbo',
+            start_bankroll REAL NOT NULL DEFAULT 30000.0,
+            base_unit REAL NOT NULL DEFAULT 100.0,
+            stop_loss_pct REAL NOT NULL DEFAULT 0.50,
+            take_profit_amt REAL NOT NULL DEFAULT 3000.0,
+            session_locked INTEGER NOT NULL DEFAULT 0
+        )
+    """)
+    conn.execute("INSERT OR IGNORE INTO control_settings (id) VALUES (1)")
+    conn.commit()
+    conn.close()
+
+
+def verify_pin(x_pin: str | None):
+    if not x_pin or not hmac.compare_digest(x_pin.strip(), DASHBOARD_PIN):
+        raise HTTPException(status_code=401, detail="Wrong PIN")
+
+
+class ControlUpdate(BaseModel):
+    active_strategy_id: str | None = None
+    staking_mode: str | None = None
+    start_bankroll: float | None = None
+    base_unit: float | None = None
+    session_locked: bool | None = None
+
+
+@app.post("/api/pin/verify")
+def check_pin(x_pin: str | None = Header(default=None)):
+    verify_pin(x_pin)
+    return {"unlocked": True}
+
+
+@app.get("/api/controls")
+def read_controls():
+    ensure_control_table()
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    conn.row_factory = sqlite3.Row
+    row = conn.execute("SELECT * FROM control_settings WHERE id = 1").fetchone()
+    conn.close()
+    data = dict(row)
+    data["session_locked"] = bool(data["session_locked"])
+    data["stop_loss_floor"] = round(data["start_bankroll"] * (1.0 - data["stop_loss_pct"]), 2)
+    return data
+
+
+@app.post("/api/controls")
+def save_controls(payload: ControlUpdate, x_pin: str | None = Header(default=None)):
+    verify_pin(x_pin)
+    ensure_control_table()
+    updates = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if "session_locked" in updates:
+        updates["session_locked"] = int(updates["session_locked"])
+    if updates:
+        set_clause = ", ".join(f"{k} = ?" for k in updates.keys())
+        conn = sqlite3.connect(DB_PATH, timeout=30.0)
+        conn.execute(f"UPDATE control_settings SET {set_clause} WHERE id = 1", list(updates.values()))
+        conn.commit()
+        conn.close()
+    return read_controls()
 
 
 @app.get("/api/export-csv")

@@ -48,8 +48,28 @@
       <button id="tab-btn-draws" onclick="switchTab('draws')" class="py-2.5 px-3 rounded-xl text-slate-300 hover:bg-slate-800/70 transition">Draw Feed & Stats</button>
     </nav>
 
+    <!-- PIN Lock Bar -->
+    <section class="bg-slate-900/90 rounded-2xl border border-amber-500/40 p-3.5 flex flex-wrap items-center justify-between gap-2.5 shadow">
+      <div class="flex items-center gap-2">
+        <span id="pin-badge" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300 border border-rose-800 text-[11px] font-bold">
+          LOCKED
+        </span>
+        <span class="text-xs text-slate-300">Enter PIN to change strategy or bankroll</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="PIN"
+          class="w-24 bg-slate-950 rounded-xl px-3 py-1.5 text-xs font-mono text-amber-300 border border-slate-700 focus:outline-none focus:border-amber-500" />
+        <button onclick="unlockWithPin()" class="bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold px-3.5 py-1.5 rounded-xl">
+          Unlock
+        </button>
+        <button onclick="lockControls()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-700">
+          Lock
+        </button>
+      </div>
+    </section>
+    
     <!-- Risk & Capital Parameters -->
-    <section class="bg-slate-900/80 rounded-2xl border border-slate-800 p-4 space-y-3 shadow">
+    <section id="protected-controls" class="bg-slate-900/80 rounded-2xl border border-slate-800 p-4 space-y-3 shadow pointer-events-none opacity-50">
       <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Capital & Staking Parameters</span>
         <span class="text-[11px] text-slate-500">Bet9ja Ladder (₦50 min)</span>
@@ -1201,6 +1221,54 @@
       }
     }
 
+    function getSavedPin() {
+      return sessionStorage.getItem("dashboard_pin") || "";
+    }
+
+    function applyLockUI(isUnlocked) {
+      const box = document.getElementById("protected-controls");
+      const badge = document.getElementById("pin-badge");
+      if (!box || !badge) return;
+      if (isUnlocked) {
+        box.classList.remove("pointer-events-none", "opacity-50");
+        badge.textContent = "UNLOCKED";
+        badge.className = "px-2.5 py-1 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-700 text-[11px] font-bold";
+      } else {
+        box.classList.add("pointer-events-none", "opacity-50");
+        badge.textContent = "LOCKED";
+        badge.className = "px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300 border border-rose-800 text-[11px] font-bold";
+      }
+    }
+
+    async function unlockWithPin() {
+      const pin = document.getElementById("pin-input").value.trim();
+      const res = await fetch("/api/pin/verify", { method: "POST", headers: { "X-PIN": pin } });
+      if (res.ok) {
+        sessionStorage.setItem("dashboard_pin", pin);
+        document.getElementById("pin-input").value = "";
+        applyLockUI(true);
+      } else {
+        alert("Wrong PIN");
+      }
+    }
+
+    function lockControls() {
+      sessionStorage.removeItem("dashboard_pin");
+      applyLockUI(false);
+    }
+
+    async function saveServerControls(payload) {
+      const res = await fetch("/api/controls", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-PIN": getSavedPin() },
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 401) {
+        lockControls();
+        alert("Session locked — enter your PIN first.");
+      }
+    }
+    
     loadDashboard();
     setInterval(loadDashboard, 20000);
   </script>

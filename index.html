@@ -68,6 +68,20 @@
       </div>
     </section>
     
+<section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow">
+      <div class="text-xs text-slate-300">
+        <span class="font-semibold text-white">Import Saved Draws File</span>
+        <span class="text-slate-400">(.csv, .txt, or .json with draw ID &amp; 6 balls)</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="draws-file-input" type="file" accept=".csv,.txt,.json,text/*"
+          class="text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-sky-400 hover:file:bg-slate-700" />
+        <button onclick="uploadDrawsFile()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+          Upload File
+        </button>
+      </div>
+    </section>
+    
     <!-- Risk & Capital Parameters -->
     <section id="protected-controls" class="bg-slate-900/80 rounded-2xl border border-slate-800 p-4 space-y-3 shadow pointer-events-none opacity-50">
       <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
@@ -1267,6 +1281,59 @@
         lockControls();
         alert("Session locked — enter your PIN first.");
       }
+    }
+
+    function parseDrawsFromFileText(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return [];
+
+      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+        const parsed = JSON.parse(trimmed);
+        const list = Array.isArray(parsed) ? parsed : (parsed.draws || []);
+        return list.map(d => ({
+          draw_id: String(d.draw_id ?? d.id ?? "").trim(),
+          balls: (d.balls ?? d.numbers ?? []).map(n => parseInt(n, 10)).filter(n => !Number.isNaN(n))
+        }));
+      }
+
+      return trimmed.split(/\r?\n/).map(line => {
+        const clean = line.trim();
+        if (!clean || /^draw\s*id/i.test(clean)) return null;
+        const sep = clean.includes(":") ? ":" : ",";
+        const parts = clean.split(sep);
+        const draw_id = (parts[0] || "").trim();
+        const ballsText = clean.includes(":") ? parts.slice(1).join(":") : parts.slice(1, 7).join(",");
+        const balls = ballsText.split(/[\s,;-]+/).map(s => parseInt(s.trim(), 10)).filter(n => !Number.isNaN(n));
+        return { draw_id, balls };
+      }).filter(Boolean);
+    }
+
+    async function uploadDrawsFile() {
+      const fileInput = document.getElementById("draws-file-input");
+      const file = fileInput && fileInput.files && fileInput.files[0];
+      if (!file) {
+        alert("Choose a saved draws file first.");
+        return;
+      }
+      const text = await file.text();
+      const draws = parseDrawsFromFileText(text);
+      if (!draws.length) {
+        alert("No valid draws found in that file.");
+        return;
+      }
+      const res = await fetch("/api/draws/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-PIN": getSavedPin() },
+        body: JSON.stringify({ draws })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || "Could not import file");
+        return;
+      }
+      alert(`Imported ${data.imported_count} draws (Neon synced: ${data.neon_pushed})`);
+      fileInput.value = "";
+      await forceReloadDraws();
     }
     
     loadDashboard();

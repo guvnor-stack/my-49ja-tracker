@@ -1,17 +1,17 @@
 import asyncio
+import hmac
 import json
 import os
 import sqlite3
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
-import httpx
-import psycopg
-import hmac
 from fastapi import FastAPI, Header, HTTPException, Response
-from pydantic import BaseModel
 from fastapi.responses import FileResponse
 from fpdf import FPDF
+import httpx
+import psycopg
+from pydantic import BaseModel
 from analytics import analyze_draw
 
 DB_PATH = os.getenv("DB_PATH", "49ja_draws.db")
@@ -320,6 +320,15 @@ class ControlUpdate(BaseModel):
     session_locked: bool | None = None
 
 
+class DrawImportItem(BaseModel):
+    draw_id: str
+    balls: list[int]
+
+
+class DrawImportPayload(BaseModel):
+    draws: list[DrawImportItem]
+
+
 @app.post("/api/pin/verify")
 def check_pin(x_pin: str | None = Header(default=None)):
     verify_pin(x_pin)
@@ -353,6 +362,38 @@ def save_controls(payload: ControlUpdate, x_pin: str | None = Header(default=Non
         conn.commit()
         conn.close()
     return read_controls()
+
+
+@app.post("/api/draws/import")
+def import_draws(payload: DrawImportPayload, x_pin: str | None = Header(default=None)):
+    verify_pin(x_pin)
+    init_db()
+
+    imported: list[dict] = []
+    errors: list[str] = []
+
+    for item in payload.draws:
+        draw_id = str(item.draw_id).strip()
+        try:
+            balls = [int(b) for b in item.balls]
+            if not draw_id or len(balls) != 6 or any(b < 1 or b > 49 for b in balls):
+                errors.append(f"Invalid draw {draw_id}: need draw_id and 6 balls from 1 to 49")
+                continue
+            analyzed = analyze_draw(draw_id, balls)
+            save_draw_local(analyzed)
+            imported.append(analyzed)
+        except Exception as exc:
+            errors.append(f"Draw {draw_id}: {exc}")
+
+    neon_pushed = False
+    if imported and DATABASE_URL:
+        neon_pushed = push_to_neon(imported)
+
+    return {
+        "imported_count": len(imported),
+        "neon_pushed": neon_pushed,
+        "errors": errors,
+    }
 
 
 @app.get("/api/export-csv")

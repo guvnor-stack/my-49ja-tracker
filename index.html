@@ -207,7 +207,6 @@
       </section>
     </div>
   </div>
-  
   <script>
     function classifyBall(n) { return n === 49 ? "Gold" : n % 3 === 1 ? "Red" : n % 3 === 2 ? "Blue" : "Green"; }
     function enrichDraw(raw) {
@@ -800,8 +799,7 @@
           return `<div onclick="inspectFromRank('${s.id}')" class="cursor-pointer bg-slate-800/70 hover:bg-slate-800 border border-slate-700/50 px-3 py-2.5 rounded-xl space-y-1 transition"><div class="flex justify-between items-center gap-2"><span><b class="text-slate-400">${idx + 1}.</b> <b>${tagPrefix} ${s.name}</b> <span class="text-slate-400">[${MODE_NAMES[activeMode]}] (${mainRes.bets} bets, ${mainRes.winRate.toFixed(1)}%W)</span></span><span class="font-bold font-mono whitespace-nowrap ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(1)}% (${pnl >= 0 ? "+" : ""}${fmtN(pnl)})</span></div><div class="text-[10px] font-mono">${mini}</div></div>`;
         }).join("");
     }
-```
-let lastFinderWinners = [];
+    let lastFinderWinners = [];
     function buildFastTables(draws) {
       const n = draws.length;
       const m2R = new Int16Array(n), m2G = new Int16Array(n), m2B = new Int16Array(n), m3R = new Int16Array(n), m3G = new Int16Array(n), m3B = new Int16Array(n);

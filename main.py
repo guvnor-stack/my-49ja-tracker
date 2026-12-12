@@ -326,7 +326,7 @@ async def send_discord_ticket(ticket: dict, ctrl: dict):
         sync_status["discord_error"] = "DISCORD_WEBHOOK_URL not set"
         return
     msg = (
-        f"**49ja Auto Trader Ticket â Draw #{ticket['draw_id']}**\n"
+        f"**49ja Auto Trader Ticket — Draw #{ticket['draw_id']}**\n"
         f"• **Market:** {ticket['market']}\n"
         f"• **Selection:** {ticket['selection']}\n"
         f"• **Stake:** ₦{ticket['stake']:,.0f} ({ticket['confidence']})\n"
@@ -619,6 +619,15 @@ async def trigger_test_ticket():
     }
     await send_discord_ticket(ticket, ctrl)
     return {"sent": True, "allowed": allowed, "reason": reason, "ticket": ticket}
+
+
+class DrawItem(BaseModel):
+    draw_id: str | int
+    balls: list[int]
+
+
+class DrawImportPayload(BaseModel):
+    draws: list[DrawItem]
 
 
 @app.post("/api/draws/import")

@@ -256,10 +256,10 @@ def compute_stake(ctrl: dict, high_confidence: bool = False) -> tuple[bool, floa
 
     bank = float(ctrl["current_bankroll"])
     if ctrl["drawdown_enabled"] and bank <= ctrl["stop_loss_floor"]:
-        return False, 0.0, f"Drawdown limit hit (â¦{bank:,.0f} <= â¦{ctrl['stop_loss_floor']:,.0f})"
+        return False, 0.0, f"Drawdown limit hit (₦{bank:,.0f} <= ₦{ctrl['stop_loss_floor']:,.0f})"
 
     if ctrl["take_profit_enabled"] and bank >= ctrl["take_profit_target"]:
-        return False, 0.0, f"Take-profit target hit (â¦{bank:,.0f} >= â¦{ctrl['take_profit_target']:,.0f})"
+        return False, 0.0, f"Take-profit target hit (₦{bank:,.0f} >= ₦{ctrl['take_profit_target']:,.0f})"
 
     if ctrl["loss_streak_enabled"] and ctrl["consecutive_losses"] >= ctrl["max_consecutive_losses"]:
         return False, 0.0, f"Max consecutive losses ({ctrl['consecutive_losses']}) reached"
@@ -327,11 +327,11 @@ async def send_discord_ticket(ticket: dict, ctrl: dict):
         return
     msg = (
         f"**49ja Auto Trader Ticket â Draw #{ticket['draw_id']}**\n"
-        f"â¢ **Market:** {ticket['market']}\n"
-        f"â¢ **Selection:** {ticket['selection']}\n"
-        f"â¢ **Stake:** â¦{ticket['stake']:,.0f} ({ticket['confidence']})\n"
-        f"â¢ **Bankroll:** â¦{ctrl['current_bankroll']:,.0f} | **Drawdown Floor:** "
-        f"{'â¦' + format(ctrl['stop_loss_floor'], ',.0f') if ctrl['drawdown_enabled'] else 'OFF'}"
+        f"• **Market:** {ticket['market']}\n"
+        f"• **Selection:** {ticket['selection']}\n"
+        f"• **Stake:** ₦{ticket['stake']:,.0f} ({ticket['confidence']})\n"
+        f"• **Bankroll:** ₦{ctrl['current_bankroll']:,.0f} | **Drawdown Floor:** "
+        f"{'₦' + format(ctrl['stop_loss_floor'], ',.0f') if ctrl['drawdown_enabled'] else 'OFF'}"
     )
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
@@ -539,6 +539,30 @@ def get_stats(window: int = 100):
 @app.get("/api/controls")
 def read_controls():
     return read_controls_dict()
+
+
+class ControlUpdate(BaseModel):
+    active_strategy_id: str | None = None
+    staking_mode: str | None = None
+    start_bankroll: float | None = None
+    current_bankroll: float | None = None
+    peak_bankroll: float | None = None
+    base_unit: float | None = None
+    drawdown_enabled: bool | None = None
+    drawdown_from_peak: bool | None = None
+    stop_loss_pct: float | None = None
+    take_profit_enabled: bool | None = None
+    take_profit_pct: float | None = None
+    take_profit_amt: float | None = None
+    max_stake_enabled: bool | None = None
+    max_stake_amt: float | None = None
+    high_conf_multiplier: float | None = None
+    loss_streak_enabled: bool | None = None
+    max_consecutive_losses: int | None = None
+    consecutive_losses: int | None = None
+    auto_trader_enabled: bool | None = None
+    session_locked: bool | None = None
+    lock_reason: str | None = None
 
 
 @app.post("/api/controls")

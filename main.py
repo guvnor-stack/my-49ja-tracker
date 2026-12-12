@@ -1,12 +1,11 @@
 import asyncio
-import hmac
 import json
 import os
 import sqlite3
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
-from fastapi import FastAPI, Header, HTTPException, Response
+from fastapi import FastAPI, Response
 from fastapi.responses import FileResponse
 from fpdf import FPDF
 import httpx
@@ -18,7 +17,6 @@ DB_PATH = os.getenv("DB_PATH", "49ja_draws.db")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
 FEED_URL = "https://kurosofthub.com/api/49ja-draws"
-DASHBOARD_PIN = os.getenv("DASHBOARD_PIN", "1234").strip()
 
 sync_status = {
     "last_sync_utc": None,
@@ -258,10 +256,10 @@ def compute_stake(ctrl: dict, high_confidence: bool = False) -> tuple[bool, floa
 
     bank = float(ctrl["current_bankroll"])
     if ctrl["drawdown_enabled"] and bank <= ctrl["stop_loss_floor"]:
-        return False, 0.0, f"Drawdown limit hit (₦{bank:,.0f} <= ₦{ctrl['stop_loss_floor']:,.0f})"
+        return False, 0.0, f"Drawdown limit hit (â¦{bank:,.0f} <= â¦{ctrl['stop_loss_floor']:,.0f})"
 
     if ctrl["take_profit_enabled"] and bank >= ctrl["take_profit_target"]:
-        return False, 0.0, f"Take-profit target hit (₦{bank:,.0f} >= ₦{ctrl['take_profit_target']:,.0f})"
+        return False, 0.0, f"Take-profit target hit (â¦{bank:,.0f} >= â¦{ctrl['take_profit_target']:,.0f})"
 
     if ctrl["loss_streak_enabled"] and ctrl["consecutive_losses"] >= ctrl["max_consecutive_losses"]:
         return False, 0.0, f"Max consecutive losses ({ctrl['consecutive_losses']}) reached"
@@ -328,12 +326,12 @@ async def send_discord_ticket(ticket: dict, ctrl: dict):
         sync_status["discord_error"] = "DISCORD_WEBHOOK_URL not set"
         return
     msg = (
-        f"**49ja Auto Trader Ticket — Draw #{ticket['draw_id']}**\n"
-        f"• **Market:** {ticket['market']}\n"
-        f"• **Selection:** {ticket['selection']}\n"
-        f"• **Stake:** ₦{ticket['stake']:,.0f} ({ticket['confidence']})\n"
-        f"• **Bankroll:** ₦{ctrl['current_bankroll']:,.0f} | **Drawdown Floor:** "
-        f"{'₦' + f'{ctrl[\"stop_loss_floor\"]:,.0f}' if ctrl['drawdown_enabled'] else 'OFF'}"
+        f"**49ja Auto Trader Ticket â Draw #{ticket['draw_id']}**\n"
+        f"â¢ **Market:** {ticket['market']}\n"
+        f"â¢ **Selection:** {ticket['selection']}\n"
+        f"â¢ **Stake:** â¦{ticket['stake']:,.0f} ({ticket['confidence']})\n"
+        f"â¢ **Bankroll:** â¦{ctrl['current_bankroll']:,.0f} | **Drawdown Floor:** "
+        f"{'â¦' + format(ctrl['stop_loss_floor'], ',.0f') if ctrl['drawdown_enabled'] else 'OFF'}"
     )
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
@@ -538,58 +536,13 @@ def get_stats(window: int = 100):
     }
 
 
-def verify_pin(x_pin: str | None):
-    if not x_pin or not hmac.compare_digest(x_pin.strip(), DASHBOARD_PIN):
-        raise HTTPException(status_code=401, detail="Wrong PIN")
-
-
-class ControlUpdate(BaseModel):
-    active_strategy_id: str | None = None
-    staking_mode: str | None = None
-    start_bankroll: float | None = None
-    current_bankroll: float | None = None
-    peak_bankroll: float | None = None
-    base_unit: float | None = None
-    drawdown_enabled: bool | None = None
-    drawdown_from_peak: bool | None = None
-    stop_loss_pct: float | None = None
-    take_profit_enabled: bool | None = None
-    take_profit_pct: float | None = None
-    take_profit_amt: float | None = None
-    max_stake_enabled: bool | None = None
-    max_stake_amt: float | None = None
-    high_conf_multiplier: float | None = None
-    loss_streak_enabled: bool | None = None
-    max_consecutive_losses: int | None = None
-    consecutive_losses: int | None = None
-    auto_trader_enabled: bool | None = None
-    session_locked: bool | None = None
-    lock_reason: str | None = None
-
-
-class DrawImportItem(BaseModel):
-    draw_id: str
-    balls: list[int]
-
-
-class DrawImportPayload(BaseModel):
-    draws: list[DrawImportItem]
-
-
-@app.post("/api/pin/verify")
-def check_pin(x_pin: str | None = Header(default=None)):
-    verify_pin(x_pin)
-    return {"unlocked": True}
-
-
 @app.get("/api/controls")
 def read_controls():
     return read_controls_dict()
 
 
 @app.post("/api/controls")
-def save_controls(payload: ControlUpdate, x_pin: str | None = Header(default=None)):
-    verify_pin(x_pin)
+def save_controls(payload: ControlUpdate):
     ensure_control_table()
     updates = {k: v for k, v in payload.model_dump().items() if v is not None}
     bool_fields = {
@@ -629,8 +582,7 @@ def get_trader_tickets(limit: int = 30):
 
 
 @app.post("/api/trader/test-ticket")
-async def trigger_test_ticket(x_pin: str | None = Header(default=None)):
-    verify_pin(x_pin)
+async def trigger_test_ticket():
     ctrl = read_controls_dict()
     allowed, stake, reason = compute_stake(ctrl, high_confidence=False)
     ticket = {
@@ -646,8 +598,7 @@ async def trigger_test_ticket(x_pin: str | None = Header(default=None)):
 
 
 @app.post("/api/draws/import")
-def import_draws(payload: DrawImportPayload, x_pin: str | None = Header(default=None)):
-    verify_pin(x_pin)
+def import_draws(payload: DrawImportPayload):
     init_db()
 
     imported: list[dict] = []

@@ -163,10 +163,10 @@ def _eval_dragon(
     min_miss3: int,
     max_prev: int,
     drop_win: int,
-) -> dict | None:
+) -> dict:
     warmup = max(w_long, drop_win)
     if end < warmup:
-        return None
+        return {"status": "WAIT", "near": f"Warmup {end}/{warmup} draws"}
     last = draws[end - 1]
     quals = []
     near = []
@@ -179,7 +179,10 @@ def _eval_dragon(
         if s_short <= max_short and s_long <= max_long and gap >= min_gap and miss3 >= min_miss3 and prev <= max_prev:
             quals.append((s_short, s_long, -miss3, prev, idx, c))
         elif s_short <= max_short + 2 and s_long <= max_long + 3 and miss3 >= max(1, min_miss3 - 1):
-            near.append(f"{c} ({w_short}d={s_short}/{max_short}, {w_long}d={s_long}/{max_long}, gap={gap}/{min_gap}, m3={miss3}/{min_miss3})")
+            near.append(
+                f"{c} ({w_short}d={s_short}/{max_short}, {w_long}d={s_long}/{max_long}, "
+                f"gap={gap}/{min_gap}, m3={miss3}/{min_miss3})"
+            )
     if not quals:
         return {"status": "WAIT", "near": near[0] if near else "Scanning colour windows..."}
     quals.sort()
@@ -857,18 +860,43 @@ def compute_bot_stake(ctrl: dict, signal: dict) -> tuple[bool, float, str]:
         if is_longshot:
             safe_pct = min(0.3, rec_pct * 2.5) / 100.0
             stake = max(50.0, snap_nearest(bank * safe_pct))
+        elif is_dragon:
+            # Gentle Dragon recovery scaling (max 6x) + 28.5% DD guard
+            cur_dd_pct = ((peak_bank - bank) / peak_bank * 100.0) if peak_bank > 0 else 0.0
+            if cur_dd_pct >= float(meta.get("max_dd_guard", 28.5)):
+                stake = max(50.0, snap_floor(base_unit * 0.5))
+            else:
+                mult = min(6.0, 1.0 + 0.5 * min(4, losses // 2))
+                stake = snap_nearest(base_unit * mult)
         else:
-            pct = (rec_pct / 100.0) * (1.25 if losses == 1 else (0.7 if losses >= 2 else 1.0))
-            stake = max(base_unit, snap_nearest(bank * pct))
-    else:  # "auto" Best Fit
-        pct = rec_pct / 100.0
-        stake = max(base_unit, snap_nearest(bank * pct))
+            pct = max(rec_pct, 1.0) / 100.0
+            mult = 1.25 if losses == 1 else (0.7 if losses >= 2 else 1.0)
+            stake = max(50.0, snap_nearest(bank * pct * mult))
+    else:
+        # "auto" mode: strategy-specific sizing & DD guard
+        cur_dd_pct = ((peak_bank - bank) / peak_bank * 100.0) if peak_bank > 0 else 0.0
+        dd_guard = float(meta.get("max_dd_guard", 28.5))
+        if cur_dd_pct >= dd_guard:
+            stake = max(50.0, snap_floor(base_unit * 0.5))
+        elif is_longshot:
+            safe_pct = min(0.3, rec_pct * 2.5) / 100.0
+            stake = max(50.0, snap_nearest(bank * safe_pct))
+        else:
+            pct_stake = snap_nearest(bank * (rec_pct / 100.0))
+            stake = max(base_unit, pct_stake)
 
-    if ctrl.get("max_stake_enabled"):
-        stake = min(stake, max(50.0, snap_floor(float(ctrl["max_stake_amt"]))))
+    # Strategy-specific DD guard enforcement (16.5% for Bet Zero 2, 28.5% for others)
+    dd_guard = float(meta.get("max_dd_guard", 28.5))
+    if peak_bank > 0 and ((peak_bank - bank) / peak_bank * 100.0) >= dd_guard:
+        stake = min(stake, max(50.0, snap_floor(base_unit * 0.5)))
 
-    stake = snap_nearest(max(50.0, stake))
-    if stake > bank:
-        return False, 0.0, "Insufficient bankroll for stake"
+    max_stake = snap_floor(bank * float(ctrl.get("max_stake_pct", 0.25)))
+    if max_stake < 50.0:
+        return False, 0.0, f"Bankroll too low for minimum N50 stake (N{bank:,.0f})"
 
-     return True, stake, "OK"
+    stake = min(stake, max_stake)
+    stake = min(stake, snap_floor(bank))
+    if stake < 50.0:
+        return False, 0.0, f"Insufficient bankroll for N50 stake (N{bank:,.0f})"
+
+    return True, float(stake), "OK"

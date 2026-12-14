@@ -1,31 +1,208 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>49Ja Strategy Lab — 17-Strategy Terminal</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-[#070b14] text-slate-100 min-h-screen p-3 md:p-6 antialiased selection:bg-amber-500 selection:text-black">
-  <div class="max-w-6xl mx-auto space-y-5">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>49ja Analytics, Advisor & Backtester Hub</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: #0f172a;
+    --surface-2: #162033;
+    --border: #24324d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --red-ball: #dc2626;
+    --blue-ball: #2563eb;
+    --green-ball: #16a34a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 48px;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(7, 11, 20, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+  }
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { font-size: 1.04rem; font-weight: 700; }
+  .pill {
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .pill.ok { color: #86efac; border-color: rgba(34,197,94,0.4); background: rgba(34,197,94,0.12); }
 
-    <!-- Header -->
-    <header class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-wrap gap-3 justify-between items-center shadow-xl">
-      <div class="space-y-1">
-        <div class="flex items-center gap-2.5">
-          <span class="relative flex h-2.5 w-2.5">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-          </span>
-          <h1 class="text-base md:text-xl font-bold tracking-tight text-white">
-            49Ja Strategy Lab <span class="text-amber-400">17-Strategy Terminal</span>
-          </h1>
-        </div>
-        <p id="status" class="text-[11px] text-emerald-400 font-medium pl-5">Syncing draw feed...</p>
+  .nav-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btn, select.ctrl-select, input.ctrl-input {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .btn.success { background: #15803d; border-color: #22c55e; color: #fff; }
+  .btn.indigo { background: #4338ca; border-color: #818cf8; color: #fff; }
+
+  .container { max-width: 1180px; margin: 14px auto 0; padding: 0 14px; }
+
+  .space-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 720px) {
+    .space-bar { grid-template-columns: repeat(2, 1fr); }
+  }
+  .space-tab {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 11px 12px;
+    border-radius: 10px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .space-tab .t { font-size: 0.88rem; font-weight: 700; color: var(--text); display: block; }
+  .space-tab .s { font-size: 0.72rem; color: var(--muted); display: block; margin-top: 2px; }
+  .space-tab.active {
+    background: var(--surface-2);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(56,189,248,0.25);
+  }
+  .space-tab.active .t { color: #7dd3fc; }
+
+  .space-panel { display: none; }
+  .space-panel.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .card-title { font-size: 0.96rem; font-weight: 700; }
+  .muted { color: var(--muted); font-size: 0.8rem; }
+
+  .balls-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; }
+  .ball {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: #fff;
+  }
+  .ball.Red, .ball.RED { background: var(--red-ball); }
+  .ball.Blue, .ball.BLUE { background: var(--blue-ball); }
+  .ball.Green, .ball.GREEN { background: var(--green-ball); }
+  .ball.Special49 { background: #6d28d9; }
+
+  .grid-sim {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .field label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; }
+
+  .advisor-box, .result-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip.active { background: #0369a1; border-color: #38bdf8; color: #fff; }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px;
+  }
+  .kpi .k { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+  .kpi .v { font-size: 0.95rem; font-weight: 700; margin-top: 2px; }
+
+  .table-wrap { overflow-x: auto; margin-top: 10px; max-height: 420px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th, td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { background: var(--surface-2); color: var(--muted); font-size: 0.72rem; text-transform: uppercase; position: sticky; top: 0; }
+  .win-txt { color: #86efac; font-weight: 700; }
+  .loss-txt { color: #fca5a5; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>49ja Strategy Lab</h1>
+        <span id="status" class="pill">Syncing...</span>
       </div>
-      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
-        <a href="/trader" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">Auto Trader</a>
-        <select id="pdf-limit" class="bg-slate-950 text-xs rounded-xl px-3 py-2 border border-slate-800 text-slate-300 focus:outline-none focus:border-amber-500">
+      <div class="nav-actions">
+        <select id="pdf-limit" class="ctrl-select" title="Export Row Limit">
           <option value="50">Last 50</option>
           <option value="200" selected>Last 200</option>
           <option value="500">Last 500</option>
@@ -34,1333 +211,536 @@
           <option value="10000">Last 10,000</option>
           <option value="25000">Last 25,000</option>
           <option value="50000">Last 50,000</option>
-          <option value="100000">Last 100,000</option>
         </select>
-        <button onclick="downloadPDF()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow">Export PDF</button>
-        <button onclick="downloadCSV()" class="bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition">CSV</button>
+        <button class="btn success" onclick="downloadPDF()">Export PDF</button>
+        <button class="btn" onclick="downloadCSV()">CSV</button>
+        <a class="btn primary" href="/trader">Auto Trader →</a>
       </div>
-    </header>
-
-    <!-- Navigation (Strategy Finder removed) -->
-    <nav class="grid grid-cols-3 gap-2 bg-slate-900/70 p-1.5 rounded-2xl border border-slate-800 text-xs font-bold">
-      <button id="tab-btn-advisor" onclick="switchTab('advisor')" class="py-2.5 px-3 rounded-xl bg-amber-500 text-black shadow transition">Live Signals &amp; Ledger</button>
-      <button id="tab-btn-backtest" onclick="switchTab('backtest')" class="py-2.5 px-3 rounded-xl text-slate-300 hover:bg-slate-800/70 transition">Backtester &amp; Rank</button>
-      <button id="tab-btn-draws" onclick="switchTab('draws')" class="py-2.5 px-3 rounded-xl text-slate-300 hover:bg-slate-800/70 transition">Draw Feed &amp; Stats</button>
-    </nav>
-
-    <!-- Import Saved Draws -->
-    <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow">
-      <div class="text-xs text-slate-300">
-        <span class="font-semibold text-white">Import Saved Draws File</span>
-        <span class="text-slate-400">(.csv, .txt, or .json with draw ID &amp; 6 balls)</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <input id="draws-file-input" type="file" accept=".csv,.txt,.json,text/*"
-          class="text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-sky-400 hover:file:bg-slate-700" />
-        <button onclick="uploadDrawsFile()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
-          Upload File
-        </button>
-      </div>
-    </section>
-
-    <!-- Daytime Short-Session Workflow -->
-    <section class="bg-slate-900/90 rounded-2xl border border-amber-500/30 p-4 space-y-3 shadow">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Daytime Short-Session Workflow</span>
-          <h2 class="text-sm font-bold text-white">Sleep &amp; Reset Safe Session Isolator</h2>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="setDaySessionPreset('banker')" class="bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold px-3 py-1.5 rounded-xl transition">Daytime Banker Only</button>
-          <button onclick="setDaySessionPreset('quick5')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">Quick-Strike Top 5</button>
-          <button onclick="setDaySessionPreset('all17')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">All 17 Active</button>
-          <button id="day-session-btn" onclick="toggleDaySession()" class="bg-rose-900/70 hover:bg-rose-800 text-rose-200 border border-rose-700 text-xs font-bold px-3.5 py-1.5 rounded-xl transition">Day Session: OFF</button>
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-        <p id="day-session-summary">Turn Day Session <b>ON</b> for your daytime window, and <b>OFF</b> before sleeping so overnight missed draws are never mixed into your active session.</p>
-        <span id="day-session-anchor" class="font-mono text-[11px] text-amber-300">Session Start Draw: Full History</span>
-      </div>
-    </section>
-
-    <!-- Capital, Staking & Risk Guardrails -->
-    <section id="protected-controls" class="bg-slate-900/80 rounded-2xl border border-slate-800 p-4 space-y-4 shadow">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Capital, Staking &amp; Risk Guardrails</span>
-        <span class="text-[11px] text-amber-300 font-mono">Bet9ja Ladder (₦50, ₦75, ₦100, +₦50)</span>
-      </div>
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
-        <div>
-          <label class="block text-[11px] text-slate-400 font-medium mb-1">Start Bankroll (₦)</label>
-          <input id="st-bank" type="number" min="50" value="500000" onchange="refreshViews()" class="w-full bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 font-mono text-amber-300 font-bold focus:outline-none focus:border-amber-500" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 font-medium mb-1">Base Bet (₦50+)</label>
-          <input id="st-base" type="number" min="50" value="500" onchange="refreshViews()" class="w-full bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 font-mono text-white font-bold focus:outline-none focus:border-amber-500" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 font-medium mb-1">Staking Approach</label>
-          <select id="st-mode" onchange="refreshViews()" class="w-full bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 font-semibold text-slate-200 focus:outline-none focus:border-amber-500">
-            <option value="auto" selected>Best Fit (Auto)</option>
-            <option value="maxwin">Max-Win Optimizer</option>
-            <option value="comp">Compounding / Snowball</option>
-            <option value="turbo">Aggressive Boost (Turbo)</option>
-            <option value="prog">Progression Recovery</option>
-            <option value="flat">Flat Staking</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 font-medium mb-1">Smart Recovery</label>
-          <select id="st-smart" onchange="refreshViews()" class="w-full bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 text-slate-200 focus:outline-none focus:border-amber-500">
-            <option value="true" selected>Smart Recovery ON</option>
-            <option value="false">Standard (100%)</option>
-          </select>
-        </div>
-        <div class="col-span-2 md:col-span-1">
-          <label class="block text-[11px] text-slate-400 font-medium mb-1">Draws History Pool</label>
-          <select id="st-pool" onchange="forceReloadDraws()" class="w-full bg-slate-950 rounded-xl px-3 py-2 border border-slate-800 text-slate-200 focus:outline-none focus:border-amber-500">
-            <option value="2000">Last 2,000 (Fast)</option>
-            <option value="5000">Last 5,000</option>
-            <option value="10000">Last 10,000</option>
-            <option value="25000" selected>Last 25,000 (22k+)</option>
-            <option value="50000">Last 50,000</option>
-            <option value="100000">Last 100,000 (Max)</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Risk Guardrails -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-1 border-t border-slate-800/70">
-        <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800 space-y-1.5">
-          <div class="flex justify-between items-center">
-            <label for="guard-max-pct-stake" class="text-[11px] font-bold text-slate-300">% Stake Cap (₦)</label>
-            <span class="text-[10px] text-slate-500">0 = Off</span>
-          </div>
-          <input id="guard-max-pct-stake" type="number" min="0" step="50" value="0" onchange="refreshViews()"
-            placeholder="e.g. 5000" class="w-full bg-slate-900 rounded-lg px-2.5 py-1.5 border border-slate-800 font-mono text-sky-300" />
-          <p class="text-[10px] text-slate-400">Hard ceiling per ticket so %/prog stakes never exceed limit.</p>
-        </div>
-        <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800 space-y-1.5">
-          <div class="flex justify-between items-center">
-            <label for="guard-vault-sweep" class="text-[11px] font-bold text-slate-300">Profit Vault Lock (%)</label>
-            <span class="text-[10px] text-amber-400 font-mono">At 1.5× Watermark</span>
-          </div>
-          <input id="guard-vault-sweep" type="number" min="0" max="90" step="5" value="0" onchange="refreshViews()"
-            placeholder="e.g. 25" class="w-full bg-slate-900 rounded-lg px-2.5 py-1.5 border border-slate-800 font-mono text-emerald-300" />
-          <p class="text-[10px] text-slate-400">At 1.5× watermark, sweeps X% of gains into locked Vault.</p>
-        </div>
-        <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800 space-y-1.5">
-          <div class="flex justify-between items-center">
-            <label for="guard-session-tp" class="text-[11px] font-bold text-slate-300">Session Take-Profit (₦)</label>
-            <span class="text-[10px] text-slate-500">0 = Off</span>
-          </div>
-          <input id="guard-session-tp" type="number" min="0" step="500" value="0" onchange="refreshViews()"
-            placeholder="e.g. 25000" class="w-full bg-slate-900 rounded-lg px-2.5 py-1.5 border border-slate-800 font-mono text-amber-300" />
-          <p class="text-[10px] text-slate-400">Locks session gains once net equity hits target.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 1: LIVE SIGNALS & LEDGER -->
-    <div id="tab-advisor" class="space-y-5">
-      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 space-y-3.5 shadow-lg">
-        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800/80 pb-2.5">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Live Signal Terminal</span>
-            <h2 class="text-sm font-bold text-white">Next Draw Stake Advisor</h2>
-          </div>
-          <span id="adv-pool" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-950 text-slate-300 border border-slate-800">Loading...</span>
-        </div>
-        <select id="adv-strat" onchange="refreshAdvisor()" class="w-full bg-slate-950 rounded-xl p-3 text-xs font-semibold border border-slate-800 text-slate-100 focus:outline-none focus:border-amber-500"></select>
-        <div id="adv-next-card" class="space-y-3 text-xs"></div>
-      </section>
-
-      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 space-y-3 shadow-lg">
-        <div class="flex justify-between items-center border-b border-slate-800/80 pb-2.5">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Strategy Matrix</span>
-            <h2 id="board-heading" class="text-sm font-bold text-white">All 17 Verified Strategies Control Board</h2>
-          </div>
-          <span class="text-[11px] text-slate-400">Tap any card to inspect</span>
-        </div>
-        <div id="all-board" class="space-y-2"></div>
-      </section>
-
-      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 space-y-3 shadow-lg">
-        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800/80 pb-2.5">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Audit Trail</span>
-            <h2 class="text-sm font-bold text-white">Draw-by-Draw Execution Ledger</h2>
-          </div>
-          <div class="flex gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
-            <button onclick="setLedgerFilter('all')" id="flt-all" class="px-3 py-1 rounded-lg bg-slate-700 font-bold text-white">All</button>
-            <button onclick="setLedgerFilter('win')" id="flt-win" class="px-3 py-1 rounded-lg text-emerald-400">Wins</button>
-            <button onclick="setLedgerFilter('loss')" id="flt-loss" class="px-3 py-1 rounded-lg text-rose-400">Losses</button>
-          </div>
-        </div>
-        <div id="adv-ledger" class="overflow-x-auto max-h-96 overflow-y-auto rounded-xl border border-slate-800/80"></div>
-      </section>
-    </div>
-
-    <!-- TAB 2: BACKTESTER -->
-    <div id="tab-backtest" class="hidden space-y-4">
-      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 space-y-4 shadow-lg">
-        <div class="flex flex-wrap gap-2 justify-between items-center border-b border-slate-800/80 pb-3">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Performance Verification</span>
-            <h2 id="bt-heading" class="text-base font-bold text-white">Verify &amp; Rank All 17 Strategies</h2>
-          </div>
-          <button id="bt-rank-btn" onclick="scanAllStrategies()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition">Rank All 17 Now</button>
-        </div>
-        <select id="st-id" onchange="onStrategyChange()" class="w-full bg-slate-950 rounded-xl p-3 text-xs font-semibold border border-slate-800 text-slate-100"></select>
-        <div id="st-meta" class="text-xs text-slate-300 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800 space-y-1.5"></div>
-        <button onclick="verifySelected()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-extrabold text-sm py-3 rounded-xl shadow-lg transition">
-          Verify Selected Strategy (All 5 Modes)
-        </button>
-        <div id="st-results" class="hidden space-y-3 pt-2 border-t border-slate-800 text-xs"></div>
-        <div id="all-results" class="hidden space-y-2 pt-2 border-t border-slate-800 text-xs"></div>
-      </section>
-    </div>
-
-    <!-- TAB 3: DRAW FEED & STATS -->
-    <div id="tab-draws" class="hidden space-y-4">
-      <section id="stats-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></section>
-      <section class="bg-slate-900/90 rounded-2xl border border-slate-800 overflow-x-auto shadow-lg">
-        <table class="w-full text-left text-xs md:text-sm">
-          <thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
-            <tr><th class="p-3">Draw ID</th><th class="p-3">6 Balls (49=Gold)</th><th class="p-3">Sum</th><th class="p-3">Hi/Lo</th><th class="p-3">R/B/G</th><th class="p-3">Win Col</th></tr>
-          </thead>
-          <tbody id="draws-body" class="divide-y divide-slate-800/80"></tbody>
-        </table>
-      </section>
     </div>
   </div>
 
-  <script>
-    // Ball 49 is strictly GOLD; balls 1-48 cycle strictly by mod 3: RED (1), BLUE (2), GREEN (0)
-    function classifyBall(n) {
-      if (n === 49) return "Gold";
-      const r = ((n % 3) + 3) % 3;
-      if (r === 1) return "Red";
-      if (r === 2) return "Blue";
-      return "Green";
-    }
+  <div class="container">
+    <div class="space-bar">
+      <button class="space-tab active" data-space="sp-advisor" onclick="switchSpace('sp-advisor')">
+        <span class="t">1. Stake Advisor</span>
+        <span class="s">Next draw signal & sizing</span>
+      </button>
+      <button class="space-tab" data-space="sp-ledger" onclick="switchSpace('sp-ledger')">
+        <span class="t">2. Execution Ledger</span>
+        <span class="s">Draw-by-draw All / Wins / Losses</span>
+      </button>
+      <button class="space-tab" data-space="sp-backtest" onclick="switchSpace('sp-backtest')">
+        <span class="t">3. Backtester & Rank</span>
+        <span class="s">Verify strategy & rank all</span>
+      </button>
+      <button class="space-tab" data-space="sp-draws" onclick="switchSpace('sp-draws')">
+        <span class="t">4. Live Draws & Stats</span>
+        <span class="s">Latest draw & history log</span>
+      </button>
+    </div>
 
-    function enrichDraw(raw) {
-      const balls = raw.balls.map(Number);
-      let RED = 0, BLUE = 0, GREEN = 0, totalSum = 0;
-      const ball_colors = balls.map(n => {
-        totalSum += n;
-        const c = classifyBall(n);
-        if (c === "Red") RED++;
-        else if (c === "Blue") BLUE++;
-        else if (c === "Green") GREEN++;
-        return c;
-      });
-      let winCol = "DRAW";
-      if (RED > GREEN && RED > BLUE) winCol = "RED";
-      else if (GREEN > RED && GREEN > BLUE) winCol = "GREEN";
-      else if (BLUE > RED && BLUE > GREEN) winCol = "BLUE";
-      const sum = typeof raw.total_sum === "number" ? raw.total_sum : totalSum;
-      const hilo = raw.hilo || (sum <= 148 ? "LO" : sum <= 151 ? "MID" : "HI");
-      return { ...raw, balls, ball_colors, total_sum: sum, hilo, RED, BLUE, GREEN, winCol };
-    }
-
-    const colorBadge = {
-      Red: "bg-gradient-to-b from-red-500 to-red-700 text-white ring-1 ring-red-400/30 shadow",
-      Blue: "bg-gradient-to-b from-blue-500 to-blue-700 text-white ring-1 ring-blue-400/30 shadow",
-      Green: "bg-gradient-to-b from-emerald-500 to-emerald-700 text-white ring-1 ring-emerald-400/30 shadow",
-      Gold: "bg-gradient-to-b from-amber-300 to-amber-500 text-black ring-1 ring-amber-200/50 shadow",
-    };
-
-    const COLS = ["RED", "GREEN", "BLUE"];
-
-    // Exact Bet9ja Stake Ladder: ₦50, ₦75, ₦100, ₦150, ₦200, ... (+₦50 from ₦100 upwards)
-    function snapNearest(x) {
-      if (x < 62.5) return 50;
-      if (x < 87.5) return 75;
-      if (x < 125) return 100;
-      return Math.max(100, Math.round(x / 50) * 50);
-    }
-    function snapCeil(x) {
-      if (x <= 50) return 50;
-      if (x <= 75) return 75;
-      if (x <= 100) return 100;
-      return Math.ceil(x / 50) * 50;
-    }
-    function snapFloor(x) {
-      if (x < 50) return 0;
-      if (x < 75) return 50;
-      if (x < 100) return 75;
-      return Math.floor(x / 50) * 50;
-    }
-
-    let cachedAllChrono = [], prefR = new Int32Array(0), prefG = new Int32Array(0), prefB = new Int32Array(0);
-    let lastDrawId = null, ledgerFilter = "all";
-    let daySessionActive = false, daySessionStartIdx = 0, allowedStrategyIds = null;
-
-    function getActiveChronoDraws() {
-      if (!daySessionActive) return cachedAllChrono;
-      const safeIdx = Math.max(0, Math.min(daySessionStartIdx, cachedAllChrono.length));
-      return cachedAllChrono.slice(safeIdx);
-    }
-
-    function rebuildPrefixes(drawsArr = getActiveChronoDraws()) {
-      const n = drawsArr.length;
-      prefR = new Int32Array(n + 1);
-      prefG = new Int32Array(n + 1);
-      prefB = new Int32Array(n + 1);
-      for (let i = 0; i < n; i++) {
-        const d = drawsArr[i];
-        prefR[i + 1] = prefR[i] + d.RED;
-        prefG[i + 1] = prefG[i] + d.GREEN;
-        prefB[i + 1] = prefB[i] + d.BLUE;
-      }
-    }
-
-    function sumColWin(draws, end, W, col) {
-      const from = Math.max(0, end - W);
-      const active = getActiveChronoDraws();
-      if (draws === active && prefR.length === draws.length + 1) {
-        return col === "RED" ? prefR[end] - prefR[from] : col === "GREEN" ? prefG[end] - prefG[from] : prefB[end] - prefB[from];
-      }
-      let s = 0;
-      for (let k = from; k < end; k++) s += draws[k][col];
-      return s;
-    }
-
-    function streakTailIdx(draws, end, fn) {
-      let k = 0;
-      for (let i = end - 1; i >= 0; i--) {
-        if (fn(draws[i])) k++;
-        else break;
-      }
-      return k;
-    }
-
-    function cntBalls(arr, fn) {
-      let c = 0;
-      for (let i = 0; i < arr.length; i++) if (fn(arr[i])) c++;
-      return c;
-    }
-
-    function ballStreak(draws, end, ball) {
-      let k = 0;
-      for (let i = end - 1; i >= 0; i--) {
-        if (draws[i].balls.includes(ball)) k++;
-        else break;
-      }
-      return k;
-    }
-
-    function ballHits(draws, end, W, ball) {
-      let c = 0;
-      const from = Math.max(0, end - W);
-      for (let i = from; i < end; i++) {
-        if (draws[i].balls.includes(ball)) c++;
-      }
-      return c;
-    }
-
-    // Dragon 15: 16 colour balls (1-48) minus 1 hottest ball over last 89 draws (tie-break: highest 89d count -> ball ID ASC)
-    function dragon15PickIdx(draws, end, col) {
-      const pool = [];
-      for (let n = 1; n <= 48; n++) {
-        if ((col === "RED" && n % 3 === 1) || (col === "BLUE" && n % 3 === 2) || (col === "GREEN" && n % 3 === 0)) {
-          pool.push(n);
-        }
-      }
-      const counts89 = new Int16Array(50);
-      const from = Math.max(0, end - 89);
-      for (let k = from; k < end; k++) {
-        const bs = draws[k].balls;
-        for (let j = 0; j < bs.length; j++) counts89[bs[j]]++;
-      }
-      const ranked = [...pool].sort((a, b) => counts89[b] - counts89[a] || a - b);
-      const dropBall = ranked[0];
-      return pool.filter(b => b !== dropBall).sort((a, b) => a - b);
-    }
-
-    // Dragon 15 payouts: 0/1/2 -> 0x, 3 -> 1.50x, 4 -> 4.00x, 5 -> 50.00x, 6 -> 175.00x
-    function dragonPayout(hits) {
-      if (hits >= 6) return 175.0;
-      if (hits === 5) return 50.0;
-      if (hits === 4) return 4.0;
-      if (hits === 3) return 1.5;
-      return 0;
-    }
-
-    function colGapBehindRivals(draws, end, W, col) {
-      const targetSum = sumColWin(draws, end, W, col);
-      let minRivalSum = Infinity;
-      for (const other of COLS) {
-        if (other !== col) {
-          const s = sumColWin(draws, end, W, other);
-          if (s < minRivalSum) minRivalSum = s;
-        }
-      }
-      return minRivalSum - targetSum;
-    }
-
-    function pickBestColour(candidates, tieBreaker) {
-      if (!candidates.length) return null;
-      candidates.sort(tieBreaker);
-      return candidates[0].col;
-    }
-
-    function scanExhaustionBalls(draws, end, { minStreak = 1, h12Min = null, h24Min = null, h24Max = null, h55Min = null, h89Min = null, allowedBalls = null }) {
-      const pool = allowedBalls || Array.from({ length: 49 }, (_, idx) => idx + 1);
-      const quals = [];
-      for (const b of pool) {
-        const st = ballStreak(draws, end, b);
-        if (st < minStreak) continue;
-        if (h12Min !== null && ballHits(draws, end, 12, b) < h12Min) continue;
-        const h24 = (h24Min !== null || h24Max !== null) ? ballHits(draws, end, 24, b) : 0;
-        if (h24Min !== null && h24 < h24Min) continue;
-        if (h24Max !== null && h24 > h24Max) continue;
-        if (h55Min !== null && ballHits(draws, end, 55, b) < h55Min) continue;
-        if (h89Min !== null && ballHits(draws, end, 89, b) < h89Min) continue;
-        quals.push({ ball: b, streak: st, h24 });
-      }
-      quals.sort((a, b) => b.streak - a.streak || b.h24 - a.h24 || a.ball - b.ball);
-      return quals;
-    }
-
-    // All 17 Verified Strategies in All-Time Composite Rank Order
-    const STRATEGIES = [
-      {
-        id: "wincol_cold_snap", rank: 1, name: "#4 Winning Colour Cold Snap (3.80×)", category: "Total Colour",
-        isDragon: false, isBZ2: false, minDraws: 8, picks: 1, odds: 3.8, bestMode: "maxwin", compPct: 1.0, norm100: 10900,
-        verifiedLabel: "661 plays · 29.80% WR (+5.20% edge) · +13.25% Flat ROI · Max 12L [SAFE]",
-        mw: { type: "linear_step_eq", basePct: 1.5, stepAdd: 0.5, maxCapL: 4 },
-        turbo: { type: "hybrid_surge", basePct: 2.0, rec1Mult: 2.5, cold2Mult: 0.7, winAdd: 0.35, maxWinBoost: 4 },
-        eval: (draws, end) => {
-          if (end < 8) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s5: sumColWin(draws, end, 5, c),
-            mw: streakTailIdx(draws, end, d => d.winCol !== c),
-            prev: last[c],
-          })).filter(x => x.s5 <= 5 && x.mw >= 8 && x.prev <= 1);
-          const pickCol = pickBestColour(cands, (a, b) => a.s5 - b.s5 || b.mw - a.mw || a.prev - b.prev);
-          if (!pickCol) return null;
-          return { pick: `WinCol ${pickCol}`, mult: d => d.winCol === pickCol ? 3.8 : 0 };
-        },
-      },
-      {
-        id: "betzero4_quad_exhaust", rank: 2, name: "#16 Bet Zero 4 Quad Exhaustion (1.65×)", category: "Bet Zero 4",
-        isDragon: false, isBZ2: false, minDraws: 55, picks: 1, odds: 1.65, bestMode: "turbo", compPct: 4.5, norm100: 3500,
-        verifiedLabel: "156 plays · 71.15% WR (+12.90% edge) · +17.40% Flat ROI · Max 3L [SAFE]",
-        mw: { type: "hybrid_surge", basePct: 5.0, rec1Mult: 1.5, cold2Mult: 0.75, winAdd: 0.5, maxWinBoost: 3 },
-        turbo: { type: "paroli_eq", basePct: 8.0, mult: 2.0, capW: 3 },
-        eval: (draws, end) => {
-          if (end < 55) return null;
-          const quals = scanExhaustionBalls(draws, end, { minStreak: 1, h12Min: 2, h24Min: 4, h24Max: 6, h55Min: 8 });
-          if (quals.length < 4 || quals[0].streak < 3) return null;
-          const picked = quals.slice(0, 4).map(x => x.ball);
-          return { pick: `BZ4 [${picked.join(", ")}]`, balls: picked, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.65 : 0 };
-        },
-      },
-      {
-        id: "rb4_hot_surge", rank: 3, name: "#11 Rainbow 4+ Hot Surge (12.00×)", category: "Rainbow 4+",
-        isDragon: false, isBZ2: false, minDraws: 12, picks: 1, odds: 12.0, bestMode: "maxwin", compPct: 0.75, norm100: 4950,
-        verifiedLabel: "574 plays · 12.37% WR (+4.44% edge) · +48.43% Flat ROI · Max 25L [SAFE]",
-        mw: { type: "hybrid_surge", basePct: 0.75, rec1Mult: 1.5, cold2Mult: 0.75, winAdd: 0.25, maxWinBoost: 4 },
-        turbo: { type: "rebound_eq", basePct: 0.6, mult: 1.75, capL: 2 },
-        eval: (draws, end) => {
-          if (end < 12) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s10: sumColWin(draws, end, 10, c),
-            s12: sumColWin(draws, end, 12, c),
-            m4: streakTailIdx(draws, end, d => d[c] < 4),
-            prev: last[c],
-          })).filter(x => x.s10 >= 23 && x.s12 >= 27 && x.m4 >= 14 && x.prev >= 1);
-          const pickCol = pickBestColour(cands, (a, b) => b.s10 - a.s10 || b.s12 - a.s12 || b.m4 - a.m4);
-          if (!pickCol) return null;
-          return { pick: `RB4+ ${pickCol}`, mult: d => d[pickCol] >= 4 ? 12.0 : 0 };
-        },
-      },
-      {
-        id: "betzero3_daytime_banker", rank: 4, name: "#17 Bet Zero 3 Daytime Banker (1.45×)", category: "Bet Zero 3",
-        isDragon: false, isBZ2: false, minDraws: 90, picks: 1, odds: 1.45, bestMode: "maxwin", compPct: 4.0, norm100: 4600,
-        verifiedLabel: "817 plays · 73.68% WR (+6.70% edge) · +6.84% Flat ROI · Max 4L [SAFE]",
-        mw: { type: "oscars_eq", basePct: 0.5, maxUnits: 6 },
-        turbo: { type: "hybrid_surge", basePct: 4.0, rec1Mult: 3.0, cold2Mult: 0.75, winAdd: 0.45, maxWinBoost: 3 },
-        eval: (draws, end) => {
-          if (end < 90) return null;
-          const quals = scanExhaustionBalls(draws, end, { minStreak: 1, h24Min: 4, h24Max: 6, h55Min: 7 });
-          if (quals.length < 3 || quals[0].streak < 3) return null;
-          const picked = quals.slice(0, 3).map(x => x.ball);
-          return { pick: `BZ3 Daytime [${picked.join(", ")}]`, balls: picked, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.45 : 0 };
-        },
-      },
-      {
-        id: "dragon_turbo_apex_15", rank: 5, name: "#15 Dragon 15 Aggressive Apex (1.5×–175×)", category: "Dragon 15",
-        isDragon: true, isBZ2: false, minDraws: 89, picks: 1, odds: 1.5, bestMode: "turbo", compPct: 0.25, norm100: 3500,
-        verifiedLabel: "436 plays · 28.90% 3+ WR (+3.19% edge) · +70.64% Flat ROI · Max 13L [SAFE]",
-        mw: { type: "dd_ratchet", basePct: 0.75, ddTrig: 12, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
-        turbo: { type: "hybrid_surge", basePct: 1.0, rec1Mult: 2.5, cold2Mult: 0.7, winAdd: 0.45, maxWinBoost: 4 },
-        eval: (draws, end) => {
-          if (end < 89) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s8: sumColWin(draws, end, 8, c),
-            s21: sumColWin(draws, end, 21, c),
-            gap8: colGapBehindRivals(draws, end, 8, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.s8 <= 10 && x.s21 <= 32 && x.gap8 >= 3 && x.m3 >= 2 && x.prev <= 1);
-          const pickCol = pickBestColour(cands, (a, b) => a.s8 - b.s8 || a.s21 - b.s21 || b.m3 - a.m3 || a.prev - b.prev);
-          if (!pickCol) return null;
-          const balls15 = dragon15PickIdx(draws, end, pickCol);
-          return { pick: `D15 ${pickCol} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
-        },
-      },
-      {
-        id: "dragon_cold_colour_15", rank: 6, name: "#1 Dragon 15 Cold Colour Bounce (1.5×–175×)", category: "Dragon 15",
-        isDragon: true, isBZ2: false, minDraws: 89, picks: 1, odds: 1.5, bestMode: "turbo", compPct: 0.5, norm100: 4400,
-        verifiedLabel: "360 plays · 27.78% 3+ WR (+2.07% edge) · +78.19% Flat ROI · Max 15L [SAFE]",
-        mw: { type: "pos_cycle_eq", basePct: 0.25, ladder: [1, 3, 2, 6] },
-        turbo: { type: "pos_cycle_eq", basePct: 0.75, ladder: [1, 3, 2, 6] },
-        eval: (draws, end) => {
-          if (end < 89) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s9: sumColWin(draws, end, 9, c),
-            s21: sumColWin(draws, end, 21, c),
-            gap9: colGapBehindRivals(draws, end, 9, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.s9 <= 11 && x.s21 <= 32 && x.gap9 >= 3 && x.m3 >= 2 && x.prev <= 1);
-          const pickCol = pickBestColour(cands, (a, b) => a.s9 - b.s9 || a.s21 - b.s21 || b.m3 - a.m3 || a.prev - b.prev);
-          if (!pickCol) return null;
-          const balls15 = dragon15PickIdx(draws, end, pickCol);
-          return { pick: `D15 ${pickCol} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
-        },
-      },
-      {
-        id: "dragon_6d_surge_15", rank: 7, name: "#3 Dragon 15 6-Draw Dual Surge (1.5×–175×)", category: "Dragon 15",
-        isDragon: true, isBZ2: false, minDraws: 89, picks: 1, odds: 1.5, bestMode: "turbo", compPct: 0.15, norm100: 3950,
-        verifiedLabel: "1,062 plays · 27.59% 3+ WR (+1.88% edge) · +31.45% Flat ROI · Max 14L [SAFE]",
-        mw: { type: "linear_step_eq", basePct: 0.1, stepAdd: 0.5, maxCapL: 4 },
-        turbo: { type: "paroli_eq", basePct: 0.35, mult: 2.0, capW: 3 },
-        eval: (draws, end) => {
-          if (end < 89) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s6: sumColWin(draws, end, 6, c),
-            s12: sumColWin(draws, end, 12, c),
-            gap6: colGapBehindRivals(draws, end, 6, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.s6 <= 7 && x.s12 <= 18 && x.gap6 >= 4 && x.m3 >= 2 && x.prev <= 1);
-          const pickCol = pickBestColour(cands, (a, b) => a.s6 - b.s6 || a.s12 - b.s12 || b.m3 - a.m3 || a.prev - b.prev);
-          if (!pickCol) return null;
-          const balls15 = dragon15PickIdx(draws, end, pickCol);
-          return { pick: `D15 ${pickCol} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
-        },
-      },
-      {
-        id: "dragon_12d_cycle_15", rank: 8, name: "#6 Dragon 15 12-Draw Cycle Bounce (1.5×–175×)", category: "Dragon 15",
-        isDragon: true, isBZ2: false, minDraws: 89, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 0.25, norm100: 8300,
-        verifiedLabel: "535 plays · 29.16% 3+ WR (+3.45% edge) · +23.08% Flat ROI · Max 22L [SAFE]",
-        mw: { type: "rebound_eq", basePct: 0.15, mult: 1.5, capL: 2 },
-        turbo: { type: "rebound_eq", basePct: 0.2, mult: 1.5, capL: 2 },
-        eval: (draws, end) => {
-          if (end < 89) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s12: sumColWin(draws, end, 12, c),
-            s24: sumColWin(draws, end, 24, c),
-            gap12: colGapBehindRivals(draws, end, 12, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.gap12 >= 4 && x.s24 <= 38 && x.m3 >= 6 && x.prev <= 1);
-          const pickCol = pickBestColour(cands, (a, b) => a.s12 - b.s12 || a.s24 - b.s24 || b.m3 - a.m3 || a.prev - b.prev);
-          if (!pickCol) return null;
-          const balls15 = dragon15PickIdx(draws, end, pickCol);
-          return { pick: `D15 ${pickCol} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
-        },
-      },
-      {
-        id: "dragon_cold_shield_15", rank: 9, name: "#7 Dragon 15 Cold Shield (1.5×–175×)", category: "Dragon 15",
-        isDragon: true, isBZ2: false, minDraws: 89, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 0.25, norm100: 4400,
-        verifiedLabel: "510 plays · 27.06% 3+ WR (+1.35% edge) · +21.86% Flat ROI · Max 15L [SAFE]",
-        mw: { type: "dd_ratchet", basePct: 0.75, ddTrig: 12, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
-        turbo: { type: "hybrid_surge", basePct: 2.0, rec1Mult: 2.5, cold2Mult: 0.65, winAdd: 0.45, maxWinBoost: 4 },
-        eval: (draws, end) => {
-          if (end < 89) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s8: sumColWin(draws, end, 8, c),
-            s15: sumColWin(draws, end, 15, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.s8 <= 9 && x.s15 <= 23 && x.m3 >= 3 && x.prev <= 1);
-          const pickCol = pickBestColour(cands, (a, b) => a.s8 - b.s8 || a.s15 - b.s15 || b.m3 - a.m3 || a.prev - b.prev);
-          if (!pickCol) return null;
-          const balls15 = dragon15PickIdx(draws, end, pickCol);
-          return { pick: `D15 ${pickCol} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
-        },
-      },
-      {
-        id: "dragon_4d_flash_15", rank: 10, name: "#2 Dragon 15 5-Draw Flash & 21d Check (1.5×–175×)", category: "Dragon 15",
-        isDragon: true, isBZ2: false, minDraws: 89, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 0.5, norm100: 2700,
-        verifiedLabel: "343 plays · 32.07% 3+ WR (+6.36% edge) · +49.71% Flat ROI · Max 11L [SAFE]",
-        mw: { type: "hybrid_surge", basePct: 0.5, rec1Mult: 1.5, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
-        turbo: { type: "paroli_eq", basePct: 0.75, mult: 2.0, capW: 3 },
-        eval: (draws, end) => {
-          if (end < 89) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s5: sumColWin(draws, end, 5, c),
-            s21: sumColWin(draws, end, 21, c),
-            gap5: colGapBehindRivals(draws, end, 5, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.s5 <= 5 && x.s21 <= 32 && x.gap5 >= 4 && x.m3 >= 2 && x.prev <= 1);
-          const pickCol = pickBestColour(cands, (a, b) => a.s5 - b.s5 || a.s21 - b.s21 || b.m3 - a.m3 || a.prev - b.prev);
-          if (!pickCol) return null;
-          const balls15 = dragon15PickIdx(draws, end, pickCol);
-          return { pick: `D15 ${pickCol} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
-        },
-      },
-      {
-        id: "rb2_vault_sniper", rank: 11, name: "#8 Rainbow 2+ Precision Vault (1.50×)", category: "Rainbow 2+",
-        isDragon: false, isBZ2: false, minDraws: 18, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 1.5, norm100: 16100,
-        verifiedLabel: "473 plays · 69.34% WR (+4.44% edge) · +4.02% Flat ROI · Max 4L [SAFE]",
-        mw: { type: "dd_ratchet", basePct: 2.0, ddTrig: 10, shieldMult: 0.4, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
-        turbo: { type: "dd_ratchet", basePct: 4.0, ddTrig: 24, shieldMult: 0.5, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
-        eval: (draws, end) => {
-          if (end < 18) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s8: sumColWin(draws, end, 8, c),
-            s18: sumColWin(draws, end, 18, c),
-            m2: streakTailIdx(draws, end, d => d[c] < 2),
-            prev: last[c],
-          })).filter(x => x.s8 <= 9 && x.s18 <= 27 && x.prev <= 2);
-          const pickCol = pickBestColour(cands, (a, b) => a.s8 - b.s8 || a.s18 - b.s18 || b.m2 - a.m2);
-          if (!pickCol) return null;
-          return { pick: `RB2+ ${pickCol}`, mult: d => d[pickCol] >= 2 ? 1.5 : 0 };
-        },
-      },
-      {
-        id: "dragon_quantum_vault_15", rank: 12, name: "#10 Dragon 15 Quantum Vault (1.5×–175×)", category: "Dragon 15",
-        isDragon: true, isBZ2: false, minDraws: 89, picks: 1, odds: 1.5, bestMode: "turbo", compPct: 0.25, norm100: 3950,
-        verifiedLabel: "459 plays · 28.76% 3+ WR (+3.05% edge) · +22.33% Flat ROI · Max 14L [SAFE]",
-        mw: { type: "hybrid_surge", basePct: 0.25, rec1Mult: 1.5, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
-        turbo: { type: "paroli_eq", basePct: 0.5, mult: 2.0, capW: 3 },
-        eval: (draws, end) => {
-          if (end < 89) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s6: sumColWin(draws, end, 6, c),
-            s18: sumColWin(draws, end, 18, c),
-            gap6: colGapBehindRivals(draws, end, 6, c),
-            m3: streakTailIdx(draws, end, d => d[c] < 3),
-            prev: last[c],
-          })).filter(x => x.s6 <= 7 && x.s18 <= 27 && x.gap6 >= 4 && x.m3 >= 3 && x.prev <= 1);
-          const pickCol = pickBestColour(cands, (a, b) => a.s6 - b.s6 || a.s18 - b.s18 || b.m3 - a.m3 || a.prev - b.prev);
-          if (!pickCol) return null;
-          const balls15 = dragon15PickIdx(draws, end, pickCol);
-          return { pick: `D15 ${pickCol} (15 Balls)`, balls: balls15, mult: d => dragonPayout(cntBalls(d.balls, b => balls15.includes(b))) };
-        },
-      },
-      {
-        id: "rb2_daily_bank_pro", rank: 13, name: "#9 Rainbow 2+ Daily Bank Pro (1.50×)", category: "Rainbow 2+",
-        isDragon: false, isBZ2: false, minDraws: 18, picks: 1, odds: 1.5, bestMode: "maxwin", compPct: 1.5, norm100: 48500,
-        verifiedLabel: "404 plays · 69.55% WR (+4.65% edge) · +4.33% Flat ROI · Max 5L [WARNING]",
-        mw: { type: "dd_ratchet", basePct: 2.0, ddTrig: 10, shieldMult: 0.4, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
-        turbo: { type: "paroli_eq", basePct: 2.0, mult: 2.0, capW: 2 },
-        eval: (draws, end) => {
-          if (end < 18) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s6: sumColWin(draws, end, 6, c),
-            s18: sumColWin(draws, end, 18, c),
-            m2: streakTailIdx(draws, end, d => d[c] < 2),
-            prev: last[c],
-          })).filter(x => x.s6 <= 6 && x.s18 <= 27 && x.prev <= 2);
-          const pickCol = pickBestColour(cands, (a, b) => a.s6 - b.s6 || a.s18 - b.s18 || b.m2 - a.m2);
-          if (!pickCol) return null;
-          return { pick: `RB2+ ${pickCol}`, mult: d => d[pickCol] >= 2 ? 1.5 : 0 };
-        },
-      },
-      {
-        id: "rb0_hot_exhaust", rank: 14, name: "#5 Rainbow 0 Hot Exhaust (12.00×)", category: "Rainbow 0",
-        isDragon: false, isBZ2: false, minDraws: 18, picks: 1, odds: 12.0, bestMode: "maxwin", compPct: 1.0, norm100: 4100,
-        verifiedLabel: "221 plays · 10.41% WR (+2.49% edge) · +24.89% Flat ROI · Max 23L [SAFE]",
-        mw: { type: "hybrid_surge", basePct: 1.0, rec1Mult: 1.5, cold2Mult: 0.75, winAdd: 0.25, maxWinBoost: 4 },
-        turbo: { type: "rebound_eq", basePct: 0.8, mult: 1.75, capL: 2 },
-        eval: (draws, end) => {
-          if (end < 18) return null;
-          const last = draws[end - 1];
-          const cands = COLS.map(c => ({
-            col: c,
-            s18: sumColWin(draws, end, 18, c),
-            m0: streakTailIdx(draws, end, d => d[c] > 0),
-            prev: last[c],
-          })).filter(x => x.s18 >= 48 && x.m0 >= 10 && x.prev >= 2);
-          const pickCol = pickBestColour(cands, (a, b) => b.s18 - a.s18 || b.m0 - a.m0 || b.prev - a.prev);
-          if (!pickCol) return null;
-          return { pick: `RB0 ${pickCol}`, mult: d => d[pickCol] === 0 ? 12.0 : 0 };
-        },
-      },
-      {
-        id: "betzero3_sum_fade", rank: 15, name: "#12 Bet Zero 3 Trio Ball Exhaustion (1.45×)", category: "Bet Zero 3",
-        isDragon: false, isBZ2: false, minDraws: 55, picks: 1, odds: 1.45, bestMode: "maxwin", compPct: 4.0, norm100: 734600,
-        verifiedLabel: "534 plays · 74.91% WR (+7.93% edge) · +8.61% Flat ROI · Max 7L [CRITICAL]",
-        mw: { type: "hybrid_surge", basePct: 3.0, rec1Mult: 1.25, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
-        turbo: { type: "dd_ratchet", basePct: 8.0, ddTrig: 24, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
-        eval: (draws, end) => {
-          if (end < 55) return null;
-          const quals = scanExhaustionBalls(draws, end, { minStreak: 1, h24Min: 4, h24Max: 6, h55Min: 8 });
-          if (quals.length < 3 || quals[0].streak < 3) return null;
-          const picked = quals.slice(0, 3).map(x => x.ball);
-          return { pick: `BZ3 Trio [${picked.join(", ")}]`, balls: picked, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.45 : 0 };
-        },
-      },
-      {
-        id: "betzero2_dual_exhaust", rank: 16, name: "#13 Bet Zero 2 Dual-Exhaustion Vault (1.25×)", category: "Bet Zero 2",
-        isDragon: false, isBZ2: true, minDraws: 89, picks: 1, odds: 1.25, bestMode: "maxwin", compPct: 3.5, norm100: 124900,
-        verifiedLabel: "197 plays · 85.28% WR (+8.49% edge) · +6.60% Flat ROI · Max 4L [CRITICAL]",
-        mw: { type: "pos_cycle_eq", basePct: 2.0, ladder: [1, 3, 2, 6] },
-        turbo: { type: "paroli_eq", basePct: 8.0, mult: 3.0, capW: 2 },
-        eval: (draws, end) => {
-          if (end < 89) return null;
-          const quals = scanExhaustionBalls(draws, end, { minStreak: 1, h12Min: 3, h24Min: 4, h24Max: 7, h55Min: 8, h89Min: 15 });
-          if (quals.length < 2 || quals[0].streak < 3) return null;
-          const picked = quals.slice(0, 2).map(x => x.ball);
-          return { pick: `BZ2 Dual [${picked.join(", ")}]`, balls: picked, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0 };
-        },
-      },
-      {
-        id: "betzero2_hotcol_exhaust", rank: 17, name: "#14 Bet Zero 2 Hot-Colour Vault (1.25×)", category: "Bet Zero 2",
-        isDragon: false, isBZ2: true, minDraws: 24, picks: 1, odds: 1.25, bestMode: "maxwin", compPct: 2.5, norm100: 4900,
-        verifiedLabel: "72 plays · 84.72% WR (+7.93% edge) · +5.90% Flat ROI · Max 2L [SAFE]",
-        mw: { type: "dd_ratchet", basePct: 3.0, ddTrig: 10, shieldMult: 0.5, rec1Mult: 1.25, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
-        turbo: { type: "regime_adapt", basePct: 5.0, hotAdd: 0.2, maxHotW: 3, coldMult: 0.7 },
-        eval: (draws, end) => {
-          if (end < 24) return null;
-          const hotCols = COLS.filter(c => sumColWin(draws, end, 6, c) >= 13);
-          if (hotCols.length !== 1) return null;
-          const hotCol = hotCols[0];
-          const targetRem = hotCol === "RED" ? 1 : hotCol === "BLUE" ? 2 : 0;
-          const allowed = [];
-          for (let n = 1; n <= 48; n++) if (n % 3 === targetRem) allowed.push(n);
-          const quals = scanExhaustionBalls(draws, end, { minStreak: 2, h24Min: 6, h24Max: 10, allowedBalls: allowed });
-          if (quals.length < 2) return null;
-          const picked = quals.slice(0, 2).map(x => x.ball);
-          return { pick: `BZ2 ${hotCol} [${picked.join(", ")}]`, balls: picked, mult: d => cntBalls(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0 };
-        },
-      },
-    ];
-
-    const QUICK5_IDS = new Set([
-      "betzero3_daytime_banker",
-      "betzero4_quad_exhaust",
-      "betzero2_dual_exhaust",
-      "rb2_vault_sniper",
-      "dragon_4d_flash_15",
-    ]);
-
-    function getVisibleStrategies() {
-      if (!allowedStrategyIds) return STRATEGIES;
-      const filtered = STRATEGIES.filter(s => allowedStrategyIds.has(s.id));
-      return filtered.length ? filtered : STRATEGIES;
-    }
-
-    function updateDaySessionUI() {
-      const btn = document.getElementById("day-session-btn");
-      const anchor = document.getElementById("day-session-anchor");
-      const summary = document.getElementById("day-session-summary");
-      btn.textContent = daySessionActive ? "Day Session: ON" : "Day Session: OFF";
-      btn.className = daySessionActive
-        ? "bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-extrabold px-3.5 py-1.5 rounded-xl transition"
-        : "bg-rose-900/70 hover:bg-rose-800 text-rose-200 border border-rose-700 text-xs font-bold px-3.5 py-1.5 rounded-xl transition";
-
-      if (daySessionActive && cachedAllChrono[daySessionStartIdx]) {
-        anchor.textContent = `Session Start: Draw #${cachedAllChrono[daySessionStartIdx].draw_id} (${getActiveChronoDraws().length.toLocaleString()} draws)`;
-      } else {
-        anchor.textContent = "Session Start Draw: Full History";
-      }
-
-      const activeSetLabel = !allowedStrategyIds
-        ? "All 17 Strategies"
-        : allowedStrategyIds.size === 1
-          ? "#17 Bet Zero 3 Daytime Banker Only"
-          : "Quick-Strike Top 5";
-      summary.innerHTML = `Active Roster: <b class="text-amber-300">${activeSetLabel}</b> · Turn <b>ON</b> for your daytime window, and <b>OFF</b> before sleeping so overnight missed draws are never mixed into your active session.`;
-    }
-
-    function toggleDaySession() {
-      if (!daySessionActive) {
-        daySessionActive = true;
-        daySessionStartIdx = cachedAllChrono.length;
-      } else {
-        daySessionActive = false;
-        daySessionStartIdx = 0;
-      }
-      updateDaySessionUI();
-      rebuildPrefixes();
-      refreshViews();
-    }
-
-    function setDaySessionPreset(preset) {
-      if (preset === "banker") {
-        allowedStrategyIds = new Set(["betzero3_daytime_banker"]);
-      } else if (preset === "quick5") {
-        allowedStrategyIds = new Set(QUICK5_IDS);
-      } else {
-        allowedStrategyIds = null;
-      }
-      rebuildStrategyDropdowns();
-      updateDaySessionUI();
-      refreshViews();
-    }
-
-    const MODE_NAMES = {
-      maxwin: "Max-Win Optimizer",
-      comp: "Compounding / Snowball",
-      turbo: "Aggressive Boost (Turbo)",
-      prog: "Progression Recovery",
-      flat: "Flat Staking",
-    };
-    const ALL_MODES = ["maxwin", "comp", "turbo", "prog", "flat"];
-    function fmtN(n) { return "₦" + Math.round(n).toLocaleString(); }
-
-    function getGuardrails() {
-      return {
-        maxPctStake: Math.max(0, parseFloat(document.getElementById("guard-max-pct-stake").value) || 0),
-        vaultSweepPct: Math.min(90, Math.max(0, parseFloat(document.getElementById("guard-vault-sweep").value) || 0)),
-        sessionTpAmt: Math.max(0, parseFloat(document.getElementById("guard-session-tp").value) || 0),
-      };
-    }
-
-    function getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit, maxPctStake = 0) {
-      const baseTicket = snapNearest(Math.max(50, baseBet));
-      if (mode === "flat") return { stakeTick: baseTicket, label: "Flat" };
-      if (mode === "prog") {
-        let tk = progTicket;
-        if (maxPctStake > 0) tk = Math.min(tk, Math.max(50, snapFloor(maxPctStake / s.picks)));
-        return { stakeTick: tk, label: s.isDragon ? `Dragon Step ${progStep}` : `Step ${progStep}` };
-      }
-      if (mode === "comp") {
-        let tk = Math.max(50, snapFloor((bankroll * (s.compPct / 100)) / s.picks));
-        if (maxPctStake > 0) tk = Math.min(tk, Math.max(50, snapFloor(maxPctStake / s.picks)));
-        return { stakeTick: tk, label: `${s.compPct}% Kelly` };
-      }
-
-      if (mode === "maxwin" || mode === "turbo") {
-        const mw = mode === "turbo" ? s.turbo : s.mw;
-        let desiredTotal = 0, label = "Base";
-        if (mw.type === "hwm_turbo") {
-          const lockedFloor = startBank + Math.max(0, peak - startBank) * (mw.lockPct / 100), cushion = Math.max(0, bankroll - lockedFloor);
-          desiredTotal = bankroll * (mw.basePct / 100) + cushion * (mw.cushPct / 100);
-          label = cushion > 0 ? "Cushion+" : "Floor";
-        } else {
-          let pct = mw.basePct;
-          if (mw.type === "rebound_eq") {
-            const k = Math.min(curL, mw.capL);
-            if (k > 0) { const m = Math.pow(mw.mult, k); pct = mw.basePct * m; label = `Bounce (${m.toFixed(2).replace(/\.00$/, "")}×)`; }
-          } else if (mw.type === "paroli_eq") {
-            const step = curW % mw.capW;
-            if (step > 0) { const m = Math.pow(mw.mult, step); pct = mw.basePct * m; label = `Press (${m.toFixed(2).replace(/\.00$/, "")}×)`; }
-          } else if (mw.type === "pos_cycle_eq") {
-            const m = mw.ladder[posIdx % mw.ladder.length]; pct = mw.basePct * m; label = `Ladder (${m}×)`;
-          } else if (mw.type === "oscars_eq") {
-            pct = mw.basePct * oscUnit; label = `O${oscUnit}u`;
-          } else if (mw.type === "dal_eq") {
-            pct = mw.basePct * dalUnits; label = `D${dalUnits}u`;
-          } else if (mw.type === "regime_adapt") {
-            if (curL >= 2) { pct = mw.basePct * mw.coldMult; label = `Cold (${mw.coldMult}×)`; }
-            else if (curW > 0) { const m = 1 + mw.hotAdd * Math.min(curW, mw.maxHotW); pct = mw.basePct * m; label = `Hot (${m.toFixed(2)}×)`; }
-          } else if (mw.type === "hybrid_surge") {
-            if (curL === 1) { pct = mw.basePct * mw.rec1Mult; label = `Bounce (${mw.rec1Mult}×)`; }
-            else if (curL >= 2) { pct = mw.basePct * mw.cold2Mult; label = `Shield (${mw.cold2Mult}×)`; }
-            else if (curW > 0) { const m = 1 + mw.winAdd * Math.min(curW, mw.maxWinBoost); pct = mw.basePct * m; label = `Surge (${m.toFixed(2)}×)`; }
-          } else if (mw.type === "dd_ratchet") {
-            const curDD = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
-            if (curDD >= mw.ddTrig) { pct = mw.basePct * mw.shieldMult; label = `DD-Lock (${mw.shieldMult}×)`; }
-            else if (curL === 1) { pct = mw.basePct * mw.rec1Mult; label = `Bounce (${mw.rec1Mult}×)`; }
-            else if (curL >= 2) { pct = mw.basePct * mw.cold2Mult; label = `Shield (${mw.cold2Mult}×)`; }
-            else if (curW === 0) { pct = mw.basePct; label = "Base (1×)"; }
-            else { const m = 1 + mw.winAdd * Math.min(curW, mw.maxWinBoost); pct = mw.basePct * m; label = `Surge (${m.toFixed(2)}×)`; }
-          } else if (mw.type === "linear_step_eq") {
-            const m = 1 + Math.min(curL, mw.maxCapL) * mw.stepAdd; pct = mw.basePct * m; label = curL > 0 ? `Dip (${m.toFixed(1)}×)` : "Base";
-          }
-          desiredTotal = bankroll * (pct / 100);
-        }
-        let snapped = snapNearest(desiredTotal / s.picks);
-        if (maxPctStake > 0) snapped = Math.min(snapped, Math.max(50, snapFloor(maxPctStake / s.picks)));
-        const safeCap = Math.max(50, snapFloor((bankroll * 0.55) / s.picks));
-        const capAff = snapFloor(bankroll / s.picks);
-        return { stakeTick: capAff >= 50 ? Math.min(capAff, safeCap, snapped) : snapped, label };
-      }
-      return { stakeTick: baseTicket, label: "Base" };
-    }
-
-    function nextDragonProgTicket(baseTicket, progStep) {
-      return Math.max(baseTicket, snapCeil(baseTicket * Math.min(6.0, 1.0 + 0.5 * Math.floor((progStep - 1) / 2))));
-    }
-
-    function nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery) {
-      if (s.isDragon) return nextDragonProgTicket(baseTicket, progStep);
-      const effOdds = s.odds / s.picks;
-      const targetProfit = baseTicket * s.picks;
-      let recL = 1, recP = 1;
-      if (smartRecovery) {
-        const dd = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
-        if (dd <= 5) { recL = 1.0; recP = 1.0; }
-        else if (dd <= 15) { recL = 0.65; recP = 0.5; }
-        else if (dd <= 30) { recL = 0.4; recP = 0.25; }
-        else { recL = 0.2; recP = 0.0; }
-      }
-      const rawNeeded = (cumLoss * recL + targetProfit * recP) / Math.max(0.15, effOdds - 1);
-      let nextTick = Math.max(baseTicket, snapCeil(Math.ceil(rawNeeded) / s.picks));
-      if (smartRecovery) {
-        nextTick = Math.min(nextTick, Math.max(baseTicket, snapFloor(Math.min(0.25 * bankroll, 0.15 * startBank) / s.picks)));
-      }
-      return nextTick;
-    }
-
-    function simulateStrategy(s, drawsChrono, mode, startBank, baseBet, smartRecovery, collectLogs = true, guardrails = getGuardrails()) {
-      const baseTicket = snapNearest(Math.max(50, baseBet));
-      const maxDDAllowed = mode === "turbo"
-        ? (s.isBZ2 ? 56.0 : 68.0)
-        : (s.isBZ2 ? 16.5 : 28.5);
-      let bankroll = startBank, peak = startBank, vaultAmt = 0, vaultSweptAt15x = false;
-      let maxDD = 0, bets = 0, wins = 0, losses = 0, maxW = 0, maxL = 0, curW = 0, curL = 0, busted = false, tpHit = false;
-      let cumLoss = 0, progStep = 1, progTicket = baseTicket, dalUnits = 1, posIdx = 0, oscUnit = 1, oscPnl = 0;
-      const activeCfg = mode === "turbo" ? s.turbo : s.mw, logs = [];
-
-      for (let i = 0; i < drawsChrono.length; i++) {
-        if (guardrails.sessionTpAmt > 0 && (bankroll + vaultAmt - startBank) >= guardrails.sessionTpAmt) {
-          tpHit = true;
-          break;
-        }
-        const d = drawsChrono[i], sig = s.eval(drawsChrono, i);
-        if (sig && !busted) {
-          const stInfo = getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit, guardrails.maxPctStake);
-          let stakeTick = stInfo.stakeTick, totalStake = stakeTick * s.picks;
-          if (totalStake > bankroll) {
-            const maxAff = snapFloor(bankroll / s.picks);
-            if (maxAff < 50) busted = true; else { stakeTick = maxAff; totalStake = stakeTick * s.picks; }
-          }
-          if (!busted) {
-            bets++; bankroll -= totalStake;
-            const m = sig.mult(d), won = m > 0, payout = totalStake * m, roundPnl = payout - totalStake;
-            bankroll += payout;
-            if (won) {
-              wins++; curW++; curL = 0; maxW = Math.max(maxW, curW);
-              dalUnits = Math.max(1, dalUnits - 1); posIdx = (posIdx + 1) % (activeCfg.ladder ? activeCfg.ladder.length : 1);
-              if (mode === "prog") {
-                if (s.isDragon || !smartRecovery || roundPnl >= cumLoss) { cumLoss = 0; progStep = 1; progTicket = baseTicket; }
-                else { cumLoss = Math.max(0, cumLoss - roundPnl); progStep = Math.max(1, progStep - 1); progTicket = nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery); }
-              } else if ((mode === "maxwin" || mode === "turbo") && activeCfg.type === "oscars_eq") {
-                oscPnl += roundPnl; const unitGoal = 0.8 * snapNearest(Math.max(50, bankroll * (activeCfg.basePct / 100)));
-                if (oscPnl >= unitGoal) { oscUnit = 1; oscPnl = 0; } else oscUnit = Math.min(activeCfg.maxUnits, oscUnit + 1);
-              }
-            } else {
-              losses++; curL++; curW = 0; maxL = Math.max(maxL, curL);
-              dalUnits = Math.min(activeCfg.maxUnits || 1, dalUnits + 1); posIdx = 0;
-              if (mode === "prog") { cumLoss += Math.abs(roundPnl); progStep++; progTicket = nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery); }
-              else if ((mode === "maxwin" || mode === "turbo") && activeCfg.type === "oscars_eq") oscPnl += roundPnl;
-            }
-            if (bankroll > peak) peak = bankroll;
-            if (guardrails.vaultSweepPct > 0 && !vaultSweptAt15x && bankroll >= startBank * 1.5) {
-              const gains = Math.max(0, bankroll - startBank);
-              const sweep = gains * (guardrails.vaultSweepPct / 100);
-              vaultAmt += sweep;
-              bankroll -= sweep;
-              vaultSweptAt15x = true;
-            }
-            const ddNow = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
-            if (ddNow > maxDD) maxDD = ddNow;
-            if (collectLogs) logs.push({ id: d.draw_id, pick: sig.pick, stateLabel: stInfo.label, stakeTick, totalStake, won, multHit: m, pnl: roundPnl, bal: bankroll, vault: vaultAmt, streak: won ? `${curW}W` : `${curL}L` });
-          }
-        }
-      }
-
-      const nextSig = s.eval(drawsChrono, drawsChrono.length);
-      const nextInfo = busted ? { stakeTick: 0, label: "Busted" } : tpHit ? { stakeTick: 0, label: "TP Locked" } : getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit, guardrails.maxPctStake);
-      let nextTickStake = nextInfo.stakeTick, nextTotalStake = Math.min(snapFloor(bankroll / s.picks) * s.picks, nextTickStake * s.picks);
-      if (nextTotalStake < 50 * s.picks) { nextTickStake = 0; nextTotalStake = 0; }
-
-      let ifWinStake = 0, ifLossStake = 0;
-      if (!busted && !tpHit && nextTotalStake >= 50 * s.picks) {
-        const effOdds = (s.isDragon ? 1.5 : s.odds) / s.picks, winBal = bankroll - nextTotalStake + nextTotalStake * effOdds;
-        const winPeak = Math.max(peak, winBal), winPnl = nextTotalStake * (effOdds - 1);
-        const winProgStep = (s.isDragon || !smartRecovery || winPnl >= cumLoss) ? 1 : Math.max(1, progStep - 1);
-        const winProg = (mode === "prog" && !s.isDragon && smartRecovery && winPnl < cumLoss) ? nextProgTicket(s, baseTicket, winBal, winPeak, startBank, cumLoss - winPnl, winProgStep, true) : baseTicket;
-        const winOsc = ((mode === "maxwin" || mode === "turbo") && activeCfg.type === "oscars_eq") ? Math.min(activeCfg.maxUnits, oscUnit + 1) : oscUnit;
-        ifWinStake = getStakeAndLabel(s, mode, winBal, winPeak, startBank, baseBet, winProg, winProgStep, curW + 1, 0, Math.max(1, dalUnits - 1), (posIdx + 1) % (activeCfg.ladder ? activeCfg.ladder.length : 1), winOsc, guardrails.maxPctStake).stakeTick * s.picks;
-        const lossBal = bankroll - nextTotalStake, lossProgStep = progStep + 1;
-        const lossProg = mode === "prog" ? nextProgTicket(s, baseTicket, lossBal, peak, startBank, cumLoss + nextTotalStake, lossProgStep, smartRecovery) : baseTicket;
-        ifLossStake = getStakeAndLabel(s, mode, lossBal, peak, startBank, baseBet, lossProg, lossProgStep, 0, curL + 1, Math.min(activeCfg.maxUnits || 1, dalUnits + 1), 0, oscUnit, guardrails.maxPctStake).stakeTick * s.picks;
-      }
-
-      const totalEquity = bankroll + vaultAmt;
-      const roi = ((totalEquity - startBank) / startBank) * 100;
-      const winRate = bets > 0 ? (wins / bets) * 100 : 0;
-      const curDD = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
-      return { mode, bets, wins, losses, winRate, maxW, maxL, curW, curL, maxDD, maxDDAllowed, curDD, busted, tpHit, finalBank: bankroll, vaultAmt, totalEquity, roi, logs: collectLogs ? [...logs].reverse() : [], nextSig, nextState: nextInfo.label, nextTickStake, nextTotalStake, ifWinStake, ifLossStake };
-    }
-
-    const advSel = document.getElementById("adv-strat"), btSel = document.getElementById("st-id");
-    function rebuildStrategyDropdowns() {
-      const visible = getVisibleStrategies();
-      const curAdv = advSel.value, curBt = btSel.value;
-      advSel.innerHTML = ""; btSel.innerHTML = "";
-      visible.forEach(s => {
-        const o1 = document.createElement("option"); o1.value = s.id; o1.textContent = s.name; advSel.appendChild(o1);
-        const o2 = document.createElement("option"); o2.value = s.id; o2.textContent = s.name; btSel.appendChild(o2);
-      });
-      if (visible.some(x => x.id === curAdv)) advSel.value = curAdv;
-      if (visible.some(x => x.id === curBt)) btSel.value = curBt;
-      document.getElementById("board-heading").textContent = `All ${visible.length} Active Verified Strategies Control Board`;
-      document.getElementById("bt-heading").textContent = `Verify & Rank All ${visible.length} Verified Strategies`;
-      document.getElementById("bt-rank-btn").textContent = `Rank All ${visible.length} Now`;
-    }
-    rebuildStrategyDropdowns();
-
-    function getGlobalInputs() {
-      return {
-        bank: Math.max(50, parseFloat(document.getElementById("st-bank").value) || 500000),
-        base: Math.max(50, parseFloat(document.getElementById("st-base").value) || 500),
-        modeSel: document.getElementById("st-mode").value,
-        smart: document.getElementById("st-smart").value === "true",
-      };
-    }
-    function resolveMode(s, modeSel) { return modeSel === "auto" ? s.bestMode : modeSel; }
-
-    function switchTab(tab) {
-      ["advisor", "backtest", "draws"].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById(`tab-btn-${t}`);
-        btn.className = t === tab
-          ? "py-2.5 px-3 rounded-xl bg-amber-500 text-black shadow transition"
-          : "py-2.5 px-3 rounded-xl text-slate-300 hover:bg-slate-800/70 transition";
-      });
-    }
-
-    function setLedgerFilter(f) {
-      ledgerFilter = f;
-      ["all", "win", "loss"].forEach(x => {
-        document.getElementById(`flt-${x}`).className = x === f
-          ? "px-3 py-1 rounded-lg bg-slate-700 font-bold text-white"
-          : `px-3 py-1 rounded-lg ${x === "win" ? "text-emerald-400" : x === "loss" ? "text-rose-400" : "text-slate-300"}`;
-      });
-      refreshAdvisor();
-    }
-
-    function selectFromBoard(id) {
-      advSel.value = id;
-      refreshAdvisor();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function refreshAdvisor() {
-      const drawsPool = getActiveChronoDraws();
-      const { bank, base, modeSel, smart } = getGlobalInputs();
-      const guardrails = getGuardrails();
-      const visible = getVisibleStrategies();
-      const s = visible.find(x => x.id === advSel.value) || visible[0];
-      const mode = resolveMode(s, modeSel);
-      document.getElementById("adv-pool").textContent = `${drawsPool.length.toLocaleString()} draws${daySessionActive ? " · Day Session" : ""}`;
-      const card = document.getElementById("adv-next-card"), ledgerBox = document.getElementById("adv-ledger");
-      if (drawsPool.length < 10) {
-        card.innerHTML = `<p class="text-slate-400">Waiting for saved draws...</p>`;
-        ledgerBox.innerHTML = "";
-        return;
-      }
-      const res = simulateStrategy(s, drawsPool, mode, bank, base, smart, true, guardrails);
-      const needsMin = drawsPool.length < s.minDraws;
-      let badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-bold">STANDBY</span>`;
-      if (needsMin) badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-amber-900/70 text-amber-300 font-bold">NEED ${s.minDraws}+ DRAWS</span>`;
-      else if (res.busted) badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-rose-700 text-white font-bold">BUSTED</span>`;
-      else if (res.tpHit) badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-sky-700 text-white font-bold">TAKE PROFIT HIT</span>`;
-      else if (res.nextSig) badgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-black font-extrabold">BET NOW</span>`;
-
-      const pickTxt = res.nextSig ? res.nextSig.pick : (needsMin ? `Need ${s.minDraws} draws (have ${drawsPool.length})` : "No trigger on latest draw");
-      const ballChips = res.nextSig && res.nextSig.balls
-        ? `<div class="flex flex-wrap gap-1.5 pt-2">${res.nextSig.balls.map(b => `<span class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs ${colorBadge[classifyBall(b)]}">${b}</span>`).join("")}</div>`
-        : "";
-
-      card.innerHTML = `
-        <div class="flex flex-wrap justify-between items-center gap-3 p-4 rounded-xl border ${res.nextSig ? "bg-emerald-950/25 border-emerald-500/60" : "bg-slate-950/60 border-slate-800"}">
-          <div class="space-y-1.5">
-            <div class="flex flex-wrap items-center gap-2">
-              ${badgeHtml}
-              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">${s.category}</span>
-              <span class="text-slate-400">${MODE_NAMES[mode]} · <b class="text-sky-300">${res.nextState}</b></span>
-            </div>
-            <p class="text-sm font-bold text-white">Next Pick: <span class="text-amber-300">${pickTxt}</span></p>
-            <p class="text-[11px] text-slate-400">${s.verifiedLabel}</p>
-            ${ballChips}
+    <!-- SPACE 1: NEXT DRAW STAKE ADVISOR -->
+    <section id="sp-advisor" class="space-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Next Draw Stake Advisor</div>
+            <div class="muted" id="adv-pool">Loading draw pool...</div>
           </div>
-          <div class="bg-slate-900/90 px-4 py-2.5 rounded-xl border border-slate-800 text-left md:text-right min-w-[140px]">
-            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Stake Next Draw</p>
-            <p class="text-xl font-black font-mono mt-0.5 ${res.nextSig ? "text-emerald-400" : "text-slate-500"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</p>
+          <button class="btn primary" onclick="refreshAdvisor()">Re-Evaluate Next Draw</button>
+        </div>
+
+        <div class="grid-sim">
+          <div class="field">
+            <label>Strategy</label>
+            <select id="adv-strat" onchange="refreshAdvisor()"></select>
+          </div>
+          <div class="field">
+            <label>Bankroll (₦)</label>
+            <input type="number" id="st-bank" value="30000" step="500" onchange="refreshAdvisor()" />
+          </div>
+          <div class="field">
+            <label>Base Ticket (₦)</label>
+            <input type="number" id="st-base" value="100" step="50" onchange="refreshAdvisor()" />
+          </div>
+          <div class="field">
+            <label>Staking Mode</label>
+            <select id="st-mode" onchange="refreshAdvisor()">
+              <option value="auto" selected>Auto (Best)</option>
+              <option value="maxwin">Max Win</option>
+              <option value="turbo">Turbo</option>
+              <option value="flat">Flat</option>
+              <option value="dalembert">D'Alembert</option>
+              <option value="oscar">Oscar's Grind</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Pool Limit</label>
+            <select id="st-pool" onchange="refreshAdvisor()">
+              <option value="150">Last 150</option>
+              <option value="300" selected>Last 300</option>
+              <option value="500">Last 500</option>
+              <option value="1000">Last 1,000</option>
+              <option value="5000">All Loaded</option>
+            </select>
           </div>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-[11px] text-slate-400">Simulated Equity</p><p class="font-bold font-mono text-sm mt-0.5 ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.totalEquity)} (${res.roi >= 0 ? "+" : ""}${res.roi.toFixed(1)}%)</p></div>
-          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-[11px] text-slate-400">Record &amp; Win Rate</p><p class="font-bold text-sm mt-0.5">${res.wins}W / ${res.losses}L <span class="text-slate-400 text-xs">(${res.winRate.toFixed(1)}%)</span></p></div>
-          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-[11px] text-slate-400">If Next WINS → Stake</p><p class="font-bold font-mono text-sm mt-0.5 text-emerald-400">${fmtN(res.ifWinStake)}</p></div>
-          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-[11px] text-slate-400">If Next LOSSES → Stake</p><p class="font-bold font-mono text-sm mt-0.5 text-amber-400">${fmtN(res.ifLossStake)}</p></div>
-        </div>
-        <div class="flex flex-wrap gap-3 text-[11px] text-slate-400 bg-slate-950/50 px-3 py-2 rounded-xl border border-slate-800/70">
-          <span>Current Streak: <b class="text-slate-200">${res.curW > 0 ? res.curW + "W" : res.curL + "L"}</b></span>
-          <span>•</span>
-          <span>Max Streaks: <b class="text-slate-200">${res.maxW}W / ${res.maxL}L</b></span>
-          <span>•</span>
-          <span>Drawdown: <b class="text-slate-200">${res.curDD.toFixed(1)}%</b> (Max <b class="text-amber-300">${res.maxDD.toFixed(1)}%</b> / Cap ${res.maxDDAllowed}%)</span>
-          ${res.vaultAmt > 0 ? `<span>•</span><span>Vault Locked: <b class="text-emerald-300">${fmtN(res.vaultAmt)}</b></span>` : ""}
-        </div>
-      `;
 
-      const rows = res.logs.filter(r => ledgerFilter === "win" ? r.won : ledgerFilter === "loss" ? !r.won : true);
-      ledgerBox.innerHTML = rows.length === 0
-        ? `<p class="text-slate-500 text-xs p-4">No matching triggered draws yet.</p>`
-        : `<table class="w-full text-left text-xs"><thead class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0"><tr><th class="p-2.5">Draw</th><th class="p-2.5">Pick / State</th><th class="p-2.5">Stake</th><th class="p-2.5">Outcome</th><th class="p-2.5">P/L</th><th class="p-2.5">Balance</th></tr></thead>
-          <tbody class="divide-y divide-slate-800/80">${rows.map(r => `<tr class="${r.won ? "bg-emerald-950/15" : "bg-rose-950/10"}"><td class="p-2.5 font-mono text-slate-300">#${r.id}</td><td class="p-2.5">${r.pick}<br><span class="text-[10px] text-sky-400">${r.stateLabel}</span></td><td class="p-2.5 font-mono">${fmtN(r.totalStake)}</td><td class="p-2.5 font-bold ${r.won ? "text-emerald-400" : "text-rose-400"}">${r.won ? `WIN ${r.multHit}×` : "LOSS"} (${r.streak})</td><td class="p-2.5 font-mono font-semibold ${r.pnl >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.pnl >= 0 ? "+" : ""}${fmtN(r.pnl)}</td><td class="p-2.5 font-mono">${fmtN(r.bal)}</td></tr>`).join("")}</tbody></table>`;
+        <div id="adv-next-card" class="advisor-box">Evaluating next draw...</div>
+      </div>
+    </section>
+
+    <!-- SPACE 2: DRAW-BY-DRAW EXECUTION LEDGER -->
+    <section id="sp-ledger" class="space-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Draw-by-Draw Execution Ledger</div>
+            <div class="muted" id="ledger-subtitle">Simulated trades on active pool</div>
+          </div>
+          <div class="filter-pills">
+            <button id="flt-all" class="chip active" onclick="setLedgerFilter('all')">All</button>
+            <button id="flt-win" class="chip" onclick="setLedgerFilter('win')">Wins</button>
+            <button id="flt-loss" class="chip" onclick="setLedgerFilter('loss')">Losses</button>
+          </div>
+        </div>
+        <div id="adv-ledger" class="table-wrap">Loading ledger...</div>
+      </div>
+    </section>
+
+    <!-- SPACE 3: FULL BACKTESTER & RANKING -->
+    <section id="sp-backtest" class="space-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Backtester & Strategy Ranking</div>
+            <div class="muted">Test a single strategy or rank all strategies on your synced draws</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn primary" onclick="verifySelected()">Verify Selected</button>
+            <button class="btn indigo" onclick="scanAllStrategies()">Rank All Strategies</button>
+          </div>
+        </div>
+
+        <div class="grid-sim">
+          <div class="field">
+            <label>Target Strategy</label>
+            <select id="bt-strat"></select>
+          </div>
+          <div class="field">
+            <label>Test Bankroll (₦)</label>
+            <input type="number" id="bt-bank" value="30000" step="500" />
+          </div>
+          <div class="field">
+            <label>Test Base Ticket (₦)</label>
+            <input type="number" id="bt-base" value="100" step="50" />
+          </div>
+          <div class="field">
+            <label>Pool Sample</label>
+            <select id="bt-pool">
+              <option value="200">Last 200</option>
+              <option value="500" selected>Last 500</option>
+              <option value="1500">Last 1,500</option>
+              <option value="5000">All Loaded</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="st-results" class="result-box" style="display:none;"></div>
+        <div id="all-results" class="result-box" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- SPACE 4: LIVE DRAWS & HISTORY -->
+    <section id="sp-draws" class="space-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Latest Draw — <span id="latest-draw-id">#---</span></div>
+            <div class="muted" id="latest-meta">Waiting for draw feed...</div>
+          </div>
+          <button class="btn primary" onclick="forceReloadDraws()">Reload Feed</button>
+        </div>
+        <div id="latest-balls" class="balls-row"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Draw</th>
+                <th>Balls</th>
+                <th>Sum</th>
+                <th>Hi/Lo</th>
+                <th>Win Colour</th>
+                <th>Even/Odd</th>
+              </tr>
+            </thead>
+            <tbody id="draws-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+  const COLS = ["RED", "GREEN", "BLUE"];
+  let cachedAllChrono = [];
+  let ledgerFilter = "all";
+
+  function snapNearest(x) {
+    if (x < 62.5) return 50;
+    if (x < 87.5) return 75;
+    if (x < 125) return 100;
+    return Math.max(100, Math.round(x / 50) * 50);
+  }
+
+  function fmtN(n) {
+    return "₦" + Math.round(Number(n || 0)).toLocaleString();
+  }
+
+  function classifyBall(b) {
+    if (b === 49) return "Special49";
+    const mod = ((b - 1) % 3);
+    return mod === 0 ? "RED" : mod === 1 ? "GREEN" : "BLUE";
+  }
+
+  function enrichDraw(d) {
+    const balls = (d.balls || []).map(Number);
+    const colCounts = { RED: 0, GREEN: 0, BLUE: 0 };
+    for (const b of balls) {
+      const c = classifyBall(b);
+      if (colCounts[c] !== undefined) colCounts[c]++;
     }
+    return {
+      ...d,
+      balls,
+      RED: colCounts.RED,
+      GREEN: colCounts.GREEN,
+      BLUE: colCounts.BLUE,
+    };
+  }
 
-    function refreshAllBoard() {
-      const drawsPool = getActiveChronoDraws();
-      const board = document.getElementById("all-board");
-      if (drawsPool.length < 10) {
-        board.innerHTML = `<p class="text-slate-500 text-xs p-2">Waiting for draws...</p>`;
-        return;
+  const STRATEGIES = [
+    {
+      id: "rb2_sniper", name: "Rainbow 2+ Sniper (1.50x)", market: "Rainbow 2+", odds: 1.5, minDraws: 12,
+      eval: (draws, end) => {
+        if (end < 12) return null;
+        const recent = draws.slice(end - 8, end);
+        const pick = COLS.slice().sort((a, b) => {
+          const ca = recent.reduce((s, x) => s + (x[a] >= 2 ? 1 : 0), 0);
+          const cb = recent.reduce((s, x) => s + (x[b] >= 2 ? 1 : 0), 0);
+          return ca - cb;
+        })[0];
+        return { pick: `RB2+ ${pick}`, mult: d => (d[pick] >= 2 ? 1.5 : 0) };
       }
-      const { bank, base, modeSel, smart } = getGlobalInputs();
-      const guardrails = getGuardrails();
-      const visible = getVisibleStrategies();
-      const items = visible.map(s => {
-        const mode = resolveMode(s, modeSel);
-        return { s, mode, res: simulateStrategy(s, drawsPool, mode, bank, base, smart, false, guardrails) };
-      });
-      board.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">` + items.map(({ s, mode, res }) => {
-        const badge = res.busted
-          ? `<span class="px-2 py-0.5 rounded-full bg-rose-900/70 text-rose-300 text-[10px] font-bold">BUST</span>`
-          : res.nextSig
-            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-extrabold">BET NOW</span>`
-            : `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-semibold">WAIT</span>`;
-        return `
-          <div onclick="selectFromBoard('${s.id}')" class="cursor-pointer rounded-xl p-3 border transition ${res.nextSig ? "bg-emerald-950/20 border-emerald-500/50 hover:border-emerald-400" : "bg-slate-950/70 border-slate-800 hover:border-slate-700"}">
-            <div class="flex justify-between items-start gap-2 mb-2">
-              <div class="min-w-0">
-                <p class="text-xs font-bold text-white truncate">${s.name}</p>
-                <p class="text-[10px] text-slate-400">${s.category} · ${MODE_NAMES[mode]} (${res.nextState})</p>
-              </div>
-              ${badge}
-            </div>
-            <div class="grid grid-cols-3 gap-1.5 text-[11px] bg-slate-900/80 p-2 rounded-lg border border-slate-800/60">
-              <div><p class="text-[10px] text-slate-500">Pick</p><p class="font-semibold text-amber-300 truncate">${res.nextSig ? res.nextSig.pick : "—"}</p></div>
-              <div><p class="text-[10px] text-slate-500">Stake</p><p class="font-mono font-bold ${res.nextSig ? "text-emerald-400" : "text-slate-500"}">${res.nextSig ? fmtN(res.nextTotalStake) : "₦0"}</p></div>
-              <div class="text-right"><p class="text-[10px] text-slate-500">${res.wins}W/${res.losses}L</p><p class="font-mono font-bold ${res.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(res.totalEquity)}</p></div>
-            </div>
-          </div>`;
-      }).join("") + `</div>`;
+    },
+    {
+      id: "rb0_fade", name: "Rainbow 0 Cold Fade (12.0x)", market: "Rainbow 0", odds: 12.0, minDraws: 15,
+      eval: (draws, end) => {
+        if (end < 15) return null;
+        const recent = draws.slice(end - 10, end);
+        const pick = COLS.slice().sort((a, b) => {
+          const ca = recent.reduce((s, x) => s + (x[a] === 0 ? 1 : 0), 0);
+          const cb = recent.reduce((s, x) => s + (x[b] === 0 ? 1 : 0), 0);
+          return cb - ca;
+        })[0];
+        return { pick: `RB0 ${pick}`, mult: d => (d[pick] === 0 ? 12.0 : 0) };
+      }
+    },
+    {
+      id: "wincol_streak", name: "Total Colour Momentum (3.80x)", market: "Total Colour Win", odds: 3.8, minDraws: 10,
+      eval: (draws, end) => {
+        if (end < 10) return null;
+        const last = draws[end - 1];
+        const wc = (last.winning_color || "Red").toUpperCase();
+        const pick = COLS.includes(wc) ? wc : "RED";
+        return { pick: `WinCol ${pick}`, mult: d => ((d.winning_color || "").toUpperCase() === pick ? 3.8 : 0) };
+      }
+    },
+    {
+      id: "dragon_15_cold", name: "Dragon 15 Cold Cluster (1.5x–175x)", market: "Dragon 15", odds: 1.5, minDraws: 20,
+      eval: (draws, end) => {
+        if (end < 20) return null;
+        const freq = Array(50).fill(0);
+        for (let i = Math.max(0, end - 30); i < end; i++) {
+          for (const b of draws[i].balls) freq[b]++;
+        }
+        const ranked = Array.from({ length: 49 }, (_, k) => k + 1).sort((a, b) => freq[a] - freq[b]);
+        const balls15 = ranked.slice(0, 15);
+        return {
+          pick: `D15 Cold (${balls15.slice(0, 5).join(",")}...)`,
+          mult: d => {
+            const hits = d.balls.filter(b => balls15.includes(b)).length;
+            if (hits >= 6) return 175.0;
+            if (hits === 5) return 50.0;
+            if (hits === 4) return 4.0;
+            if (hits === 3) return 1.5;
+            return 0;
+          }
+        };
+      }
+    }
+  ];
+
+  function simulateStrategy(s, drawsChrono, mode, startBank, baseBet, collectLogs = true) {
+    const baseTicket = snapNearest(Math.max(50, baseBet));
+    let bankroll = startBank;
+    let peak = startBank;
+    let maxDD = 0, bets = 0, wins = 0, losses = 0, streak = 0, maxLossStreak = 0;
+    const logs = [];
+
+    for (let i = s.minDraws; i < drawsChrono.length; i++) {
+      const sig = s.eval(drawsChrono, i);
+      if (!sig) continue;
+      let stake = baseTicket;
+      if (mode === "dalembert") stake = snapNearest(baseTicket * Math.max(1, 1 + streak));
+      else if (mode === "oscar") stake = snapNearest(baseTicket * (streak > 0 ? 1 : 2));
+      else if (mode === "turbo") stake = snapNearest(baseTicket * 1.5);
+      else if (mode === "maxwin") stake = snapNearest(baseTicket * 1.25);
+
+      stake = Math.min(stake, bankroll);
+      if (stake < 50) break;
+
+      const d = drawsChrono[i];
+      const mult = sig.mult(d);
+      const pnl = mult > 0 ? (stake * mult - stake) : -stake;
+      bankroll = Math.max(0, bankroll + pnl);
+      peak = Math.max(peak, bankroll);
+      const ddPct = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
+      maxDD = Math.max(maxDD, ddPct);
+
+      bets++;
+      if (mult > 0) {
+        wins++;
+        streak = 0;
+      } else {
+        losses++;
+        streak++;
+        maxLossStreak = Math.max(maxLossStreak, streak);
+      }
+
+      if (collectLogs) {
+        logs.push({
+          draw_id: d.draw_id,
+          pick: sig.pick,
+          stake,
+          pnl,
+          bankroll,
+          won: mult > 0,
+        });
+      }
     }
 
-    function refreshViews() {
+    const net = bankroll - startBank;
+    const roi = startBank > 0 ? (net / startBank) * 100 : 0;
+    const winRate = bets > 0 ? (wins / bets) * 100 : 0;
+    return { strategy: s, mode, bets, wins, losses, winRate, net, roi, maxDD, maxLossStreak, finalBank: bankroll, logs };
+  }
+
+  function switchSpace(id) {
+    document.querySelectorAll(".space-panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".space-tab").forEach(t => t.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    document.querySelector(`.space-tab[data-space="${id}"]`).classList.add("active");
+  }
+
+  function setLedgerFilter(f) {
+    ledgerFilter = f;
+    ["all", "win", "loss"].forEach(x => {
+      document.getElementById(`flt-${x}`).classList.toggle("active", x === f);
+    });
+    refreshAdvisor();
+  }
+
+  function populateDropdowns() {
+    const advSel = document.getElementById("adv-strat");
+    const btSel = document.getElementById("bt-strat");
+    const opts = STRATEGIES.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+    if (!advSel.innerHTML) advSel.innerHTML = opts;
+    if (!btSel.innerHTML) btSel.innerHTML = opts;
+  }
+
+  function getPool(limit) {
+    if (cachedAllChrono.length <= limit) return cachedAllChrono;
+    return cachedAllChrono.slice(cachedAllChrono.length - limit);
+  }
+
+  function refreshAdvisor() {
+    populateDropdowns();
+    const limit = parseInt(document.getElementById("st-pool").value, 10) || 300;
+    const pool = getPool(limit);
+    const sId = document.getElementById("adv-strat").value;
+    const s = STRATEGIES.find(x => x.id === sId) || STRATEGIES[0];
+    const bank = parseFloat(document.getElementById("st-bank").value) || 30000;
+    const base = parseFloat(document.getElementById("st-base").value) || 100;
+    const mode = document.getElementById("st-mode").value;
+
+    document.getElementById("adv-pool").textContent = `Pool: ${pool.length.toLocaleString()} draws`;
+
+    if (pool.length < s.minDraws) {
+      document.getElementById("adv-next-card").innerHTML = `<span class="muted">Need at least ${s.minDraws} draws to evaluate ${s.name}.</span>`;
+      document.getElementById("adv-ledger").innerHTML = `<p class="muted">Waiting for more draws...</p>`;
+      return;
+    }
+
+    const sim = simulateStrategy(s, pool, mode, bank, base, true);
+    const nextSig = s.eval(pool, pool.length);
+    const nextStake = Math.min(snapNearest(base), bank);
+
+    document.getElementById("adv-next-card").innerHTML = nextSig
+      ? `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+           <div>
+             <strong>Next Draw Signal: ${nextSig.pick}</strong>
+             <div class="muted">${s.name} • Mode: ${mode.toUpperCase()}</div>
+           </div>
+           <div><strong>Recommended Stake: ${fmtN(nextStake)}</strong></div>
+         </div>`
+      : `<strong>No Active Trigger</strong> <span class="muted">— Conditions not met for ${s.name}</span>`;
+
+    const filteredLogs = sim.logs.filter(row => {
+      if (ledgerFilter === "win") return row.won;
+      if (ledgerFilter === "loss") return !row.won;
+      return true;
+    }).slice().reverse().slice(0, 100);
+
+    document.getElementById("ledger-subtitle").textContent =
+      `${s.name} • ${sim.bets} trades • ${sim.winRate.toFixed(1)}% WR • Net ${fmtN(sim.net)} (${sim.roi.toFixed(1)}%)`;
+
+    document.getElementById("adv-ledger").innerHTML = `
+      <table>
+        <thead>
+          <tr><th>Draw</th><th>Selection</th><th>Stake</th><th>Result</th><th>P&L</th><th>Bankroll</th></tr>
+        </thead>
+        <tbody>
+          ${filteredLogs.map(r => `<tr>
+            <td>#${r.draw_id}</td>
+            <td>${r.pick}</td>
+            <td>${fmtN(r.stake)}</td>
+            <td class="${r.won ? "win-txt" : "loss-txt"}">${r.won ? "WIN" : "LOSS"}</td>
+            <td class="${r.pnl >= 0 ? "win-txt" : "loss-txt"}">${r.pnl >= 0 ? "+" : ""}${fmtN(r.pnl)}</td>
+            <td>${fmtN(r.bankroll)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  function verifySelected() {
+    populateDropdowns();
+    const sId = document.getElementById("bt-strat").value;
+    const s = STRATEGIES.find(x => x.id === sId) || STRATEGIES[0];
+    const bank = parseFloat(document.getElementById("bt-bank").value) || 30000;
+    const base = parseFloat(document.getElementById("bt-base").value) || 100;
+    const limit = parseInt(document.getElementById("bt-pool").value, 10) || 500;
+    const pool = getPool(limit);
+
+    const box = document.getElementById("st-results");
+    box.style.display = "block";
+    const res = simulateStrategy(s, pool, "auto", bank, base, false);
+
+    box.innerHTML = `
+      <div class="card-title">${s.name} — Backtest on ${pool.length} Draws</div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="k">Net P&L</div><div class="v ${res.net >= 0 ? "win-txt" : "loss-txt"}">${res.net >= 0 ? "+" : ""}${fmtN(res.net)}</div></div>
+        <div class="kpi"><div class="k">ROI</div><div class="v">${res.roi.toFixed(1)}%</div></div>
+        <div class="kpi"><div class="k">Win Rate</div><div class="v">${res.winRate.toFixed(1)}% (${res.wins}W/${res.losses}L)</div></div>
+        <div class="kpi"><div class="k">Max Drawdown</div><div class="v">${res.maxDD.toFixed(1)}%</div></div>
+        <div class="kpi"><div class="k">Max Loss Streak</div><div class="v">${res.maxLossStreak}</div></div>
+      </div>`;
+  }
+
+  function scanAllStrategies() {
+    populateDropdowns();
+    const bank = parseFloat(document.getElementById("bt-bank").value) || 30000;
+    const base = parseFloat(document.getElementById("bt-base").value) || 100;
+    const limit = parseInt(document.getElementById("bt-pool").value, 10) || 500;
+    const pool = getPool(limit);
+
+    const ranked = STRATEGIES
+      .map(s => simulateStrategy(s, pool, "auto", bank, base, false))
+      .sort((a, b) => b.net - a.net);
+
+    const box = document.getElementById("all-results");
+    box.style.display = "block";
+    box.innerHTML = `
+      <div class="card-title">Strategy Ranking (${pool.length} Draws)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Rank</th><th>Strategy</th><th>Bets</th><th>Win %</th><th>Net P&L</th><th>ROI</th><th>Max DD</th></tr>
+          </thead>
+          <tbody>
+            ${ranked.map((r, idx) => `<tr>
+              <td>#${idx + 1}</td>
+              <td><strong>${r.strategy.name}</strong></td>
+              <td>${r.bets}</td>
+              <td>${r.winRate.toFixed(1)}%</td>
+              <td class="${r.net >= 0 ? "win-txt" : "loss-txt"}">${r.net >= 0 ? "+" : ""}${fmtN(r.net)}</td>
+              <td>${r.roi.toFixed(1)}%</td>
+              <td>${r.maxDD.toFixed(1)}%</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function renderDrawsSpace(drawsDesc) {
+    if (!drawsDesc || !drawsDesc.length) return;
+    const latest = drawsDesc[0];
+    document.getElementById("latest-draw-id").textContent = `#${latest.draw_id}`;
+    document.getElementById("latest-meta").textContent =
+      `Sum: ${latest.total_sum} • Hi/Lo: ${latest.hilo} • Win Colour: ${latest.winning_color} • Even/Odd: ${latest.even_count}E/${latest.odd_count}O`;
+    document.getElementById("latest-balls").innerHTML = (latest.balls || []).map((b, i) => {
+      const col = (latest.ball_colors && latest.ball_colors[i]) || classifyBall(b);
+      return `<span class="ball ${col}">${b}</span>`;
+    }).join("");
+
+    document.getElementById("draws-body").innerHTML = drawsDesc.slice(0, 40).map(d => `<tr>
+      <td><strong>#${d.draw_id}</strong></td>
+      <td>${(d.balls || []).join(" - ")}</td>
+      <td>${d.total_sum}</td>
+      <td>${d.hilo}</td>
+      <td>${d.winning_color}</td>
+      <td>${d.even_count}E / ${d.odd_count}O</td>
+    </tr>`).join("");
+  }
+
+  function downloadPDF() {
+    const lim = document.getElementById("pdf-limit").value;
+    window.location.href = `/api/export-pdf?limit=${lim}`;
+  }
+
+  function downloadCSV() {
+    const lim = document.getElementById("pdf-limit").value;
+    window.location.href = `/api/export-csv?limit=${lim}`;
+  }
+
+  async function forceReloadDraws() {
+    await loadDashboard();
+  }
+
+  async function loadDashboard() {
+    try {
+      const [hRes, dRes] = await Promise.all([
+        fetch("/api/health"),
+        fetch("/api/draws?limit=5000"),
+      ]);
+      const health = await hRes.json();
+      const drawsDesc = await dRes.json();
+      cachedAllChrono = drawsDesc.slice().reverse().map(enrichDraw);
+
+      document.getElementById("status").textContent =
+        `Online · ${(health.total_draws || 0).toLocaleString()} draws · Latest #${health.latest_draw_id || "---"}`;
+      document.getElementById("status").className = "pill ok";
+
+      renderDrawsSpace(drawsDesc);
       refreshAdvisor();
-      refreshAllBoard();
-      if (!document.getElementById("st-results").classList.contains("hidden")) verifySelected();
-      if (!document.getElementById("all-results").classList.contains("hidden")) scanAllStrategies();
+    } catch (e) {
+      console.error(e);
+      document.getElementById("status").textContent = "Sync error";
     }
+  }
 
-    function onStrategyChange() {
-      const visible = getVisibleStrategies();
-      const s = visible.find(x => x.id === btSel.value) || visible[0];
-      document.getElementById("st-meta").innerHTML = `
-        <div><b>Market:</b> ${s.category} · <b>Comp Kelly:</b> ${s.compPct}% · <b>₦100 Survival Cost:</b> ${fmtN(s.norm100)} ${s.isDragon ? '<span class="text-emerald-400 font-semibold">(Tiered Dragon Ladder)</span>' : ""}</div>
-        <div class="text-[11px] text-slate-400">${s.verifiedLabel}</div>`;
-    }
-    onStrategyChange();
-
-    function verifySelected() {
-      const drawsPool = getActiveChronoDraws();
-      const box = document.getElementById("st-results"); box.classList.remove("hidden");
-      if (drawsPool.length < 10) { box.innerHTML = `<p class="text-rose-400">Need at least 10 saved draws.</p>`; return; }
-      const visible = getVisibleStrategies();
-      const s = visible.find(x => x.id === btSel.value) || visible[0];
-      const { bank, base, modeSel, smart } = getGlobalInputs();
-      const guardrails = getGuardrails();
-      const selectedMode = resolveMode(s, modeSel);
-      const allModes = ALL_MODES.map(m => simulateStrategy(s, drawsPool, m, bank, base, smart, false, guardrails));
-      const mainRes = allModes.find(r => r.mode === selectedMode);
-      box.innerHTML = `
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-slate-400">${MODE_NAMES[selectedMode]} Equity</p><p class="text-sm font-bold font-mono mt-0.5 ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${fmtN(mainRes.totalEquity)} (${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(2)}%)</p></div>
-          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-slate-400">Bets / Win Rate</p><p class="text-sm font-bold mt-0.5">${mainRes.bets} · ${mainRes.winRate.toFixed(1)}% (${mainRes.wins}W/${mainRes.losses}L)</p></div>
-          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-slate-400">Max Streaks</p><p class="text-sm font-bold text-amber-400 mt-0.5">${mainRes.maxW}W / ${mainRes.maxL}L</p></div>
-          <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800"><p class="text-slate-400">Max Drawdown</p><p class="text-sm font-bold mt-0.5">${mainRes.busted ? '<span class="text-rose-500">BUSTED</span>' : mainRes.maxDD.toFixed(2) + "%"}</p></div>
-        </div>
-        <div class="space-y-1.5"><p class="text-slate-400 font-semibold">All 5 Staking Approaches Compared (${drawsPool.length.toLocaleString()} draws):</p>
-        ${allModes.map(r => `<div class="flex justify-between items-center px-3 py-2.5 rounded-xl ${r.mode === selectedMode ? "bg-emerald-950/35 border border-emerald-700/60" : "bg-slate-950/70 border border-slate-800"}"><span><b>${MODE_NAMES[r.mode]}</b> <span class="text-slate-400">(${r.bets} bets · MaxDD ${r.maxDD.toFixed(1)}%)</span></span><span class="font-bold font-mono ${r.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(2)}% (${fmtN(r.totalEquity - bank)})</span></div>`).join("")}</div>`;
-    }
-
-    function inspectFromRank(id) {
-      btSel.value = id;
-      onStrategyChange();
-      verifySelected();
-      document.getElementById("st-results").scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-
-    function scanAllStrategies() {
-      const drawsPool = getActiveChronoDraws();
-      const box = document.getElementById("all-results"); box.classList.remove("hidden");
-      if (drawsPool.length < 10) { box.innerHTML = `<p class="text-rose-400">Need more draws first.</p>`; return; }
-      const { bank, base, modeSel, smart } = getGlobalInputs();
-      const guardrails = getGuardrails();
-      const visible = getVisibleStrategies();
-      const ranked = visible.map(s => {
-        const activeMode = resolveMode(s, modeSel);
-        const all5 = ALL_MODES.map(m => simulateStrategy(s, drawsPool, m, bank, base, smart, false, guardrails));
-        return { s, activeMode, mainRes: all5.find(r => r.mode === activeMode), all5 };
-      }).sort((a, b) => b.mainRes.roi - a.mainRes.roi);
-      const modeTitle = modeSel === "auto" ? "Best Fit Each" : MODE_NAMES[modeSel];
-      box.innerHTML = `<p class="text-indigo-400 font-bold">All ${visible.length} Ranked (${drawsPool.length.toLocaleString()} draws · ${modeTitle}) — Tap any row:</p>` +
-        ranked.map(({ s, activeMode, mainRes, all5 }, idx) => {
-          const pnl = mainRes.totalEquity - bank;
-          const mini = all5.map(r => `<span class="px-1.5 py-0.5 rounded bg-slate-900 ${r.roi >= 0 ? "text-emerald-300" : "text-rose-300"}">${r.mode === "maxwin" ? "MW" : r.mode === "comp" ? "Comp" : r.mode === "turbo" ? "Turbo" : r.mode === "prog" ? "Prog" : "Flat"}:${r.roi >= 0 ? "+" : ""}${r.roi.toFixed(1)}%</span>`).join(" ");
-          return `<div onclick="inspectFromRank('${s.id}')" class="cursor-pointer bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800 px-3 py-2.5 rounded-xl space-y-1.5 transition"><div class="flex justify-between items-center gap-2"><span><span class="inline-block w-6 text-amber-400 font-bold">${idx + 1}.</span> <b>${s.name}</b> <span class="text-slate-400">[${MODE_NAMES[activeMode]}] · ${mainRes.bets} bets · ${mainRes.winRate.toFixed(1)}%W</span></span><span class="font-bold font-mono whitespace-nowrap ${mainRes.roi >= 0 ? "text-emerald-400" : "text-rose-400"}">${mainRes.roi >= 0 ? "+" : ""}${mainRes.roi.toFixed(1)}% (${pnl >= 0 ? "+" : ""}${fmtN(pnl)})</span></div><div class="flex flex-wrap gap-1 text-[10px] font-mono">${mini}</div></div>`;
-        }).join("");
-    }
-
-    function renderDrawsTab(draws, stats, totalDraws, offlineMode = false) {
-      document.getElementById("status").textContent = offlineMode ? "Offline (Cached copy)" : `Online · Live (${totalDraws.toLocaleString()} draws synced)`;
-      document.getElementById("stats-grid").innerHTML = `
-        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800"><p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Hi / Mid / Lo (Last ${stats.sample_size})</p><p class="font-bold text-sm mt-1">Hi: ${stats.hilo_counts.Hi} · Mid: ${stats.hilo_counts.Mid} · Lo: ${stats.hilo_counts.Lo}</p></div>
-        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800"><p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Hot Numbers</p><p class="text-sm font-semibold mt-1 text-amber-300">${stats.hot_numbers.map(([n, c]) => `#${n}(${c}×)`).join(", ") || "Waiting..."}</p></div>
-        <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800"><p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Longest Droughts</p><p class="text-sm font-semibold mt-1 text-sky-300">${stats.longest_droughts.map(([n, d]) => `#${n}(${d})`).join(", ") || "Waiting..."}</p></div>`;
-      document.getElementById("draws-body").innerHTML = draws.map(d => `
-        <tr class="hover:bg-slate-800/40"><td class="p-3 font-mono text-slate-300">#${d.draw_id}</td><td class="p-3 flex gap-1.5">${d.balls.map((b, i) => `<span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${colorBadge[d.ball_colors[i]]}">${b}</span>`).join("")}</td><td class="p-3 font-bold">${d.total_sum}</td><td class="p-3">${d.hilo}</td><td class="p-3 font-mono">${d.RED}/${d.BLUE}/${d.GREEN}</td><td class="p-3 font-bold">${d.winCol}</td></tr>`).join("");
-    }
-
-    function downloadPDF() { window.location.href = `/api/export-pdf?limit=${document.getElementById("pdf-limit").value}`; }
-    function downloadCSV() { window.location.href = `/api/export-csv?limit=${document.getElementById("pdf-limit").value}`; }
-    async function forceReloadDraws() { lastDrawId = null; await loadDashboard(); }
-
-    async function loadDashboard() {
-      try {
-        const healthRes = await fetch("/api/health"), health = await healthRes.json();
-        if (lastDrawId === health.latest_draw_id && cachedAllChrono.length > 0) {
-          document.getElementById("status").textContent = `Online · Live (${(health.total_draws || 0).toLocaleString()} draws synced)`;
-          return;
-        }
-        const poolLimit = document.getElementById("st-pool").value || 25000;
-        const [drawsRes, statsRes, allRes] = await Promise.all([
-          fetch("/api/draws?limit=30"),
-          fetch("/api/stats?window=100"),
-          fetch(`/api/draws?limit=${poolLimit}`),
-        ]);
-        const draws = (await drawsRes.json()).map(enrichDraw);
-        const stats = await statsRes.json();
-        const allRaw = await allRes.json();
-        lastDrawId = health.latest_draw_id;
-        try {
-          localStorage.setItem("cached_draws", JSON.stringify(draws));
-          localStorage.setItem("cached_stats", JSON.stringify(stats));
-          localStorage.setItem("cached_all_draws", JSON.stringify(allRaw.slice(0, 2000)));
-        } catch {}
-        cachedAllChrono = allRaw.map(enrichDraw).reverse();
-        if (daySessionActive && daySessionStartIdx > cachedAllChrono.length) {
-          daySessionStartIdx = cachedAllChrono.length;
-        }
-        rebuildPrefixes();
-        updateDaySessionUI();
-        renderDrawsTab(draws, stats, health.total_draws || allRaw.length, false);
-        refreshViews();
-      } catch {
-        const draws = JSON.parse(localStorage.getItem("cached_draws") || "[]").map(enrichDraw);
-        const stats = JSON.parse(localStorage.getItem("cached_stats") || '{"sample_size":0,"hilo_counts":{"Hi":0,"Mid":0,"Lo":0},"hot_numbers":[],"longest_droughts":[]}');
-        const allRaw = JSON.parse(localStorage.getItem("cached_all_draws") || "[]");
-        cachedAllChrono = allRaw.map(enrichDraw).reverse();
-        rebuildPrefixes();
-        updateDaySessionUI();
-        renderDrawsTab(draws, stats, allRaw.length, true);
-        refreshViews();
-      }
-    }
-
-    async function saveServerControls(payload) {
-      await fetch("/api/controls", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-    }
-
-    function parseDrawsFromFileText(text) {
-      const trimmed = text.trim();
-      if (!trimmed) return [];
-      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-        const parsed = JSON.parse(trimmed);
-        const list = Array.isArray(parsed) ? parsed : (parsed.draws || []);
-        return list.map(d => ({
-          draw_id: String(d.draw_id ?? d.id ?? "").trim(),
-          balls: (d.balls ?? d.numbers ?? []).map(n => parseInt(n, 10)).filter(n => !Number.isNaN(n)),
-        }));
-      }
-      return trimmed.split(/\r?\n/).map(line => {
-        const clean = line.trim();
-        if (!clean || /^draw\s*id/i.test(clean)) return null;
-        const sep = clean.includes(":") ? ":" : ",";
-        const parts = clean.split(sep);
-        const draw_id = (parts[0] || "").trim();
-        const ballsText = clean.includes(":") ? parts.slice(1).join(":") : parts.slice(1, 7).join(",");
-        const balls = ballsText.split(/[\s,;-]+/).map(s => parseInt(s.trim(), 10)).filter(n => !Number.isNaN(n));
-        return { draw_id, balls };
-      }).filter(Boolean);
-    }
-
-    async function uploadDrawsFile() {
-      const fileInput = document.getElementById("draws-file-input");
-      const file = fileInput && fileInput.files && fileInput.files[0];
-      if (!file) {
-        alert("Choose a saved draws file first.");
-        return;
-      }
-      const text = await file.text();
-      const draws = parseDrawsFromFileText(text);
-      if (!draws.length) {
-        alert("No valid draws found in that file.");
-        return;
-      }
-      const res = await fetch("/api/draws/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draws }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        alert(data.detail || "Could not import file");
-        return;
-      }
-      alert(`Imported ${data.imported_count} draws (Neon synced: ${data.neon_pushed})`);
-      fileInput.value = "";
-      await forceReloadDraws();
-    }
-
-    loadDashboard();
-    setInterval(loadDashboard, 20000);
-  </script>
+  loadDashboard();
+  setInterval(loadDashboard, 15000);
+</script>
 </body>
 </html>

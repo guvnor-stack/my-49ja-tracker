@@ -995,7 +995,7 @@ def _build_ssl_context(insecure: bool = False) -> ssl.SSLContext:
 
 
 def fetch_kurosoft_draws() -> List[Dict[str, Any]]:
-    url = os.environ.get("KUROSOFT_URL", "https://kurosoft.com/")
+    url = os.environ.get("KUROSOFT_URL", "https://kurosofthub.com/")
     allow_insecure = os.environ.get("KUROSOFT_INSECURE_SSL", "1").strip().lower() in ("1", "true", "yes")
     now_iso = datetime.now(timezone.utc).isoformat()
     headers = {

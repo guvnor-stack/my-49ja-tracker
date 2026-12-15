@@ -1,0 +1,32 @@
+name: 49ja Live Draw Pipeline
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: 49ja-draw-pipeline
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run 49ja scraper loop
+        env:
+          APP_URL: https://my-49ja-tracker.onrender.com
+          ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
+        run: node scraper.mjs

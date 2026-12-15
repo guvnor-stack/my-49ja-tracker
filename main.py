@@ -613,6 +613,7 @@ class DatabaseStore:
         self.db_path = db_path
         self._lock = threading.Lock()
         self._init_db()
+        self.last_fetch_info: Dict[str, Any] = {"ok": None, "parsed_count": 0, "error": None, "checked_at": None}
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
@@ -924,25 +925,86 @@ def parse_draws_from_text(raw_text: str) -> List[Dict[str, Any]]:
     return parsed
 
 
+def _extract_draws_from_html_or_text(html_body: str) -> List[Dict[str, Any]]:
+    found: List[Dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    def _add(did: Any, balls_raw: Any) -> None:
+        a = analyze_draw(did, balls_raw)
+        if a and a["draw_id"] not in seen_ids:
+            seen_ids.add(a["draw_id"])
+            found.append(a)
+
+    # 1. Try JSON payloads embedded in response (e.g. {"draws": [...]})
+    trimmed = (html_body or "").strip()
+    if trimmed.startswith("{") or trimmed.startswith("["):
+        try:
+            data = json.loads(trimmed)
+            items = data if isinstance(data, list) else (data.get("draws") or data.get("data") or data.get("results") or [])
+            if isinstance(items, list):
+                for item in items:
+                    if isinstance(item, dict):
+                        did = item.get("draw_id") or item.get("id") or item.get("draw") or item.get("drawNo")
+                        balls = item.get("balls") or item.get("numbers") or item.get("winning_numbers")
+                        _add(did, balls)
+            if found:
+                return found
+        except Exception:
+            pass
+
+    # 2. Match draw ID + 6 numbers across HTML tags or plain text
+    pattern = re.compile(
+        r"(?:#|draw\s*|no\.?\s*)?(\d{4,10})(?:<[^>]+>|[^\d\r\n]){1,180}"
+        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
+        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
+        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
+        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
+        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
+        r"(\d{1,2})",
+        flags=re.I,
+    )
+    for m in pattern.finditer(html_body or ""):
+        did = m.group(1)
+        balls = [int(m.group(i)) for i in range(2, 8)]
+        _add(did, balls)
+
+    return found
+
+
 def fetch_kurosoft_draws() -> List[Dict[str, Any]]:
     url = os.environ.get("KUROSOFT_URL", "https://kurosoft.com/")
+    now_iso = datetime.now(timezone.utc).isoformat()
     try:
         req = urllib.request.Request(
             url,
-            headers={"User-Agent": "Mozilla/5.0 (Mobile; rv:120.0) Gecko/120.0 Firefox/120.0"},
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+            },
         )
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            status_code = getattr(resp, "status", 200)
             html_body = resp.read().decode("utf-8", errors="ignore")
-    except Exception:
+    except Exception as exc:
+        store.last_fetch_info = {
+            "url": url,
+            "ok": False,
+            "status_code": None,
+            "error": str(exc)[:200],
+            "parsed_count": 0,
+            "checked_at": now_iso,
+        }
         return []
 
-    found: List[Dict[str, Any]] = []
-    for m in re.finditer(r"(?:#|draw\s*)?(\d{4,10})\D{1,40}(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})", html_body, flags=re.I):
-        did = m.group(1)
-        balls = [int(m.group(i)) for i in range(2, 8)]
-        a = analyze_draw(did, balls)
-        if a:
-            found.append(a)
+    found = _extract_draws_from_html_or_text(html_body)
+    store.last_fetch_info = {
+        "url": url,
+        "ok": True,
+        "status_code": status_code,
+        "error": None if found else f"No draw pattern matched (body_len={len(html_body)})",
+        "parsed_count": len(found),
+        "checked_at": now_iso,
+    }
     return found
 
 
@@ -1067,6 +1129,7 @@ async def api_health() -> Dict[str, Any]:
         "total_draws": store.count_draws(),
         "latest_draw_id": latest_id,
         "timestamp": datetime.now(timezone.utc).isoformat(),
+        "fetch": store.last_fetch_info,
     }
 
 

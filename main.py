@@ -6,15 +6,13 @@ import os
 import re
 import sqlite3
 import threading
-import time
-import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi import FastAPI, File, Query, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -37,11 +35,11 @@ STRATEGIES: List[Dict[str, Any]] = [
     {"id": "rb2_vault_sniper", "num": 10, "name": "RB2 Precision Vault (1.50x)", "category": "Rainbow 2+", "market": "Rainbow 2+", "odds": 1.5, "rec_pct": 2.0, "min_draws": 24},
     {"id": "rb2_daily_bank_pro", "num": 11, "name": "RB2 Daily Bank Pro (1.50x)", "category": "Rainbow 2+", "market": "Rainbow 2+", "odds": 1.5, "rec_pct": 2.0, "min_draws": 18},
     {"id": "rb4_hot_surge", "num": 12, "name": "RB4 Hot Surge (12.00x)", "category": "Rainbow 4+", "market": "Rainbow 4+", "odds": 12.0, "rec_pct": 0.3, "min_draws": 15},
-    {"id: "betzero3_sum_fade", "num": 13, ...}, "name": "Bet Zero 3 Trio (1.45x)", "category": "Bet Zero 3", "market": "Bet Zero 3", "odds": 1.45, "rec_pct": 3.5, "min_draws": 89},
+    {"id": "betzero3_sum_fade", "num": 13, "name": "Bet Zero 3 Trio (1.45x)", "category": "Bet Zero 3", "market": "Bet Zero 3", "odds": 1.45, "rec_pct": 3.5, "min_draws": 89},
     {"id": "betzero2_dual_exhaust", "num": 14, "name": "Bet Zero 2 Vault (1.25x)", "category": "Bet Zero 2", "market": "Bet Zero 2", "odds": 1.25, "rec_pct": 5.0, "min_draws": 89},
     {"id": "betzero2_hotcol_exhaust", "num": 15, "name": "BZ2 Hot-Col Vault (1.25x)", "category": "Bet Zero 2", "market": "Bet Zero 2", "odds": 1.25, "rec_pct": 5.0, "min_draws": 55},
     {"id": "betzero4_quad_exhaust", "num": 16, "name": "Bet Zero 4 Quad (1.65x)", "category": "Bet Zero 4", "market": "Bet Zero 4", "odds": 1.65, "rec_pct": 3.5, "min_draws": 55},
-    {"id: "betzero3_daytime_banker", "num": 17, "name": "BZ3 Daytime Bank (1.45x)", "category": "Bet Zero 3", "market": "Bet Zero 3", "odds": 1.45, "rec_pct": 4.0, "min_draws": 89},
+    {"id": "betzero3_daytime_banker", "num": 17, "name": "BZ3 Daytime Bank (1.45x)", "category": "Bet Zero 3", "market": "Bet Zero 3", "odds": 1.45, "rec_pct": 4.0, "min_draws": 89},
     {"id": "betzero2_ultra_exhaust", "num": 18, "name": "BZ2 Ultra 90% (1.25x)", "category": "Bet Zero 2", "market": "Bet Zero 2", "odds": 1.25, "rec_pct": 12.0, "min_draws": 89},
 ]
 
@@ -939,7 +937,6 @@ def fetch_kurosoft_draws() -> List[Dict[str, Any]]:
         return []
 
     found: List[Dict[str, Any]] = []
-    # Pattern 1: draw id followed by 6 numbers in 1..49
     for m in re.finditer(r"(?:#|draw\s*)?(\d{4,10})\D{1,40}(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})", html_body, flags=re.I):
         did = m.group(1)
         balls = [int(m.group(i)) for i in range(2, 8)]
@@ -964,8 +961,7 @@ def run_tick_cycle() -> None:
             for s in settled:
                 lines.append(f"- {s['selection']} ({s['status']}): Stake ₦{s['stake']:,.0f}, Payout ₦{s['payout']:,.0f}")
             lines.append(f"Bankroll: ₦{float(controls.get('current_bankroll') or 0):,.0f} ({bank_delta:+,.0f})")
-            send_discord_notification(controls["discord_webhook_url"], "
-".join(lines))
+            send_discord_notification(controls["discord_webhook_url"], "\n".join(lines))
 
     controls = store.get_controls()
     if controls.get("auto_trader_enabled") and not controls.get("session_locked") and draws_chrono:
@@ -987,7 +983,7 @@ def run_tick_cycle() -> None:
                     for t in existing
                 )
                 if not already_created:
-                    ticket = store.create_ticket(
+                    store.create_ticket(
                         {
                             "draw_id": next_draw_id,
                             "strategy_id": resolved_id,
@@ -1003,12 +999,9 @@ def run_tick_cycle() -> None:
                     )
                     if controls.get("discord_webhook_url"):
                         msg = (
-                            f"49ja Signal for Draw #{next_draw_id}
-"
-                            f"Strategy: {sig.get('strategy_name') or resolved_id}
-"
-                            f"Market: {sig.get('market')} | Pick: {sig.get('pick')}
-"
+                            f"49ja Signal for Draw #{next_draw_id}\n"
+                            f"Strategy: {sig.get('strategy_name') or resolved_id}\n"
+                            f"Market: {sig.get('market')} | Pick: {sig.get('pick')}\n"
                             f"Stake: ₦{stake:,.0f}"
                         )
                         send_discord_notification(controls["discord_webhook_url"], msg)
@@ -1031,11 +1024,6 @@ class ControlsPatch(BaseModel):
     max_stake_amt: Optional[float] = Field(default=None, ge=0)
     discord_webhook_url: Optional[str] = None
     custom_strategy: Optional[Dict[str, Any]] = None
-
-
-class DrawImportPayload(BaseModel):
-    draws: Optional[List[Dict[str, Any]]] = None
-    raw_text: Optional[str] = None
 
 
 app = FastAPI(title="49ja Strategy Lab & Auto Trader")

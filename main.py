@@ -926,6 +926,21 @@ def parse_draws_from_text(raw_text: str) -> List[Dict[str, Any]]:
     return parsed
 
 
+def _build_fetch_debug_snippet(html_body: str) -> str:
+    if not html_body:
+        return ""
+    lower = html_body.lower()
+    idx = lower.find("49ja")
+    if idx == -1:
+        idx = lower.find("draw")
+    if idx == -1:
+        idx = 0
+    start = max(0, idx - 120)
+    end = min(len(html_body), idx + 480)
+    clean = re.sub(r"\s+", " ", html_body[start:end]).strip()
+    return clean[:360]
+
+
 def _extract_draws_from_html_or_text(html_body: str) -> List[Dict[str, Any]]:
     found: List[Dict[str, Any]] = []
     seen_ids: set[str] = set()
@@ -953,12 +968,12 @@ def _extract_draws_from_html_or_text(html_body: str) -> List[Dict[str, Any]]:
             pass
 
     pattern = re.compile(
-        r"(?:#|draw\s*|no\.?\s*)?(\d{4,10})(?:<[^>]+>|[^\d\r\n]){1,180}"
-        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
-        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
-        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
-        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
-        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
+        r"(?:#|draw\s*|no\.?\s*)?(\d{4,10})(?:<[^>]+>|[^\d\r\n]){1,220}"
+        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,60}"
+        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,60}"
+        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,60}"
+        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,60}"
+        r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,60}"
         r"(\d{1,2})",
         flags=re.I,
     )
@@ -1021,6 +1036,7 @@ def fetch_kurosoft_draws() -> List[Dict[str, Any]]:
         "ok": True,
         "status_code": status_code,
         "error": None if found else f"No draw pattern matched (body_len={len(html_body)})",
+        "sample": None if found else _build_fetch_debug_snippet(html_body),
         "parsed_count": len(found),
         "checked_at": now_iso,
     }

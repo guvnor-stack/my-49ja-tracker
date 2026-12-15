@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sqlite3
+import ssl
 import threading
 import urllib.request
 from datetime import datetime, timezone
@@ -922,10 +923,7 @@ def parse_draws_from_text(raw_text: str) -> List[Dict[str, Any]]:
             a = analyze_draw(len(parsed) + 1, nums)
             if a:
                 parsed.append(a)
-    return parsed
-
-
-def _extract_draws_from_html_or_text(html_body: str) -> List[Dict[str, Any]]:
+    returdef _extract_draws_from_html_or_text(html_body: str) -> List[Dict[str, Any]]:
     found: List[Dict[str, Any]] = []
     seen_ids: set[str] = set()
 
@@ -935,7 +933,6 @@ def _extract_draws_from_html_or_text(html_body: str) -> List[Dict[str, Any]]:
             seen_ids.add(a["draw_id"])
             found.append(a)
 
-    # 1. Try JSON payloads embedded in response (e.g. {"draws": [...]})
     trimmed = (html_body or "").strip()
     if trimmed.startswith("{") or trimmed.startswith("["):
         try:
@@ -952,7 +949,6 @@ def _extract_draws_from_html_or_text(html_body: str) -> List[Dict[str, Any]]:
         except Exception:
             pass
 
-    # 2. Match draw ID + 6 numbers across HTML tags or plain text
     pattern = re.compile(
         r"(?:#|draw\s*|no\.?\s*)?(\d{4,10})(?:<[^>]+>|[^\d\r\n]){1,180}"
         r"(\d{1,2})(?:<[^>]+>|[^\d\r\n]){1,40}"
@@ -971,20 +967,40 @@ def _extract_draws_from_html_or_text(html_body: str) -> List[Dict[str, Any]]:
     return found
 
 
+def _build_ssl_context(insecure: bool = False) -> ssl.SSLContext:
+    if insecure:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        return ctx
+    return ssl.create_default_context()
+
+
 def fetch_kurosoft_draws() -> List[Dict[str, Any]]:
     url = os.environ.get("KUROSOFT_URL", "https://kurosoft.com/")
+    allow_insecure = os.environ.get("KUROSOFT_INSECURE_SSL", "1").strip().lower() in ("1", "true", "yes")
     now_iso = datetime.now(timezone.utc).isoformat()
-    try:
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-                "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+    }
+
+    def _do_request(target_url: str, ctx: ssl.SSLContext) -> Tuple[int, str]:
+        req = urllib.request.Request(target_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
             status_code = getattr(resp, "status", 200)
-            html_body = resp.read().decode("utf-8", errors="ignore")
+            body = resp.read().decode("utf-8", errors="ignore")
+        return status_code, body
+
+    try:
+        try:
+            status_code, html_body = _do_request(url, _build_ssl_context(insecure=False))
+        except Exception as ssl_exc:
+            msg = str(ssl_exc)
+            if allow_insecure and ("SSL" in msg or "CERTIFICATE" in msg or "Hostname mismatch" in msg):
+                status_code, html_body = _do_request(url, _build_ssl_context(insecure=True))
+            else:
+                raise
     except Exception as exc:
         store.last_fetch_info = {
             "url": url,
@@ -1006,6 +1022,9 @@ def fetch_kurosoft_draws() -> List[Dict[str, Any]]:
         "checked_at": now_iso,
     }
     return found
+
+
+rn found
 
 
 def run_tick_cycle() -> None:

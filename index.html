@@ -1,525 +1,567 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>49ja Strategy Lab — Complete 18-Strategy Engine (#1–#18)</title>
-  <style>
-    :root {
-      --bg: #070c16;
-      --card: #0e1626;
-      --card-2: #131f35;
-      --line: #213252;
-      --txt: #e8eefc;
-      --muted: #8fa2c7;
-      --acc: #38bdf8;
-      --acc-2: #818cf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
-      --gold: #facc15;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: radial-gradient(circle at 15% 0%, #10203d 0%, var(--bg) 52%);
-      color: var(--txt);
-      line-height: 1.45;
-    }
-    .wrap { max-width: 1380px; margin: 0 auto; padding: 14px; }
-    .top {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      background: rgba(14,22,38,0.92); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px;
-      position: sticky; top: 8px; z-index: 20; backdrop-filter: blur(8px);
-    }
-    .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
-    .brand p { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
-    .pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
-      font-size: 0.75rem; font-weight: 700; border: 1px solid var(--line); background: var(--card-2);
-    }
-    .pill.ok { border-color: rgba(34,197,94,0.45); color: #86efac; background: rgba(34,197,94,0.12); }
-    .pill.warn { border-color: rgba(245,158,11,0.45); color: #fde68a; background: rgba(245,158,11,0.12); }
-    .tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0;
-    }
-    .tab-btn {
-      background: var(--card); border: 1px solid var(--line); color: var(--muted);
-      padding: 10px 12px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 0.85rem;
-      text-align: left; transition: all .15s ease;
-    }
-    .tab-btn .s { display: block; font-size: 0.72rem; font-weight: 500; opacity: 0.8; margin-top: 2px; }
-    .tab-btn.active {
-      background: linear-gradient(135deg, rgba(56,189,248,0.18), rgba(129,140,248,0.18));
-      border-color: var(--acc); color: var(--txt);
-    }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    @media (max-width: 980px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-      .tabs { grid-template-columns: 1fr; }
-    }
-    .card {
-      background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
-      margin-bottom: 12px;
-    }
-    .card-hd {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-      margin-bottom: 10px;
-    }
-    .card-title { font-size: 0.96rem; font-weight: 800; margin: 0; }
-    .muted { color: var(--muted); font-size: 0.78rem; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
-    .field label { font-size: 0.73rem; color: var(--muted); font-weight: 600; }
-    input, select, button, textarea {
-      background: var(--card-2); color: var(--txt); border: 1px solid var(--line);
-      border-radius: 10px; padding: 8px 10px; font-size: 0.82rem; outline: none;
-    }
-    input:focus, select:focus, textarea:focus { border-color: var(--acc); }
-    button { cursor: pointer; font-weight: 700; transition: transform .08s ease, opacity .15s ease; }
-    button:active { transform: scale(0.99); }
-    .btn-acc { background: linear-gradient(135deg, #0284c7, #4f46e5); border: none; color: #fff; }
-    .btn-ok { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.5); color: #86efac; }
-    .btn-warn { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.5); color: #fde68a; }
-    .btn-bad { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.5); color: #fca5a5; }
-    .signal-box {
-      border-radius: 12px; padding: 14px; border: 1px solid var(--line); background: var(--card-2);
-    }
-    .signal-box.bet {
-      border-color: rgba(34,197,94,0.6);
-      background: linear-gradient(135deg, rgba(34,197,94,0.14), rgba(14,22,38,0.9));
-    }
-    .signal-box.wait {
-      border-color: rgba(245,158,11,0.45);
-      background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(14,22,38,0.9));
-    }
-    .big-pick { font-size: 1.25rem; font-weight: 900; margin: 4px 0; }
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
-    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
-    .kpi { background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
-    .kpi .l { font-size: 0.7rem; color: var(--muted); }
-    .kpi .v { font-size: 1rem; font-weight: 800; margin-top: 2px; }
-    .pos { color: #4ade80; }
-    .neg { color: #f87171; }
-    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
-    th, td { padding: 8px 9px; border-bottom: 1px solid rgba(33,50,82,0.65); text-align: left; white-space: nowrap; }
-    th { background: var(--card-2); color: var(--muted); font-weight: 700; position: sticky; top: 0; }
-    tr:hover td { background: rgba(56,189,248,0.05); }
-    .ball {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 24px; height: 24px; border-radius: 50%; font-size: 0.73rem; font-weight: 800;
-      margin-right: 3px; color: #fff;
-    }
-    .b-red { background: #dc2626; }
-    .b-blue { background: #2563eb; }
-    .b-green { background: #16a34a; }
-    .b-gold { background: #eab308; color: #111827; }
-    .badge {
-      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.69rem; font-weight: 700;
-      border: 1px solid var(--line); background: var(--card-2);
-    }
-    .badge.ok { color: #86efac; border-color: rgba(34,197,94,0.4); background: rgba(34,197,94,0.12); }
-    .badge.bad { color: #fca5a5; border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.12); }
-    .badge.gold { color: #fde047; border-color: rgba(250,204,21,0.45); background: rgba(250,204,21,0.12); }
-    .scanner-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    @media (max-width: 1050px) { .scanner-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 640px) { .scanner-grid { grid-template-columns: 1fr; } }
-    .scan-item {
-      border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--card-2);
-      cursor: pointer; transition: border-color .15s ease;
-    }
-    .scan-item.bet { border-color: rgba(34,197,94,0.65); background: rgba(34,197,94,0.1); }
-    .scan-item.selected { outline: 2px solid var(--acc); }
-    .mode-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-    @media (max-width: 640px) { .mode-pills { grid-template-columns: 1fr; } }
-    .mode-pill {
-      border: 1px solid var(--line); background: var(--card-2); color: var(--muted);
-      border-radius: 10px; padding: 8px; text-align: left; cursor: pointer; font-size: 0.75rem;
-    }
-    .mode-pill strong { display: block; color: var(--txt); font-size: 0.8rem; }
-    .mode-pill.active { border-color: var(--acc); background: rgba(56,189,248,0.14); color: var(--txt); }
-    .toast {
-      position: fixed; right: 14px; bottom: 14px; z-index: 50;
-      background: #0f1d36; border: 1px solid var(--acc); color: var(--txt);
-      padding: 10px 14px; border-radius: 12px; font-size: 0.8rem; font-weight: 700;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.45); display: none;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>49ja Strategy Lab — Complete 18-Strategy Engine (#1–#18)</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: #0f172a;
+    --surface-2: #162033;
+    --border: #24324d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --red-ball: #dc2626;
+    --blue-ball: #2563eb;
+    --green-ball: #16a34a;
+    --gold-ball: #eab308;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 54px;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(7, 11, 20, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+  }
+  .topbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { font-size: 1.04rem; font-weight: 700; }
+  .pill {
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .pill.ok { color: #86efac; border-color: rgba(34,197,94,0.4); background: rgba(34,197,94,0.12); }
+
+  .nav-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .field { min-width: 0; }
+  .btn, select.ctrl-select, input.ctrl-input { max-width: 100%; min-width: 0;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .btn.success { background: #15803d; border-color: #22c55e; color: #fff; }
+  .btn.indigo { background: #4338ca; border-color: #818cf8; color: #fff; }
+
+  .container { width: 100%; max-width: 1240px; margin: 14px auto 0; padding: 0 12px; overflow-x: hidden; }
+
+  .space-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 740px) {
+    .space-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 460px) {
+    .space-bar { grid-template-columns: minmax(0, 1fr); }
+  }
+  .space-tab {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 11px 12px;
+    border-radius: 10px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .space-tab .t { font-size: 0.88rem; font-weight: 700; color: var(--text); display: block; }
+  .space-tab .s { font-size: 0.72rem; color: var(--muted); display: block; margin-top: 2px; }
+  .space-tab.active {
+    background: var(--surface-2);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(56,189,248,0.25);
+  }
+  .space-tab.active .t { color: #7dd3fc; }
+
+  .space-panel { display: none; }
+  .space-panel.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .card-title { font-size: 0.96rem; font-weight: 700; }
+  .muted { color: var(--muted); font-size: 0.8rem; }
+
+  .balls-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; }
+  .ball {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: #fff;
+  }
+  .ball.Red, .ball.RED { background: var(--red-ball); }
+  .ball.Blue, .ball.BLUE { background: var(--blue-ball); }
+  .ball.Green, .ball.GREEN { background: var(--green-ball); }
+  .ball.Gold, .ball.GOLD, .ball.Special49 { background: #ca8a04; color: #090d16; }
+
+  .grid-sim {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, minmax(0, 1fr)));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .field label { display: block; font-size: 0.73rem; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; }
+  .field input[type="checkbox"] { width: auto; }
+
+  .guard-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, minmax(0, 1fr)));
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+
+  .advisor-box, .result-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .sig-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 6px;
+  }
+  .sig-bet { background: rgba(34,197,94,0.2); color: #86efac; border: 1px solid rgba(34,197,94,0.5); }
+  .sig-wait { background: rgba(245,158,11,0.16); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+
+  .scanner-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, minmax(0, 1fr)));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .scan-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 0.79rem;
+  }
+  .scan-item.is-bet { border-color: rgba(34,197,94,0.6); }
+
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip.active { background: #0369a1; border-color: #38bdf8; color: #fff; }
+
+  .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 10px; max-height: 460px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th, td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { background: var(--surface-2); color: var(--muted); font-size: 0.72rem; text-transform: uppercase; position: sticky; top: 0; }
+  .win-txt { color: #86efac; font-weight: 700; }
+  .loss-txt { color: #fca5a5; font-weight: 700; }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top">
+  <div class="topbar">
+    <div class="topbar-inner">
       <div class="brand">
-        <h1>49ja Strategy Lab <span style="color:var(--acc)">#1–#18</span></h1>
-        <p id="status" class="muted">Connecting to live draw feed...</p>
+        <h1>49ja Strategy Lab · #1–#18</h1>
+        <span id="status" class="pill">Syncing...</span>
       </div>
-      <div class="row">
-        <a href="/trader" class="pill" style="text-decoration:none;color:#c4b5fd;border-color:rgba(129,140,248,0.5);background:rgba(129,140,248,0.14)">Auto Trader</a>
-        <select id="export-limit" title="Export draw count">
-          <option value="200">Last 200</option>
-          <option value="500" selected>Last 500</option>
+      <div class="nav-actions">
+        <select id="pdf-limit" class="ctrl-select" title="Export Row Limit (2k–100k)">
           <option value="2000">Last 2,000</option>
-          <option value="5000">Last 5,000</option>
-          <option value="10000">Last 10,000</option>
+          <option value="4000">Last 4,000</option>
+          <option value="6000">Last 6,000</option>
+          <option value="8000">Last 8,000</option>
+          <option value="10000" selected>Last 10,000</option>
+          <option value="15000">Last 15,000</option>
+          <option value="20000">Last 20,000</option>
+          <option value="25000">Last 25,000</option>
+          <option value="30000">Last 30,000</option>
+          <option value="35000">Last 35,000</option>
+          <option value="40000">Last 40,000</option>
+          <option value="45000">Last 45,000</option>
+          <option value="50000">Last 50,000</option>
+          <option value="55000">Last 55,000</option>
+          <option value="60000">Last 60,000</option>
+          <option value="65000">Last 65,000</option>
+          <option value="70000">Last 70,000</option>
+          <option value="75000">Last 75,000</option>
+          <option value="80000">Last 80,000</option>
+          <option value="85000">Last 85,000</option>
+          <option value="90000">Last 90,000</option>
+          <option value="95000">Last 95,000</option>
+          <option value="100000">Last 100,000</option>
         </select>
-        <button class="btn-ok" onclick="exportCSV()">Export CSV</button>
-        <button class="btn-acc" onclick="exportPDF()">Export PDF</button>
-      </div>
-    </div>
-
-    <div class="tabs">
-      <button id="tab-advisor" class="tab-btn active" onclick="switchTab('advisor')">
-        Live Signal &amp; Staking
-        <span class="s">Real-time signal, 18-strategy scanner &amp; session ledger</span>
-      </button>
-      <button id="tab-backtest" class="tab-btn" onclick="switchTab('backtest')">
-        Backtester &amp; 18-Rank
-        <span class="s">Historical simulation, staking modes &amp; ranking</span>
-      </button>
-      <button id="tab-draws" class="tab-btn" onclick="switchTab('draws')">
-        Draws &amp; Import
-        <span class="s">Recent draws, colour/BZ stats &amp; draw file import</span>
-      </button>
-    </div>
-
-    <!-- Shared Capital & Risk Controls -->
-    <div class="card">
-      <div class="card-hd">
-        <h2 class="card-title">Capital, Staking &amp; Drawdown Guardrails</h2>
-        <div class="row">
-          <button class="btn-warn" onclick="setDaytimeSafe()">Daytime Safe (BZ2/BZ3)</button>
-          <button class="btn-ok" onclick="setAll18Auto()">All 18 Auto-Best</button>
-          <button id="session-isolator-btn" onclick="toggleSessionIsolator()">Session Start: Full History</button>
-        </div>
-      </div>
-      <div class="grid-3" style="grid-template-columns: repeat(5, 1fr);">
-        <div class="field">
-          <label>Starting Bankroll (₦)</label>
-          <input id="cfg-bank" type="number" min="50" step="100" value="50000" onchange="onConfigChange()" />
-        </div>
-        <div class="field">
-          <label>Base Stake Unit (₦50+)</label>
-          <input id="cfg-base" type="number" min="50" step="50" value="100" onchange="onConfigChange()" />
-        </div>
-        <div class="field">
-          <label>Staking Mode</label>
-          <select id="cfg-mode" onchange="onConfigChange()">
-            <option value="auto" selected>Auto (DD-Guarded)</option>
-            <option value="maxwin">Max-Win Optimizer</option>
-            <option value="comp">Compounding (%)</option>
-            <option value="turbo">Turbo Boost</option>
-            <option value="prog">Progression Recovery</option>
-            <option value="flat">Flat Staking</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Smart Recovery</label>
-          <select id="cfg-smart" onchange="onConfigChange()">
-            <option value="true" selected>Smart Recovery ON</option>
-            <option value="false">Standard (100%)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Stop-Loss Cap (%)</label>
-          <input id="cfg-stoploss" type="number" min="5" max="90" step="1" value="28.5" onchange="onConfigChange()" />
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 1: LIVE SIGNAL & STAKING -->
-    <div id="panel-advisor" class="panel active">
-      <div class="grid-2">
-        <div>
-          <div class="card">
-            <div class="card-hd">
-              <h2 class="card-title">Strategy Selection &amp; Live Signal</h2>
-              <select id="sel-strategy" style="max-width:300px" onchange="refreshAdvisor()"></select>
-            </div>
-
-            <div id="custom-box" style="display:none;margin-bottom:10px;padding:10px;border:1px dashed var(--line);border-radius:10px">
-              <div class="grid-3" style="grid-template-columns: repeat(4, 1fr);">
-                <div class="field">
-                  <label>Market</label>
-                  <select id="cust-market" onchange="refreshAdvisor()">
-                    <option value="Rainbow 2+">Rainbow 2+ (1.5x)</option>
-                    <option value="Total Colour Win">Total Colour Win (3.8x)</option>
-                    <option value="Rainbow 0">Rainbow 0 (12.0x)</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label>Window (draws)</label>
-                  <input id="cust-win" type="number" min="2" max="50" value="6" onchange="refreshAdvisor()" />
-                </div>
-                <div class="field">
-                  <label>Max Hits in Window</label>
-                  <input id="cust-max" type="number" min="0" max="60" value="8" onchange="refreshAdvisor()" />
-                </div>
-                <div class="field">
-                  <label>Min Rival Gap</label>
-                  <input id="cust-gap" type="number" min="0" max="40" value="3" onchange="refreshAdvisor()" />
-                </div>
-              </div>
-            </div>
-
-            <div id="live-signal-box" class="signal-box wait">
-              <div class="row" style="justify-content:space-between">
-                <span id="sig-badge" class="badge">WAIT</span>
-                <span id="sig-meta" class="mono muted">---</span>
-              </div>
-              <div id="sig-pick" class="big-pick">Scanning draws...</div>
-              <div id="sig-detail" class="muted">---</div>
-              <div id="sig-balls" style="margin-top:8px"></div>
-            </div>
-
-            <div class="kpis">
-              <div class="kpi"><div class="l">Recommended Stake</div><div id="kpi-stake" class="v mono">₦100</div></div>
-              <div class="kpi"><div class="l">Max DD Guard</div><div id="kpi-ddguard" class="v mono">28.5%</div></div>
-              <div class="kpi"><div class="l">Rec. Bank %</div><div id="kpi-recpct" class="v mono">1.0%</div></div>
-              <div class="kpi"><div class="l">Base / Max Payout</div><div id="kpi-odds" class="v mono">1.50x</div></div>
-            </div>
-
-            <div class="row">
-              <button class="btn-ok" onclick="recordManualResult('WIN')">Record WIN</button>
-              <button class="btn-bad" onclick="recordManualResult('LOSS')">Record LOSS</button>
-              <button onclick="resetLedger()">Reset Session Ledger</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd">
-              <h2 class="card-title">Live Scanner Across All 18 Strategies</h2>
-              <span id="scanner-summary" class="muted">Click any strategy to inspect</span>
-            </div>
-            <div id="live-18-scanner" class="scanner-grid"></div>
-          </div>
-        </div>
-
-        <div>
-          <div class="card">
-            <div class="card-hd">
-              <h2 class="card-title">Session Ledger</h2>
-              <span id="ledger-count" class="muted">0 bets</span>
-            </div>
-            <div class="kpis" style="grid-template-columns: repeat(3, 1fr);">
-              <div class="kpi"><div class="l">Session Bankroll</div><div id="led-bank" class="v mono">₦50,000</div></div>
-              <div class="kpi"><div class="l">Net P&amp;L</div><div id="led-pnl" class="v mono">₦0</div></div>
-              <div class="kpi"><div class="l">Win Rate / Streak</div><div id="led-wr" class="v mono">0.0% (0L)</div></div>
-            </div>
-            <div class="table-wrap" style="max-height:460px">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Draw</th>
-                    <th>Strategy / Pick</th>
-                    <th>Stake</th>
-                    <th>Result</th>
-                    <th>P&amp;L</th>
-                  </tr>
-                </thead>
-                <tbody id="ledger-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 2: BACKTESTER & 18-RANK -->
-    <div id="panel-backtest" class="panel">
-      <div class="card">
-        <div class="card-hd">
-          <h2 class="card-title">Backtester &amp; Ranking (All 18 Strategies)</h2>
-          <div class="row">
-            <select id="bt-strategy"></select>
-            <select id="bt-draws-count">
-              <option value="200">Last 200 draws</option>
-              <option value="500" selected>Last 500 draws</option>
-              <option value="1000">Last 1,000 draws</option>
-              <option value="2500">Last 2,500 draws</option>
-              <option value="5000">Last 5,000 draws</option>
-              <option value="0">All loaded draws</option>
-            </select>
-            <button class="btn-acc" onclick="runSingleBacktest()">Run Backtest</button>
-            <button class="btn-ok" onclick="rankAll18()">Rank All 18</button>
-          </div>
-        </div>
-
-        <div class="kpis">
-          <div class="kpi"><div class="l">Ending Bankroll</div><div id="bt-end-bank" class="v mono">---</div></div>
-          <div class="kpi"><div class="l">Net Profit / ROI</div><div id="bt-roi" class="v mono">---</div></div>
-          <div class="kpi"><div class="l">Win Rate (W/L)</div><div id="bt-wr" class="v mono">---</div></div>
-          <div class="kpi"><div class="l">Max Drawdown</div><div id="bt-maxdd" class="v mono">---</div></div>
-        </div>
-
-        <div id="bt-notes" class="muted" style="margin-bottom:10px"></div>
-
-        <div class="table-wrap" style="max-height:480px">
-          <table>
-            <thead>
-              <tr id="bt-thead-row">
-                <th>#</th>
-                <th>Strategy</th>
-                <th>Bets</th>
-                <th>Win %</th>
-                <th>Net P&amp;L</th>
-                <th>ROI %</th>
-                <th>Max DD %</th>
-              </tr>
-            </thead>
-            <tbody id="bt-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 3: DRAWS & IMPORT -->
-    <div id="panel-draws" class="panel">
-      <div class="card">
-        <div class="card-hd">
-          <h2 class="card-title">Import Historical Draws (.csv, .txt, .json)</h2>
-          <span class="muted">Supports draw_id + 6 balls (1–49)</span>
-        </div>
-        <div class="row">
-          <input id="import-file" type="file" accept=".csv,.txt,.json,text/*" />
-          <button class="btn-acc" onclick="importDrawsFile()">Upload &amp; Merge Draws</button>
-        </div>
-        <div id="import-status" class="muted" style="margin-top:8px"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-hd">
-          <h2 class="card-title">Recent Draws Feed (Newest First)</h2>
-          <span id="draws-count-label" class="muted">0 draws</span>
-        </div>
-        <div class="table-wrap" style="max-height:520px">
-          <table>
-            <thead>
-              <tr>
-                <th>Draw ID</th>
-                <th>Balls (1–49)</th>
-                <th>Sum / HiLo</th>
-                <th>R / B / G / 49</th>
-                <th>Win Col</th>
-              </tr>
-            </thead>
-            <tbody id="draws-tbody"></tbody>
-          </table>
-        </div>
+        <button class="btn success" onclick="downloadPDF()">Export PDF</button>
+        <button class="btn" onclick="downloadCSV()">CSV</button>
+        <a class="btn primary" href="/trader">Auto Trader →</a>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div class="container">
+    <div class="space-bar">
+      <button class="space-tab active" data-space="sp-advisor" onclick="switchSpace('sp-advisor')">
+        <span class="t">1. Stake Advisor</span>
+        <span class="s">Next draw BET/WAIT & staking</span>
+      </button>
+      <button class="space-tab" data-space="sp-ledger" onclick="switchSpace('sp-ledger')">
+        <span class="t">2. Execution Ledger</span>
+        <span class="s">Draw-by-draw All / Wins / Losses</span>
+      </button>
+      <button class="space-tab" data-space="sp-backtest" onclick="switchSpace('sp-backtest')">
+        <span class="t">3. Backtester & Rank</span>
+        <span class="s">All 18 strategies & modes</span>
+      </button>
+      <button class="space-tab" data-space="sp-draws" onclick="switchSpace('sp-draws')">
+        <span class="t">4. Live Draws & Stats</span>
+        <span class="s">Latest draw & history log</span>
+      </button>
+    </div>
+
+    <!-- SPACE 1: NEXT DRAW STAKE ADVISOR -->
+    <section id="sp-advisor" class="space-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Next Draw Stake Advisor (#1–#18)</div>
+            <div class="muted" id="adv-pool">Loading draw pool...</div>
+          </div>
+          <button class="btn primary" onclick="refreshAdvisor()">Re-Evaluate Next Draw</button>
+        </div>
+
+        <div class="grid-sim">
+          <div class="field">
+            <label>Strategy (#1–#18)</label>
+            <select id="adv-strat" class="ctrl-select" onchange="refreshAdvisor()"></select>
+          </div>
+          <div class="field">
+            <label>Bankroll (₦)</label>
+            <input type="number" id="st-bank" class="ctrl-input" value="30000" step="500" onchange="refreshAdvisor()" />
+          </div>
+          <div class="field">
+            <label>Base Ticket (₦)</label>
+            <input type="number" id="st-base" class="ctrl-input" value="100" step="50" onchange="refreshAdvisor()" />
+          </div>
+          <div class="field">
+            <label>Staking Mode</label>
+            <select id="st-mode" class="ctrl-select" onchange="refreshAdvisor()">
+              <option value="auto" selected>Auto (Strategy Best)</option>
+              <option value="maxwin">Max-Win Optimizer</option>
+              <option value="turbo">Aggressive Boost (Turbo)</option>
+              <option value="prog">Progression Recovery</option>
+              <option value="comp">Compounding / Snowball</option>
+              <option value="flat">Flat Staking</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Pool Limit</label>
+            <select id="st-pool" class="ctrl-select" onchange="refreshAdvisor()">
+              <option value="200">Last 200</option>
+              <option value="400" selected>Last 400</option>
+              <option value="800">Last 800</option>
+              <option value="1500">Last 1,500</option>
+              <option value="5000">All Loaded</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Smart Recovery</label>
+            <div style="padding-top:6px;">
+              <input type="checkbox" id="st-smart" checked onchange="refreshAdvisor()" />
+              <span class="muted">DD-scaled recovery</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="guard-strip">
+          <div class="field">
+            <label>Max Stake Cap (₦, 0 = off)</label>
+            <input type="number" id="guard-max-pct-stake" class="ctrl-input" value="0" step="50" onchange="refreshAdvisor()" />
+          </div>
+          <div class="field">
+            <label>Vault Sweep at +50% (%)</label>
+            <input type="number" id="guard-vault-sweep" class="ctrl-input" value="0" min="0" max="90" step="5" onchange="refreshAdvisor()" />
+          </div>
+          <div class="field">
+            <label>Session Take-Profit (₦, 0 = off)</label>
+            <input type="number" id="guard-session-tp" class="ctrl-input" value="0" step="500" onchange="refreshAdvisor()" />
+          </div>
+        </div>
+
+        <div id="adv-next-card" class="advisor-box">Evaluating next draw...</div>
+
+        <div class="advisor-box">
+          <div class="card-title" style="font-size:0.88rem;">Live Scanner Across All 18 Strategies</div>
+          <div id="live-18-scanner" class="scanner-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPACE 2: EXECUTION LEDGER -->
+    <section id="sp-ledger" class="space-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Draw-by-Draw Execution Ledger</div>
+            <div class="muted" id="ledger-subtitle">Zero look-ahead simulation on active pool</div>
+          </div>
+          <div class="filter-pills">
+            <button id="flt-all" class="chip active" onclick="setLedgerFilter('all')">All</button>
+            <button id="flt-win" class="chip" onclick="setLedgerFilter('win')">Wins</button>
+            <button id="flt-loss" class="chip" onclick="setLedgerFilter('loss')">Losses</button>
+          </div>
+        </div>
+        <div id="adv-ledger" class="table-wrap">Loading ledger...</div>
+      </div>
+    </section>
+
+    <!-- SPACE 3: BACKTESTER & RANKING -->
+    <section id="sp-backtest" class="space-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Backtester & Ranking (All 18 Strategies)</div>
+            <div class="muted">Verify any strategy across all 5 staking modes or rank all 18</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn primary" onclick="verifySelected()">Verify Selected (All 5 Modes)</button>
+            <button class="btn indigo" onclick="scanAllStrategies()">Rank All 18 Now</button>
+          </div>
+        </div>
+
+        <div class="grid-sim">
+          <div class="field">
+            <label>Target Strategy (#1–#18)</label>
+            <select id="bt-strat" class="ctrl-select"></select>
+          </div>
+          <div class="field">
+            <label>Test Bankroll (₦)</label>
+            <input type="number" id="bt-bank" class="ctrl-input" value="30000" step="500" />
+          </div>
+          <div class="field">
+            <label>Test Base Ticket (₦)</label>
+            <input type="number" id="bt-base" class="ctrl-input" value="100" step="50" />
+          </div>
+          <div class="field">
+            <label>Pool Sample</label>
+            <select id="bt-pool" class="ctrl-select"></select>
+          </div>
+        </div>
+
+        <div id="st-results" class="result-box" style="display:none;"></div>
+        <div id="all-results" class="result-box" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- SPACE 4: LIVE DRAWS & HISTORY -->
+    <section id="sp-draws" class="space-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Latest Draw — <span id="latest-draw-id">#---</span></div>
+            <div class="muted" id="latest-meta">Waiting for draw feed...</div>
+          </div>
+          <button class="btn primary" onclick="forceReloadDraws()">Reload Feed</button>
+        </div>
+        <div id="latest-balls" class="balls-row"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Draw</th>
+                <th>Balls</th>
+                <th>Sum</th>
+                <th>Hi/Lo</th>
+                <th>Win Colour</th>
+                <th>R / G / B / 49</th>
+                <th>Even/Odd</th>
+              </tr>
+            </thead>
+            <tbody id="draws-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
 
 <script>
-const COLS = ["Red", "Green", "Blue"];
+const COLS = ["RED", "GREEN", "BLUE"];
+const ALL_MODES = ["maxwin", "turbo", "prog", "comp", "flat"];
 
-function showToast(msg) {
-  const el = document.getElementById("toast");
-  el.textContent = msg;
-  el.style.display = "block";
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
-}
-
-function fmtN(n) {
-  const num = Number(n || 0);
-  const sign = num < 0 ? "-" : "";
-  return sign + "₦" + Math.abs(num).toLocaleString("en-NG", { maximumFractionDigits: 0 });
-}
-
-function getBallColor(ball) {
-  if (ball === 49) return "Special49";
-  const rem = ball % 3;
-  if (rem === 1) return "Red";
-  if (rem === 2) return "Blue";
-  return "Green";
-}
-
-function ballBadgeClass(ball) {
-  const c = getBallColor(ball);
-  if (c === "Special49") return "ball b-gold";
-  if (c === "Red") return "ball b-red";
-  if (c === "Blue") return "ball b-blue";
-  return "ball b-green";
-}
-
-function analyzeDraw(drawId, balls) {
-  if (!Array.isArray(balls) || balls.length !== 6) return null;
-  const clean = balls.map(Number);
-  const totalSum = clean.reduce((a, b) => a + b, 0);
-  let hilo = "Hi";
-  if (totalSum <= 148) hilo = "Lo";
-  else if (totalSum <= 151) hilo = "Mid";
-
-  const colors = clean.map(getBallColor);
-  const counts = {
-    Red: colors.filter(x => x === "Red").length,
-    Blue: colors.filter(x => x === "Blue").length,
-    Green: colors.filter(x => x === "Green").length,
-    Special49: colors.filter(x => x === "Special49").length,
-  };
-  const mainCols = ["Red", "Blue", "Green"];
-  const maxC = Math.max(...mainCols.map(c => counts[c]));
-  const topCols = mainCols.filter(c => counts[c] === maxC);
-  const winningColor = topCols.length === 1 ? topCols[0] : "Draw";
-
-  return {
-    draw_id: String(drawId),
-    balls: clean,
-    ball_colors: colors,
-    sum: totalSum,
-    hilo,
-    color_counts: counts,
-    winning_color: winningColor,
-  };
-}
-
-// Exact Bet9ja Stake Ladder: 50, 75, 100, 150, 200, ... (+50 from 100 upwards)
 function snapNearest(x) {
   if (x < 62.5) return 50;
   if (x < 87.5) return 75;
-  if (x < 125.0) return 100;
-  return Math.max(100, Math.round(x / 50.0) * 50);
+  if (x < 125) return 100;
+  return Math.max(100, Math.round(x / 50) * 50);
 }
-
 function snapCeil(x) {
   if (x <= 50) return 50;
   if (x <= 75) return 75;
   if (x <= 100) return 100;
-  return Math.ceil(x / 50.0) * 50;
+  return Math.ceil(x / 50) * 50;
 }
-
 function snapFloor(x) {
   if (x < 50) return 0;
   if (x < 75) return 50;
   if (x < 100) return 75;
-  return Math.floor(x / 50.0) * 50;
+  return Math.floor(x / 50) * 50;
+}
+function fmtN(n) {
+  return "₦" + Math.round(Number(n || 0)).toLocaleString();
 }
 
-function dragonPayout(hits) {
-  if (hits >= 6) return 175.0;
-  if (hits === 5) return 50.0;
-  if (hits === 4) return 4.0;
-  if (hits === 3) return 1.5;
-  return 0.0;
+// Strict ball colour rule:
+// 1..48: n % 3 === 1 -> RED, n % 3 === 2 -> BLUE, n % 3 === 0 -> GREEN
+// 49 -> GOLD (never counts toward RED, GREEN, or BLUE)
+function classifyBallStrict(b) {
+  const num = Number(b);
+  if (num === 49) return "GOLD";
+  const m = num % 3;
+  if (m === 1) return "RED";
+  if (m === 2) return "BLUE";
+  return "GREEN";
 }
 
-function colCount(draw, col) {
-  return Number((draw.color_counts && draw.color_counts[col]) || 0);
+function computeWinningColor(redC, greenC, blueC) {
+  if (redC > greenC && redC > blueC) return "RED";
+  if (greenC > redC && greenC > blueC) return "GREEN";
+  if (blueC > redC && blueC > greenC) return "BLUE";
+  return "DRAW";
 }
 
-function sumColWin(draws, end, w, col) {
-  const start = Math.max(0, end - w);
+function enrichDraw(d) {
+  const balls = (d.balls || []).map(Number);
+  let redC = 0, blueC = 0, greenC = 0, goldC = 0;
+  for (const b of balls) {
+    const col = classifyBallStrict(b);
+    if (col === "RED") redC++;
+    else if (col === "BLUE") blueC++;
+    else if (col === "GREEN") greenC++;
+    else if (col === "GOLD") goldC++;
+  }
+  const winCol = computeWinningColor(redC, greenC, blueC);
+  return {
+    ...d,
+    balls,
+    RED: redC,
+    BLUE: blueC,
+    GREEN: greenC,
+    GOLD: goldC,
+    winCol,
+    winning_color: d.winning_color || winCol,
+  };
+}
+
+let cachedAllChrono = [];
+let prefR = new Int32Array(0), prefG = new Int32Array(0), prefB = new Int32Array(0);
+let ledgerFilter = "all";
+
+function rebuildPrefixes(drawsArr) {
+  const n = drawsArr.length;
+  prefR = new Int32Array(n + 1);
+  prefG = new Int32Array(n + 1);
+  prefB = new Int32Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    prefR[i + 1] = prefR[i] + (drawsArr[i].RED || 0);
+    prefG[i + 1] = prefG[i] + (drawsArr[i].GREEN || 0);
+    prefB[i + 1] = prefB[i] + (drawsArr[i].BLUE || 0);
+  }
+}
+
+// Rolling window sum over [end - W, end) — strictly zero look-ahead
+function sumColWin(draws, end, W, col) {
+  const from = Math.max(0, end - W);
+  if (draws === cachedAllChrono && prefR.length === draws.length + 1) {
+    if (col === "RED") return prefR[end] - prefR[from];
+    if (col === "GREEN") return prefG[end] - prefG[from];
+    if (col === "BLUE") return prefB[end] - prefB[from];
+  }
   let s = 0;
-  for (let i = start; i < end; i++) s += colCount(draws[i], col);
+  for (let k = from; k < end; k++) s += (draws[k][col] || 0);
   return s;
+}
+
+function colGap(draws, end, W, col) {
+  const target = sumColWin(draws, end, W, col);
+  let minRival = Infinity;
+  for (const c of COLS) {
+    if (c !== col) {
+      const v = sumColWin(draws, end, W, c);
+      if (v < minRival) minRival = v;
+    }
+  }
+  return minRival - target;
 }
 
 function streakTail(draws, end, pred) {
@@ -531,6 +573,12 @@ function streakTail(draws, end, pred) {
   return k;
 }
 
+function countBallsMatch(balls, pred) {
+  let c = 0;
+  for (let i = 0; i < balls.length; i++) if (pred(balls[i])) c++;
+  return c;
+}
+
 function ballStreak(draws, end, ball) {
   let k = 0;
   for (let i = end - 1; i >= 0; i--) {
@@ -540,924 +588,1123 @@ function ballStreak(draws, end, ball) {
   return k;
 }
 
-function ballHits(draws, end, w, ball) {
-  const start = Math.max(0, end - w);
-  let h = 0;
-  for (let i = start; i < end; i++) {
-    if (draws[i].balls.includes(ball)) h++;
+function ballHitsWindow(draws, end, W, ball) {
+  const from = Math.max(0, end - W);
+  let c = 0;
+  for (let i = from; i < end; i++) {
+    if (draws[i].balls.includes(ball)) c++;
   }
-  return h;
+  return c;
 }
 
-function dragon15Pick(draws, end, col, dropWin, longWin) {
-  const rem = col === "Red" ? 1 : (col === "Blue" ? 2 : 0);
+// Dragon 15 payout: 3 = 1.50x, 4 = 4.00x, 5 = 50.00x, 6 = 175.00x, else 0x
+function dragon15Payout(hits) {
+  if (hits >= 6) return 175.0;
+  if (hits === 5) return 50.0;
+  if (hits === 4) return 4.0;
+  if (hits === 3) return 1.5;
+  return 0.0;
+}
+
+// Dragon 15 hottest-ball drop over dropWindow (tie-break: highest hit count in windowLong, then highest ball number)
+function dragon15PickBalls(draws, end, col, dropWindow, windowLong) {
   const pool = [];
   for (let n = 1; n <= 48; n++) {
-    if (n % 3 === rem) pool.push(n);
+    if (classifyBallStrict(n) === col) pool.push(n);
   }
-  const cDrop = {};
-  const cLong = {};
-  for (const b of pool) {
-    cDrop[b] = ballHits(draws, end, dropWin, b);
-    cLong[b] = ballHits(draws, end, longWin, b);
+  const fromDrop = Math.max(0, end - dropWindow);
+  const fromLong = Math.max(0, end - windowLong);
+  const dropCnt = new Int16Array(50);
+  const longCnt = new Int16Array(50);
+  for (let k = fromDrop; k < end; k++) {
+    for (const b of draws[k].balls) dropCnt[b]++;
   }
-  const ranked = [...pool].sort((a, b) => (cDrop[b] - cDrop[a]) || (cLong[b] - cLong[a]) || (b - a));
-  const dropBall = ranked[0];
-  return pool.filter(b => b !== dropBall).sort((a, b) => a - b);
+  for (let k = fromLong; k < end; k++) {
+    for (const b of draws[k].balls) longCnt[b]++;
+  }
+  // Drop single ball with highest hit count in dropWindow; tie-break: highest in windowLong -> highest ball number
+  const ranked = [...pool].sort((a, b) =>
+    dropCnt[b] - dropCnt[a] ||
+    longCnt[b] - longCnt[a] ||
+    b - a
+  );
+  const dropped = ranked[0];
+  return pool.filter(b => b !== dropped).sort((a, b) => a - b);
 }
 
-function colGap(draws, end, w, col) {
-  const t = sumColWin(draws, end, w, col);
-  const rivals = COLS.filter(o => o !== col).map(o => sumColWin(draws, end, w, o));
-  return Math.min(...rivals) - t;
-}
-
-function evalDragon(draws, end, wShort, maxShort, wLong, maxLong, minGap, minMiss3, maxPrev, dropWin) {
-  const warmup = Math.max(wLong, dropWin);
-  if (end < warmup) return { status: "WAIT", near: `Warmup ${end}/${warmup} draws` };
+// Dragon 15 common evaluator from draws[0 .. end - 1]
+function evalDragon15(draws, end, cfg) {
+  const warmup = Math.max(cfg.windowLong, cfg.dropWindow, 10);
+  if (end < warmup) {
+    return { status: "WAIT", pick: null, reason: `Warmup ${end}/${warmup} draws`, mult: () => 0 };
+  }
   const last = draws[end - 1];
-  const quals = [];
-  const near = [];
-  COLS.forEach((c, idx) => {
-    const sShort = sumColWin(draws, end, wShort, c);
-    const sLong = sumColWin(draws, end, wLong, c);
-    const gap = colGap(draws, end, wShort, c);
-    const miss3 = streakTail(draws, end, d => colCount(d, c) < 3);
-    const prev = colCount(last, c);
-    if (sShort <= maxShort && sLong <= maxLong && gap >= minGap && miss3 >= minMiss3 && prev <= maxPrev) {
-      quals.push([sShort, sLong, -miss3, prev, idx, c]);
-    } else if (sShort <= maxShort + 2 && sLong <= maxLong + 3 && miss3 >= Math.max(1, minMiss3 - 1)) {
-      near.push(`${c} (${wShort}d=${sShort}/${maxShort}, ${wLong}d=${sLong}/${maxLong}, gap=${gap}/${minGap}, m3=${miss3}/${minMiss3})`);
-    }
+  const rows = COLS.map(col => {
+    const shortSum = sumColWin(draws, end, cfg.windowShort, col);
+    const longSum = sumColWin(draws, end, cfg.windowLong, col);
+    const gap = colGap(draws, end, cfg.windowShort, col);
+    const miss3 = streakTail(draws, end, d => (d[col] || 0) < 3);
+    const prev = last[col] || 0;
+    const ok =
+      shortSum <= cfg.maxShortSum &&
+      longSum <= cfg.maxLongSum &&
+      gap >= cfg.minGap &&
+      miss3 >= cfg.minMiss3 &&
+      prev <= cfg.maxPrevCount;
+    return { col, shortSum, longSum, gap, miss3, prev, ok };
   });
-  if (!quals.length) return { status: "WAIT", near: near[0] || "Scanning colour windows..." };
-  quals.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]) || (a[3] - b[3]) || (a[4] - b[4]));
-  const pickCol = quals[0][5];
-  const balls15 = dragon15Pick(draws, end, pickCol, dropWin, wLong);
-  return {
-    status: "BET",
-    market: "Dragon 15",
-    pick: `D15 ${pickCol.toUpperCase()} (15 Balls)`,
-    colour: pickCol,
-    balls: balls15,
-    base_odds: 1.5,
-    mult: d => dragonPayout(d.balls.filter(b => balls15.includes(b)).length),
-  };
-}
 
-function scanBzBalls(draws, end, opts = {}) {
-  const minSt = opts.minSt ?? 1;
-  const h12Min = opts.h12Min ?? null;
-  const h24Min = opts.h24Min ?? null;
-  const h24Max = opts.h24Max ?? null;
-  const h55Min = opts.h55Min ?? null;
-  const h89Min = opts.h89Min ?? null;
-  const pool = opts.allowedBalls || Array.from({ length: 49 }, (_, i) => i + 1);
-  const quals = [];
-  for (const b of pool) {
-    const st = ballStreak(draws, end, b);
-    if (st < minSt) continue;
-    const h12 = h12Min !== null ? ballHits(draws, end, 12, b) : 0;
-    if (h12Min !== null && h12 < h12Min) continue;
-    const h24 = (h24Min !== null || h24Max !== null) ? ballHits(draws, end, 24, b) : 0;
-    if (h24Min !== null && h24 < h24Min) continue;
-    if (h24Max !== null && h24 > h24Max) continue;
-    const h55 = h55Min !== null ? ballHits(draws, end, 55, b) : 0;
-    if (h55Min !== null && h55 < h55Min) continue;
-    const h89 = h89Min !== null ? ballHits(draws, end, 89, b) : 0;
-    if (h89Min !== null && h89 < h89Min) continue;
-    quals.push({ ball: b, st, h12, h24, h55, h89 });
+  const quals = rows.filter(r => r.ok);
+  if (quals.length > 0) {
+    quals.sort((a, b) =>
+      a.shortSum - b.shortSum ||
+      a.longSum - b.longSum ||
+      b.miss3 - a.miss3 ||
+      a.prev - b.prev ||
+      (COLS.indexOf(a.col) - COLS.indexOf(b.col))
+    );
+    const winCol = quals[0].col;
+    const balls15 = dragon15PickBalls(draws, end, winCol, cfg.dropWindow, cfg.windowLong);
+    return {
+      status: "BET",
+      pick: `D15 ${winCol} (${balls15.join(", ")})`,
+      balls: balls15,
+      reason: `Matched ${winCol}: ${cfg.windowShort}d=${quals[0].shortSum}<=${cfg.maxShortSum}, ${cfg.windowLong}d=${quals[0].longSum}<=${cfg.maxLongSum}, gap=${quals[0].gap}>=${cfg.minGap}, 3+miss=${quals[0].miss3}>=${cfg.minMiss3}, prev=${quals[0].prev}`,
+      mult: d => dragon15Payout(countBallsMatch(d.balls, b => balls15.includes(b))),
+    };
   }
-  if (opts.sortMode === "h12_first") {
-    quals.sort((a, b) => (b.h12 - a.h12) || (b.st - a.st) || (a.ball - b.ball));
-  } else {
-    quals.sort((a, b) => (b.st - a.st) || (b.h24 - a.h24) || (a.ball - b.ball));
-  }
-  return quals;
+
+  // Closest near-trigger watcher for WAIT mode
+  const scored = rows.slice().sort((a, b) => {
+    const defA = Math.max(0, a.shortSum - cfg.maxShortSum) + Math.max(0, a.longSum - cfg.maxLongSum) + Math.max(0, cfg.minGap - a.gap) + Math.max(0, cfg.minMiss3 - a.miss3) + Math.max(0, a.prev - cfg.maxPrevCount);
+    const defB = Math.max(0, b.shortSum - cfg.maxShortSum) + Math.max(0, b.longSum - cfg.maxLongSum) + Math.max(0, b.minGap - b.gap) + Math.max(0, b.minMiss3 - b.miss3) + Math.max(0, b.prev - cfg.maxPrevCount);
+    return defA - defB;
+  });
+  const top = scored[0];
+  return {
+    status: "WAIT",
+    pick: null,
+    reason: `Closest ${top.col}: ${cfg.windowShort}d=${top.shortSum}/${cfg.maxShortSum}, ${cfg.windowLong}d=${top.longSum}/${cfg.maxLongSum}, gap=${top.gap}/${cfg.minGap}, miss3=${top.miss3}/${cfg.minMiss3}, prev=${top.prev}/${cfg.maxPrevCount}`,
+    mult: () => 0,
+  };
 }
 
 // Complete 18-Strategy Catalog (#1–#18)
 const STRATEGIES = [
-  { id: "dragon_cold_colour_15", num: 1, name: "#1 Dragon Cold 15 (1.5x-175x)", category: "Dragon 15", market: "Dragon 15", odds: 1.5, max_dd_guard: 28.5, rec_pct: 0.5, min_draws: 144 },
-  { id: "dragon_4d_flash_15", num: 2, name: "#2 Dragon 4d Flash (1.5x-175x)", category: "Dragon 15", market: "Dragon 15", odds: 1.5, max_dd_guard: 28.5, rec_pct: 0.5, min_draws: 89 },
-  { id: "dragon_6d_surge_15", num: 3, name: "#3 Dragon 7d Surge (1.5x-175x)", category: "Dragon 15", market: "Dragon 15", odds: 1.5, max_dd_guard: 28.5, rec_pct: 0.35, min_draws: 144 },
-  { id: "dragon_12d_cycle_15", num: 4, name: "#4 Dragon 9d Cycle (1.5x-175x)", category: "Dragon 15", market: "Dragon 15", odds: 1.5, max_dd_guard: 28.5, rec_pct: 0.35, min_draws: 144 },
-  { id: "dragon_cold_shield_15", num: 5, name: "#5 Dragon Shield 15 (1.5x-175x)", category: "Dragon 15", market: "Dragon 15", odds: 1.5, max_dd_guard: 28.5, rec_pct: 0.5, min_draws: 55 },
-  { id: "dragon_quantum_vault_15", num: 6, name: "#6 Dragon Quantum 15 (1.5x-175x)", category: "Dragon 15", market: "Dragon 15", odds: 1.5, max_dd_guard: 28.5, rec_pct: 0.35, min_draws: 89 },
-  { id: "dragon_turbo_apex_15", num: 7, name: "#7 Dragon Turbo Apex (1.5x-175x)", category: "Dragon 15", market: "Dragon 15", odds: 1.5, max_dd_guard: 28.5, rec_pct: 0.35, min_draws: 144 },
-  { id: "wincol_cold_snap", num: 8, name: "#8 Win Colour Snap (3.80x)", category: "Total Colour", market: "Total Colour Win", odds: 3.8, max_dd_guard: 28.5, rec_pct: 1.0, min_draws: 18 },
-  { id: "rb0_hot_exhaust", num: 9, name: "#9 Rainbow 0 Cold (12.00x)", category: "Rainbow 0", market: "Rainbow 0", odds: 12.0, max_dd_guard: 28.5, rec_pct: 0.3, min_draws: 12 },
-  { id: "rb2_vault_sniper", num: 10, name: "#10 RB2 Precision Vault (1.50x)", category: "Rainbow 2+", market: "Rainbow 2+", odds: 1.5, max_dd_guard: 28.5, rec_pct: 2.0, min_draws: 24 },
-  { id: "rb2_daily_bank_pro", num: 11, name: "#11 RB2 Daily Bank Pro (1.50x)", category: "Rainbow 2+", market: "Rainbow 2+", odds: 1.5, max_dd_guard: 28.5, rec_pct: 2.0, min_draws: 18 },
-  { id: "rb4_hot_surge", num: 12, name: "#12 RB4 Hot Surge (12.00x)", category: "Rainbow 4+", market: "Rainbow 4+", odds: 12.0, max_dd_guard: 28.5, rec_pct: 0.3, min_draws: 15 },
-  { id: "betzero3_sum_fade", num: 13, name: "#13 Bet Zero 3 Trio (1.45x)", category: "Bet Zero 3", market: "Bet Zero 3", odds: 1.45, max_dd_guard: 28.5, rec_pct: 3.5, min_draws: 89 },
-  { id: "betzero2_dual_exhaust", num: 14, name: "#14 Bet Zero 2 Vault (1.25x)", category: "Bet Zero 2", market: "Bet Zero 2", odds: 1.25, max_dd_guard: 16.5, rec_pct: 5.0, min_draws: 89 },
-  { id: "betzero2_hotcol_exhaust", num: 15, name: "#15 BZ2 Hot-Col Vault (1.25x)", category: "Bet Zero 2", market: "Bet Zero 2", odds: 1.25, max_dd_guard: 16.5, rec_pct: 5.0, min_draws: 55 },
-  { id: "betzero4_quad_exhaust", num: 16, name: "#16 Bet Zero 4 Quad (1.65x)", category: "Bet Zero 4", market: "Bet Zero 4", odds: 1.65, max_dd_guard: 28.5, rec_pct: 3.5, min_draws: 55 },
-  { id: "betzero3_daytime_banker", num: 17, name: "#17 BZ3 Daytime Bank (1.45x)", category: "Bet Zero 3", market: "Bet Zero 3", odds: 1.45, max_dd_guard: 28.5, rec_pct: 4.0, min_draws: 89 },
-  { id: "betzero2_ultra_exhaust", num: 18, name: "#18 BZ2 Ultra 90% (1.25x)", category: "Bet Zero 2", market: "Bet Zero 2", odds: 1.25, max_dd_guard: 16.5, rec_pct: 12.0, min_draws: 89 },
+  // #1–#7: Group A — Tiered Dragon 15
+  {
+    num: 1, id: "dragon_cold_colour_15", name: "#1 Dragon Cold 15 (1.50×–175.00×)",
+    group: "Dragon 15", market: "Dragon 15 (15 Balls)", odds: 1.5, picks: 1, warmup: 144,
+    bestMode: "maxwin", compPct: 0.5, maxDDGuard: 28.5, maxProgMult: 6.0, isDragon: true, isBZ2: false,
+    verifiedLabel: "8d<=10 · 24d<=39 · 8d Gap>=5 · 3+Miss>=6 · Prev<=1 · Drop 144d",
+    mw: { type: "pos_cycle_eq", basePct: 0.35, ladder: [1, 2, 1.5, 4] },
+    turbo: { type: "hybrid_surge", basePct: 0.75, rec1Mult: 2.0, cold2Mult: 0.7, winAdd: 0.35, maxWinBoost: 4 },
+    eval: (draws, end) => evalDragon15(draws, end, {
+      windowShort: 8, windowLong: 24, maxShortSum: 10, maxLongSum: 39,
+      minGap: 5, minMiss3: 6, maxPrevCount: 1, dropWindow: 144,
+    }),
+  },
+  {
+    num: 2, id: "dragon_4d_flash_15", name: "#2 Dragon 4d Flash (1.50×–175.00×)",
+    group: "Dragon 15", market: "Dragon 15 (15 Balls)", odds: 1.5, picks: 1, warmup: 89,
+    bestMode: "maxwin", compPct: 0.5, maxDDGuard: 28.5, maxProgMult: 6.0, isDragon: true, isBZ2: false,
+    verifiedLabel: "4d<=4 · 18d<=29 · Gap>=0 · 3+Miss>=6 · Prev<=1 · Drop 89d",
+    mw: { type: "hybrid_surge", basePct: 0.5, rec1Mult: 1.5, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
+    turbo: { type: "paroli_eq", basePct: 0.75, mult: 2.0, capW: 3 },
+    eval: (draws, end) => evalDragon15(draws, end, {
+      windowShort: 4, windowLong: 18, maxShortSum: 4, maxLongSum: 29,
+      minGap: 0, minMiss3: 6, maxPrevCount: 1, dropWindow: 89,
+    }),
+  },
+  {
+    num: 3, id: "dragon_6d_surge_15", name: "#3 Dragon 7d Surge (1.50×–175.00×)",
+    group: "Dragon 15", market: "Dragon 15 (15 Balls)", odds: 1.5, picks: 1, warmup: 144,
+    bestMode: "turbo", compPct: 0.25, maxDDGuard: 28.5, maxProgMult: 6.0, isDragon: true, isBZ2: false,
+    verifiedLabel: "7d<=8 · 21d<=32 · 7d Gap>=4 · 3+Miss>=2 · Prev<=1 · Drop 144d",
+    mw: { type: "linear_step_eq", basePct: 0.2, stepAdd: 0.5, maxCapL: 4 },
+    turbo: { type: "paroli_eq", basePct: 0.45, mult: 2.0, capW: 3 },
+    eval: (draws, end) => evalDragon15(draws, end, {
+      windowShort: 7, windowLong: 21, maxShortSum: 8, maxLongSum: 32,
+      minGap: 4, minMiss3: 2, maxPrevCount: 1, dropWindow: 144,
+    }),
+  },
+  {
+    num: 4, id: "dragon_12d_cycle_15", name: "#4 Dragon 9d Cycle (1.50×–175.00×)",
+    group: "Dragon 15", market: "Dragon 15 (15 Balls)", odds: 1.5, picks: 1, warmup: 144,
+    bestMode: "maxwin", compPct: 0.35, maxDDGuard: 28.5, maxProgMult: 6.0, isDragon: true, isBZ2: false,
+    verifiedLabel: "9d<=13 · 21d<=32 · 9d Gap>=3 · 3+Miss>=6 · Prev<=1 · Drop 144d",
+    mw: { type: "rebound_eq", basePct: 0.25, mult: 1.5, capL: 2 },
+    turbo: { type: "rebound_eq", basePct: 0.4, mult: 1.5, capL: 2 },
+    eval: (draws, end) => evalDragon15(draws, end, {
+      windowShort: 9, windowLong: 21, maxShortSum: 13, maxLongSum: 32,
+      minGap: 3, minMiss3: 6, maxPrevCount: 1, dropWindow: 144,
+    }),
+  },
+  {
+    num: 5, id: "dragon_cold_shield_15", name: "#5 Dragon Shield 15 (1.50×–175.00×)",
+    group: "Dragon 15", market: "Dragon 15 (15 Balls)", odds: 1.5, picks: 1, warmup: 55,
+    bestMode: "maxwin", compPct: 0.4, maxDDGuard: 28.5, maxProgMult: 6.0, isDragon: true, isBZ2: false,
+    verifiedLabel: "7d<=8 · 27d<=44 · 7d Gap>=5 · 3+Miss>=6 · Prev<=1 · Drop 55d",
+    mw: { type: "dd_ratchet", basePct: 0.6, ddTrig: 12, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+    turbo: { type: "hybrid_surge", basePct: 1.2, rec1Mult: 2.5, cold2Mult: 0.65, winAdd: 0.45, maxWinBoost: 4 },
+    eval: (draws, end) => evalDragon15(draws, end, {
+      windowShort: 7, windowLong: 27, maxShortSum: 8, maxLongSum: 44,
+      minGap: 5, minMiss3: 6, maxPrevCount: 1, dropWindow: 55,
+    }),
+  },
+  {
+    num: 6, id: "dragon_quantum_vault_15", name: "#6 Dragon Quantum 15 (1.50×–175.00×)",
+    group: "Dragon 15", market: "Dragon 15 (15 Balls)", odds: 1.5, picks: 1, warmup: 89,
+    bestMode: "turbo", compPct: 0.3, maxDDGuard: 28.5, maxProgMult: 6.0, isDragon: true, isBZ2: false,
+    verifiedLabel: "6d<=7 · 18d<=27 · 6d Gap>=4 · 3+Miss>=3 · Prev<=1 · Drop 89d",
+    mw: { type: "hybrid_surge", basePct: 0.35, rec1Mult: 1.5, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
+    turbo: { type: "paroli_eq", basePct: 0.6, mult: 2.0, capW: 3 },
+    eval: (draws, end) => evalDragon15(draws, end, {
+      windowShort: 6, windowLong: 18, maxShortSum: 7, maxLongSum: 27,
+      minGap: 4, minMiss3: 3, maxPrevCount: 1, dropWindow: 89,
+    }),
+  },
+  {
+    num: 7, id: "dragon_turbo_apex_15", name: "#7 Dragon Turbo Apex (1.50×–175.00×)",
+    group: "Dragon 15", market: "Dragon 15 (15 Balls)", odds: 1.5, picks: 1, warmup: 144,
+    bestMode: "turbo", compPct: 0.3, maxDDGuard: 28.5, maxProgMult: 6.0, isDragon: true, isBZ2: false,
+    verifiedLabel: "6d<=6 · 27d<=44 · 6d Gap>=5 · 3+Miss>=2 · Prev<=1 · Drop 144d",
+    mw: { type: "dd_ratchet", basePct: 0.5, ddTrig: 12, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
+    turbo: { type: "hybrid_surge", basePct: 0.9, rec1Mult: 2.5, cold2Mult: 0.7, winAdd: 0.45, maxWinBoost: 4 },
+    eval: (draws, end) => evalDragon15(draws, end, {
+      windowShort: 6, windowLong: 27, maxShortSum: 6, maxLongSum: 44,
+      minGap: 5, minMiss3: 2, maxPrevCount: 1, dropWindow: 144,
+    }),
+  },
+
+  // #8–#12: Group B — Colour & Rainbow Strategies
+  {
+    num: 8, id: "wincol_cold_snap", name: "#8 Win Colour Snap (3.80×)",
+    group: "Colour & Rainbow", market: "Total Colour Win", odds: 3.8, picks: 1, warmup: 18,
+    bestMode: "maxwin", compPct: 1.0, maxDDGuard: 28.5, isDragon: false, isBZ2: false,
+    verifiedLabel: "5d<=5 · 18d<=30 · 5d Gap>=3 · missWin>=10 · Prev<=1 · 3.80×",
+    mw: { type: "linear_step_eq", basePct: 1.25, stepAdd: 0.4, maxCapL: 4 },
+    turbo: { type: "hybrid_surge", basePct: 1.8, rec1Mult: 2.0, cold2Mult: 0.7, winAdd: 0.3, maxWinBoost: 3 },
+    eval: (draws, end) => {
+      if (end < 18) return { status: "WAIT", pick: null, reason: `Warmup ${end}/18 draws`, mult: () => 0 };
+      const last = draws[end - 1];
+      const rows = COLS.map(col => {
+        const w5 = sumColWin(draws, end, 5, col);
+        const w18 = sumColWin(draws, end, 18, col);
+        const gap5 = colGap(draws, end, 5, col);
+        const missWin = streakTail(draws, end, d => d.winCol !== col);
+        const prev = last[col] || 0;
+        const ok = w5 <= 5 && w18 <= 30 && gap5 >= 3 && missWin >= 10 && prev <= 1;
+        return { col, w5, w18, gap5, missWin, prev, ok };
+      });
+      const quals = rows.filter(r => r.ok);
+      if (quals.length > 0) {
+        quals.sort((a, b) => a.w5 - b.w5 || a.w18 - b.w18 || b.missWin - a.missWin || a.prev - b.prev);
+        const pickCol = quals[0].col;
+        return {
+          status: "BET",
+          pick: `WinCol ${pickCol}`,
+          reason: `${pickCol}: 5d=${quals[0].w5}<=5, 18d=${quals[0].w18}<=30, gap5=${quals[0].gap5}>=3, missWin=${quals[0].missWin}>=10, prev=${quals[0].prev}`,
+          mult: d => d.winCol === pickCol ? 3.8 : 0,
+        };
+      }
+      const best = rows.slice().sort((a, b) =>
+        (Math.max(0, a.w5 - 5) + Math.max(0, a.w18 - 30) + Math.max(0, 3 - a.gap5) + Math.max(0, 10 - a.missWin)) -
+        (Math.max(0, b.w5 - 5) + Math.max(0, b.w18 - 30) + Math.max(0, 3 - b.gap5) + Math.max(0, 10 - b.missWin))
+      )[0];
+      return {
+        status: "WAIT", pick: null,
+        reason: `Closest ${best.col}: 5d=${best.w5}/5, 18d=${best.w18}/30, gap5=${best.gap5}/3, missWin=${best.missWin}/10, prev=${best.prev}/1`,
+        mult: () => 0,
+      };
+    },
+  },
+  {
+    num: 9, id: "rb0_hot_exhaust", name: "#9 Rainbow 0 Cold (12.00×)",
+    group: "Colour & Rainbow", market: "Rainbow 0 Balls", odds: 12.0, picks: 1, warmup: 12,
+    bestMode: "maxwin", compPct: 0.25, maxDDGuard: 28.5, isLongshot12x: true, isDragon: false, isBZ2: false,
+    verifiedLabel: "6d<=9 · 12d<=15 · 6d Gap>=2 · miss0>=4 · Prev<=2 · 12.00×",
+    mw: { type: "hybrid_surge", basePct: 0.3, rec1Mult: 1.5, cold2Mult: 0.75, winAdd: 0.25, maxWinBoost: 3 },
+    turbo: { type: "rebound_eq", basePct: 0.3, mult: 1.5, capL: 2 },
+    eval: (draws, end) => {
+      if (end < 12) return { status: "WAIT", pick: null, reason: `Warmup ${end}/12 draws`, mult: () => 0 };
+      const last = draws[end - 1];
+      const rows = COLS.map(col => {
+        const w6 = sumColWin(draws, end, 6, col);
+        const w12 = sumColWin(draws, end, 12, col);
+        const gap6 = colGap(draws, end, 6, col);
+        const miss0 = streakTail(draws, end, d => (d[col] || 0) !== 0);
+        const prev = last[col] || 0;
+        const ok = w6 <= 9 && w12 <= 15 && gap6 >= 2 && miss0 >= 4 && prev <= 2;
+        return { col, w6, w12, gap6, miss0, prev, ok };
+      });
+      const quals = rows.filter(r => r.ok);
+      if (quals.length > 0) {
+        quals.sort((a, b) => a.w6 - b.w6 || a.w12 - b.w12 || b.miss0 - a.miss0);
+        const pickCol = quals[0].col;
+        return {
+          status: "BET",
+          pick: `RB0 ${pickCol} (0 Balls)`,
+          reason: `${pickCol}: 6d=${quals[0].w6}<=9, 12d=${quals[0].w12}<=15, gap6=${quals[0].gap6}>=2, miss0=${quals[0].miss0}>=4, prev=${quals[0].prev}`,
+          mult: d => (d[pickCol] || 0) === 0 ? 12.0 : 0,
+        };
+      }
+      const best = rows.slice().sort((a, b) =>
+        (Math.max(0, a.w6 - 9) + Math.max(0, a.w12 - 15) + Math.max(0, 2 - a.gap6) + Math.max(0, 4 - a.miss0)) -
+        (Math.max(0, b.w6 - 9) + Math.max(0, b.w12 - 15) + Math.max(0, 2 - b.gap6) + Math.max(0, 4 - b.miss0))
+      )[0];
+      return {
+        status: "WAIT", pick: null,
+        reason: `Closest ${best.col}: 6d=${best.w6}/9, 12d=${best.w12}/15, gap6=${best.gap6}/2, miss0=${best.miss0}/4, prev=${best.prev}/2`,
+        mult: () => 0,
+      };
+    },
+  },
+  {
+    num: 10, id: "rb2_vault_sniper", name: "#10 RB2 Precision Vault (1.50×)",
+    group: "Colour & Rainbow", market: "Rainbow 2+ Balls", odds: 1.5, picks: 1, warmup: 24,
+    bestMode: "maxwin", compPct: 1.5, maxDDGuard: 28.5, isDragon: false, isBZ2: false,
+    verifiedLabel: "6d<=8 · 24d<=34 · 6d Gap>=4 · miss2>=1 · Prev<=1 · 1.50×",
+    mw: { type: "dd_ratchet", basePct: 2.0, ddTrig: 10, shieldMult: 0.4, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+    turbo: { type: "dd_ratchet", basePct: 3.5, ddTrig: 24, shieldMult: 0.5, rec1Mult: 2.0, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+    eval: (draws, end) => {
+      if (end < 24) return { status: "WAIT", pick: null, reason: `Warmup ${end}/24 draws`, mult: () => 0 };
+      const last = draws[end - 1];
+      const rows = COLS.map(col => {
+        const w6 = sumColWin(draws, end, 6, col);
+        const w24 = sumColWin(draws, end, 24, col);
+        const gap6 = colGap(draws, end, 6, col);
+        const miss2 = streakTail(draws, end, d => (d[col] || 0) < 2);
+        const prev = last[col] || 0;
+        const ok = w6 <= 8 && w24 <= 34 && gap6 >= 4 && miss2 >= 1 && prev <= 1;
+        return { col, w6, w24, gap6, miss2, prev, ok };
+      });
+      const quals = rows.filter(r => r.ok);
+      if (quals.length > 0) {
+        quals.sort((a, b) => a.w6 - b.w6 || a.w24 - b.w24 || b.miss2 - a.miss2);
+        const pickCol = quals[0].col;
+        return {
+          status: "BET",
+          pick: `RB2+ ${pickCol} (2+ Balls)`,
+          reason: `${pickCol}: 6d=${quals[0].w6}<=8, 24d=${quals[0].w24}<=34, gap6=${quals[0].gap6}>=4, miss2=${quals[0].miss2}>=1, prev=${quals[0].prev}`,
+          mult: d => (d[pickCol] || 0) >= 2 ? 1.5 : 0,
+        };
+      }
+      const best = rows.slice().sort((a, b) =>
+        (Math.max(0, a.w6 - 8) + Math.max(0, a.w24 - 34) + Math.max(0, 4 - a.gap6) + Math.max(0, 1 - a.miss2)) -
+        (Math.max(0, b.w6 - 8) + Math.max(0, b.w24 - 34) + Math.max(0, 4 - b.gap6) + Math.max(0, 1 - b.miss2))
+      )[0];
+      return {
+        status: "WAIT", pick: null,
+        reason: `Closest ${best.col}: 6d=${best.w6}/8, 24d=${best.w24}/34, gap6=${best.gap6}/4, miss2=${best.miss2}/1, prev=${best.prev}/1`,
+        mult: () => 0,
+      };
+    },
+  },
+  {
+    num: 11, id: "rb2_daily_bank_pro", name: "#11 RB2 Daily Bank Pro (1.50×)",
+    group: "Colour & Rainbow", market: "Rainbow 2+ Balls", odds: 1.5, picks: 1, warmup: 18,
+    bestMode: "maxwin", compPct: 1.5, maxDDGuard: 28.5, isDragon: false, isBZ2: false,
+    verifiedLabel: "10d<=13 · 18d<=30 · 10d Gap>=4 · miss2>=3 · Prev===0 · 1.50×",
+    mw: { type: "dd_ratchet", basePct: 2.0, ddTrig: 10, shieldMult: 0.4, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+    turbo: { type: "paroli_eq", basePct: 2.5, mult: 2.0, capW: 2 },
+    eval: (draws, end) => {
+      if (end < 18) return { status: "WAIT", pick: null, reason: `Warmup ${end}/18 draws`, mult: () => 0 };
+      const last = draws[end - 1];
+      const rows = COLS.map(col => {
+        const w10 = sumColWin(draws, end, 10, col);
+        const w18 = sumColWin(draws, end, 18, col);
+        const gap10 = colGap(draws, end, 10, col);
+        const miss2 = streakTail(draws, end, d => (d[col] || 0) < 2);
+        const prev = last[col] || 0;
+        const ok = w10 <= 13 && w18 <= 30 && gap10 >= 4 && miss2 >= 3 && prev === 0;
+        return { col, w10, w18, gap10, miss2, prev, ok };
+      });
+      const quals = rows.filter(r => r.ok);
+      if (quals.length > 0) {
+        quals.sort((a, b) => a.w10 - b.w10 || a.w18 - b.w18 || b.miss2 - a.miss2);
+        const pickCol = quals[0].col;
+        return {
+          status: "BET",
+          pick: `RB2+ ${pickCol} (2+ Balls)`,
+          reason: `${pickCol}: 10d=${quals[0].w10}<=13, 18d=${quals[0].w18}<=30, gap10=${quals[0].gap10}>=4, miss2=${quals[0].miss2}>=3, prev=0`,
+          mult: d => (d[pickCol] || 0) >= 2 ? 1.5 : 0,
+        };
+      }
+      const best = rows.slice().sort((a, b) =>
+        (Math.max(0, a.w10 - 13) + Math.max(0, a.w18 - 30) + Math.max(0, 4 - a.gap10) + Math.max(0, 3 - a.miss2) + (a.prev === 0 ? 0 : 2)) -
+        (Math.max(0, b.w10 - 13) + Math.max(0, b.w18 - 30) + Math.max(0, 4 - b.gap10) + Math.max(0, 3 - b.miss2) + (b.prev === 0 ? 0 : 2))
+      )[0];
+      return {
+        status: "WAIT", pick: null,
+        reason: `Closest ${best.col}: 10d=${best.w10}/13, 18d=${best.w18}/30, gap10=${best.gap10}/4, miss2=${best.miss2}/3, prev=${best.prev}/0`,
+        mult: () => 0,
+      };
+    },
+  },
+  {
+    num: 12, id: "rb4_hot_surge", name: "#12 RB4 Hot Surge (12.00×)",
+    group: "Colour & Rainbow", market: "Rainbow 4+ Balls", odds: 12.0, picks: 1, warmup: 15,
+    bestMode: "maxwin", compPct: 0.25, maxDDGuard: 28.5, isLongshot12x: true, isDragon: false, isBZ2: false,
+    verifiedLabel: "15d>=33 · miss4>=18 · Prev>=3 · 12.00×",
+    mw: { type: "hybrid_surge", basePct: 0.3, rec1Mult: 1.5, cold2Mult: 0.75, winAdd: 0.25, maxWinBoost: 3 },
+    turbo: { type: "rebound_eq", basePct: 0.3, mult: 1.5, capL: 2 },
+    eval: (draws, end) => {
+      if (end < 15) return { status: "WAIT", pick: null, reason: `Warmup ${end}/15 draws`, mult: () => 0 };
+      const last = draws[end - 1];
+      const rows = COLS.map(col => {
+        const w15 = sumColWin(draws, end, 15, col);
+        const miss4 = streakTail(draws, end, d => (d[col] || 0) < 4);
+        const prev = last[col] || 0;
+        const ok = w15 >= 33 && miss4 >= 18 && prev >= 3;
+        return { col, w15, miss4, prev, ok };
+      });
+      const quals = rows.filter(r => r.ok);
+      if (quals.length > 0) {
+        quals.sort((a, b) => b.w15 - a.w15 || b.miss4 - a.miss4 || b.prev - a.prev);
+        const pickCol = quals[0].col;
+        return {
+          status: "BET",
+          pick: `RB4+ ${pickCol} (4+ Balls)`,
+          reason: `${pickCol}: 15d=${quals[0].w15}>=33, miss4=${quals[0].miss4}>=18, prev=${quals[0].prev}>=3`,
+          mult: d => (d[pickCol] || 0) >= 4 ? 12.0 : 0,
+        };
+      }
+      const best = rows.slice().sort((a, b) =>
+        (Math.max(0, 33 - a.w15) + Math.max(0, 18 - a.miss4) + Math.max(0, 3 - a.prev)) -
+        (Math.max(0, 33 - b.w15) + Math.max(0, 18 - b.miss4) + Math.max(0, 3 - b.prev))
+      )[0];
+      return {
+        status: "WAIT", pick: null,
+        reason: `Closest ${best.col}: 15d=${best.w15}/33, miss4=${best.miss4}/18, prev=${best.prev}/3`,
+        mult: () => 0,
+      };
+    },
+  },
+
+  // #13–#18: Group C — Bet Zero Repeat-Exhaustion Strategies
+  {
+    num: 13, id: "betzero3_sum_fade", name: "#13 Bet Zero 3 Trio (1.45×)",
+    group: "Bet Zero", market: "Bet Zero 3 (3 Balls, 0 Hits)", odds: 1.45, picks: 1, warmup: 89,
+    bestMode: "maxwin", compPct: 3.0, maxDDGuard: 28.5, isDragon: false, isBZ2: false,
+    verifiedLabel: "st>=1 · 12d>=3 · 4<=24d<=6 · 55d>=7 · 89d>=12 · Top #1 st>=3 · 1.45×",
+    mw: { type: "hybrid_surge", basePct: 2.5, rec1Mult: 1.25, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+    turbo: { type: "dd_ratchet", basePct: 4.0, ddTrig: 20, shieldMult: 0.5, rec1Mult: 1.5, cold2Mult: 0.65, winAdd: 0.25, maxWinBoost: 3 },
+    eval: (draws, end) => {
+      if (end < 89) return { status: "WAIT", pick: null, reason: `Warmup ${end}/89 draws`, mult: () => 0 };
+      const quals = [];
+      for (let b = 1; b <= 49; b++) {
+        const st = ballStreak(draws, end, b);
+        const h12 = ballHitsWindow(draws, end, 12, b);
+        const h24 = ballHitsWindow(draws, end, 24, b);
+        const h55 = ballHitsWindow(draws, end, 55, b);
+        const h89 = ballHitsWindow(draws, end, 89, b);
+        if (st >= 1 && h12 >= 3 && h24 >= 4 && h24 <= 6 && h55 >= 7 && h89 >= 12) {
+          quals.push({ b, st, h12, h24, h55, h89 });
+        }
+      }
+      quals.sort((a, b) => b.st - a.st || b.h24 - a.h24 || a.b - b.b);
+      if (quals.length >= 3 && quals[0].st >= 3) {
+        const picked = quals.slice(0, 3).map(x => x.b);
+        return {
+          status: "BET",
+          pick: `BZ3 Zero [${picked.join(", ")}]`,
+          balls: picked,
+          reason: `${quals.length} quals, #1 ball ${picked[0]} streak=${quals[0].st}>=3`,
+          mult: d => countBallsMatch(d.balls, b => picked.includes(b)) === 0 ? 1.45 : 0,
+        };
+      }
+      return {
+        status: "WAIT", pick: null,
+        reason: `Quals=${quals.length}/3, top streak=${quals[0] ? quals[0].st : 0}/3`,
+        mult: () => 0,
+      };
+    },
+  },
+  {
+    num: 14, id: "betzero2_dual_exhaust", name: "#14 Bet Zero 2 Vault (1.25×)",
+    group: "Bet Zero", market: "Bet Zero 2 (2 Balls, 0 Hits)", odds: 1.25, picks: 1, warmup: 89,
+    bestMode: "maxwin", compPct: 3.0, maxDDGuard: 16.5, isDragon: false, isBZ2: true,
+    verifiedLabel: "st>=1 · 12d>=3 · 3<=24d<=6 · 55d>=10 · Top #1 st>=3 · 16.5% DD Guard · 1.25×",
+    mw: { type: "pos_cycle_eq", basePct: 2.0, ladder: [1, 2.5, 1.75, 4] },
+    turbo: { type: "paroli_eq", basePct: 4.5, mult: 2.0, capW: 2 },
+    eval: (draws, end) => {
+      if (end < 89) return { status: "WAIT", pick: null, reason: `Warmup ${end}/89 draws`, mult: () => 0 };
+      const quals = [];
+      for (let b = 1; b <= 49; b++) {
+        const st = ballStreak(draws, end, b);
+        const h12 = ballHitsWindow(draws, end, 12, b);
+        const h24 = ballHitsWindow(draws, end, 24, b);
+        const h55 = ballHitsWindow(draws, end, 55, b);
+        if (st >= 1 && h12 >= 3 && h24 >= 3 && h24 <= 6 && h55 >= 10) {
+          quals.push({ b, st, h12, h24, h55 });
+        }
+      }
+      quals.sort((a, b) => b.h12 - a.h12 || b.st - a.st || a.b - b.b);
+      if (quals.length >= 2 && quals[0].st >= 3) {
+        const picked = quals.slice(0, 2).map(x => x.b);
+        return {
+          status: "BET",
+          pick: `BZ2 Zero [${picked.join(", ")}]`,
+          balls: picked,
+          reason: `${quals.length} quals, #1 ball ${picked[0]} streak=${quals[0].st}>=3`,
+          mult: d => countBallsMatch(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0,
+        };
+      }
+      return {
+        status: "WAIT", pick: null,
+        reason: `Quals=${quals.length}/2, top streak=${quals[0] ? quals[0].st : 0}/3`,
+        mult: () => 0,
+      };
+    },
+  },
+  {
+    num: 15, id: "betzero2_hotcol_exhaust", name: "#15 BZ2 Hot-Col Vault (1.25×)",
+    group: "Bet Zero", market: "Bet Zero 2 (2 Balls, 0 Hits)", odds: 1.25, picks: 1, warmup: 55,
+    bestMode: "maxwin", compPct: 2.5, maxDDGuard: 16.5, isDragon: false, isBZ2: true,
+    verifiedLabel: "HotCol 15d>=30 (1–48) · st>=2 · 5<=24d<=7 · 55d>=10 · 16.5% DD Guard · 1.25×",
+    mw: { type: "dd_ratchet", basePct: 2.5, ddTrig: 10, shieldMult: 0.5, rec1Mult: 1.25, cold2Mult: 0.7, winAdd: 0.25, maxWinBoost: 3 },
+    turbo: { type: "regime_adapt", basePct: 4.0, hotAdd: 0.2, maxHotW: 3, coldMult: 0.7 },
+    eval: (draws, end) => {
+      if (end < 55) return { status: "WAIT", pick: null, reason: `Warmup ${end}/55 draws`, mult: () => 0 };
+      const hotCols = COLS.filter(c => sumColWin(draws, end, 15, c) >= 30);
+      if (!hotCols.length) {
+        return { status: "WAIT", pick: null, reason: "No colour with 15d >= 30", mult: () => 0 };
+      }
+      const quals = [];
+      for (let b = 1; b <= 48; b++) {
+        const bCol = classifyBallStrict(b);
+        if (!hotCols.includes(bCol)) continue;
+        const st = ballStreak(draws, end, b);
+        const h24 = ballHitsWindow(draws, end, 24, b);
+        const h55 = ballHitsWindow(draws, end, 55, b);
+        if (st >= 2 && h24 >= 5 && h24 <= 7 && h55 >= 10) {
+          quals.push({ b, st, h24, h55 });
+        }
+      }
+      quals.sort((a, b) => b.st - a.st || b.h24 - a.h24 || a.b - b.b);
+      if (quals.length >= 2) {
+        const picked = quals.slice(0, 2).map(x => x.b);
+        return {
+          status: "BET",
+          pick: `BZ2 HotCol [${picked.join(", ")}]`,
+          balls: picked,
+          reason: `HotCols=${hotCols.join("/")} · ${quals.length} quals`,
+          mult: d => countBallsMatch(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0,
+        };
+      }
+      return {
+        status: "WAIT", pick: null,
+        reason: `HotCols=${hotCols.join("/")} · quals=${quals.length}/2`,
+        mult: () => 0,
+      };
+    },
+  },
+  {
+    num: 16, id: "betzero4_quad_exhaust", name: "#16 Bet Zero 4 Quad (1.65×)",
+    group: "Bet Zero", market: "Bet Zero 4 (4 Balls, 0 Hits)", odds: 1.65, picks: 1, warmup: 55,
+    bestMode: "turbo", compPct: 3.5, maxDDGuard: 28.5, isDragon: false, isBZ2: false,
+    verifiedLabel: "st>=1 · 12d>=2 · 4<=24d<=6 · 55d>=8 · Top #1 st>=3 · 1.65×",
+    mw: { type: "hybrid_surge", basePct: 3.0, rec1Mult: 1.5, cold2Mult: 0.75, winAdd: 0.35, maxWinBoost: 3 },
+    turbo: { type: "paroli_eq", basePct: 5.0, mult: 2.0, capW: 3 },
+    eval: (draws, end) => {
+      if (end < 55) return { status: "WAIT", pick: null, reason: `Warmup ${end}/55 draws`, mult: () => 0 };
+      const quals = [];
+      for (let b = 1; b <= 49; b++) {
+        const st = ballStreak(draws, end, b);
+        const h12 = ballHitsWindow(draws, end, 12, b);
+        const h24 = ballHitsWindow(draws, end, 24, b);
+        const h55 = ballHitsWindow(draws, end, 55, b);
+        if (st >= 1 && h12 >= 2 && h24 >= 4 && h24 <= 6 && h55 >= 8) {
+          quals.push({ b, st, h12, h24, h55 });
+        }
+      }
+      quals.sort((a, b) => b.st - a.st || b.h24 - a.h24 || a.b - b.b);
+      if (quals.length >= 4 && quals[0].st >= 3) {
+        const picked = quals.slice(0, 4).map(x => x.b);
+        return {
+          status: "BET",
+          pick: `BZ4 Zero [${picked.join(", ")}]`,
+          balls: picked,
+          reason: `${quals.length} quals, #1 ball ${picked[0]} streak=${quals[0].st}>=3`,
+          mult: d => countBallsMatch(d.balls, b => picked.includes(b)) === 0 ? 1.65 : 0,
+        };
+      }
+      return {
+        status: "WAIT", pick: null,
+        reason: `Quals=${quals.length}/4, top streak=${quals[0] ? quals[0].st : 0}/3`,
+        mult: () => 0,
+      };
+    },
+  },
+  {
+    num: 17, id: "betzero3_daytime_banker", name: "#17 BZ3 Daytime Bank (1.45×)",
+    group: "Bet Zero", market: "Bet Zero 3 (3 Balls, 0 Hits)", odds: 1.45, picks: 1, warmup: 89,
+    bestMode: "maxwin", compPct: 3.5, maxDDGuard: 28.5, isDragon: false, isBZ2: false,
+    verifiedLabel: "st>=1 · 12d>=2 · 3<=24d<=6 · 55d>=7 · Top #1 st>=3 · Daytime Banker · 1.45×",
+    mw: { type: "oscars_eq", basePct: 1.5, maxUnits: 5 },
+    turbo: { type: "hybrid_surge", basePct: 3.0, rec1Mult: 2.0, cold2Mult: 0.75, winAdd: 0.35, maxWinBoost: 3 },
+    eval: (draws, end) => {
+      if (end < 89) return { status: "WAIT", pick: null, reason: `Warmup ${end}/89 draws`, mult: () => 0 };
+      const quals = [];
+      for (let b = 1; b <= 49; b++) {
+        const st = ballStreak(draws, end, b);
+        const h12 = ballHitsWindow(draws, end, 12, b);
+        const h24 = ballHitsWindow(draws, end, 24, b);
+        const h55 = ballHitsWindow(draws, end, 55, b);
+        if (st >= 1 && h12 >= 2 && h24 >= 3 && h24 <= 6 && h55 >= 7) {
+          quals.push({ b, st, h12, h24, h55 });
+        }
+      }
+      quals.sort((a, b) => b.st - a.st || b.h24 - a.h24 || a.b - b.b);
+      if (quals.length >= 3 && quals[0].st >= 3) {
+        const picked = quals.slice(0, 3).map(x => x.b);
+        return {
+          status: "BET",
+          pick: `BZ3 Banker [${picked.join(", ")}]`,
+          balls: picked,
+          reason: `${quals.length} quals, #1 ball ${picked[0]} streak=${quals[0].st}>=3`,
+          mult: d => countBallsMatch(d.balls, b => picked.includes(b)) === 0 ? 1.45 : 0,
+        };
+      }
+      return {
+        status: "WAIT", pick: null,
+        reason: `Quals=${quals.length}/3, top streak=${quals[0] ? quals[0].st : 0}/3`,
+        mult: () => 0,
+      };
+    },
+  },
+  {
+    num: 18, id: "betzero2_ultra_exhaust", name: "#18 BZ2 Ultra 90% (1.25×)",
+    group: "Bet Zero", market: "Bet Zero 2 (2 Balls, 0 Hits)", odds: 1.25, picks: 1, warmup: 89,
+    bestMode: "comp", compPct: 12.0, maxDDGuard: 16.5, isDragon: false, isBZ2: true,
+    verifiedLabel: "st>=1 · 12d>=3 · 3<=24d<=6 · 55d>=10 · 89d>=14 · Top #1 st>=3 · 16.5% DD Guard · 12% Comp",
+    mw: { type: "pos_cycle_eq", basePct: 3.0, ladder: [1, 2, 1.5, 3] },
+    turbo: { type: "paroli_eq", basePct: 5.0, mult: 2.0, capW: 2 },
+    eval: (draws, end) => {
+      if (end < 89) return { status: "WAIT", pick: null, reason: `Warmup ${end}/89 draws`, mult: () => 0 };
+      const quals = [];
+      for (let b = 1; b <= 49; b++) {
+        const st = ballStreak(draws, end, b);
+        const h12 = ballHitsWindow(draws, end, 12, b);
+        const h24 = ballHitsWindow(draws, end, 24, b);
+        const h55 = ballHitsWindow(draws, end, 55, b);
+        const h89 = ballHitsWindow(draws, end, 89, b);
+        if (st >= 1 && h12 >= 3 && h24 >= 3 && h24 <= 6 && h55 >= 10 && h89 >= 14) {
+          quals.push({ b, st, h12, h24, h55, h89 });
+        }
+      }
+      quals.sort((a, b) => b.h12 - a.h12 || b.st - a.st || a.b - b.b);
+      if (quals.length >= 2 && quals[0].st >= 3) {
+        const picked = quals.slice(0, 2).map(x => x.b);
+        return {
+          status: "BET",
+          pick: `BZ2 Ultra [${picked.join(", ")}]`,
+          balls: picked,
+          reason: `${quals.length} quals, #1 ball ${picked[0]} streak=${quals[0].st}>=3`,
+          mult: d => countBallsMatch(d.balls, b => picked.includes(b)) === 0 ? 1.25 : 0,
+        };
+      }
+      return {
+        status: "WAIT", pick: null,
+        reason: `Quals=${quals.length}/2, top streak=${quals[0] ? quals[0].st : 0}/3`,
+        mult: () => 0,
+      };
+    },
+  },
 ];
 
-const STRATEGY_MAP = Object.fromEntries(STRATEGIES.map(s => [s.id, s]));
-
-const DRAGON_PARAMS = {
-  dragon_cold_colour_15: [8, 10, 24, 39, 5, 6, 1, 144],
-  dragon_4d_flash_15: [4, 4, 18, 29, 0, 6, 1, 89],
-  dragon_6d_surge_15: [7, 8, 21, 32, 4, 2, 1, 144],
-  dragon_12d_cycle_15: [9, 13, 21, 32, 3, 6, 1, 144],
-  dragon_cold_shield_15: [7, 8, 27, 44, 5, 6, 1, 55],
-  dragon_quantum_vault_15: [6, 7, 18, 27, 4, 3, 1, 89],
-  dragon_turbo_apex_15: [6, 6, 27, 44, 5, 2, 1, 144],
-};
-
-function evaluateStrategy(strategyId, drawsChrono, customCfg = null) {
-  const end = drawsChrono.length;
-  if (!end) return { status: "WAIT", near: "No draws loaded yet." };
-
-  if (strategyId === "custom" && customCfg) {
-    const market = customCfg.market || "Rainbow 2+";
-    const wShort = Math.max(2, Number(customCfg.window_short || 6));
-    const maxShort = Number(customCfg.max_short ?? 8);
-    const minGap = Number(customCfg.min_gap ?? 3);
-    if (end < wShort) return { status: "WAIT", near: `Need ${wShort} draws` };
-    const quals = [];
-    COLS.forEach((c, idx) => {
-      const sShort = sumColWin(drawsChrono, end, wShort, c);
-      const gap = colGap(drawsChrono, end, wShort, c);
-      if (sShort <= maxShort && gap >= minGap) quals.push([sShort, -gap, idx, c]);
-    });
-    if (!quals.length) return { status: "WAIT", near: `Custom waiting (${wShort}d<=${maxShort}, gap>=${minGap})` };
-    quals.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]));
-    const col = quals[0][3];
-    if (market === "Total Colour Win") {
-      return { status: "BET", strategy_id: "custom", strategy_name: "Custom Strategy", market, pick: `WinCol ${col.toUpperCase()}`, colour: col, base_odds: 3.8, mult: d => d.winning_color === col ? 3.8 : 0 };
-    }
-    if (market === "Rainbow 0") {
-      return { status: "BET", strategy_id: "custom", strategy_name: "Custom Strategy", market, pick: `RB0 ${col.toUpperCase()}`, colour: col, base_odds: 12.0, mult: d => colCount(d, col) === 0 ? 12.0 : 0 };
-    }
-    return { status: "BET", strategy_id: "custom", strategy_name: "Custom Strategy", market: "Rainbow 2+", pick: `RB2+ ${col.toUpperCase()}`, colour: col, base_odds: 1.5, mult: d => colCount(d, col) >= 2 ? 1.5 : 0 };
-  }
-
-  if (strategyId === "auto_best") {
-    const notes = [];
-    for (const s of STRATEGIES) {
-      const res = evaluateStrategy(s.id, drawsChrono);
-      if (res.status === "BET") return res;
-      if (res.near) notes.push(`${s.name.split(" (")[0]}: ${res.near}`);
-    }
-    return { status: "WAIT", near: notes[0] || "All 18 strategies scanning..." };
-  }
-
-  const meta = STRATEGY_MAP[strategyId];
-  if (!meta) return { status: "WAIT", near: `Unknown strategy ${strategyId}` };
-  if (end < meta.min_draws) return { status: "WAIT", near: `Warmup ${end}/${meta.min_draws} draws` };
-
-  const last = drawsChrono[end - 1];
-
-  if (DRAGON_PARAMS[strategyId]) {
-    const res = evalDragon(drawsChrono, end, ...DRAGON_PARAMS[strategyId]);
-    if (res.status === "BET") {
-      res.strategy_id = strategyId;
-      res.strategy_name = meta.name;
-    }
-    return res;
-  }
-
-  if (strategyId === "wincol_cold_snap") {
-    const quals = [], near = [];
-    COLS.forEach((c, idx) => {
-      const s5 = sumColWin(drawsChrono, end, 5, c);
-      const s18 = sumColWin(drawsChrono, end, 18, c);
-      const gap5 = colGap(drawsChrono, end, 5, c);
-      const missWin = streakTail(drawsChrono, end, d => d.winning_color !== c);
-      const prev = colCount(last, c);
-      if (s5 <= 5 && s18 <= 30 && gap5 >= 3 && missWin >= 10 && prev <= 1) quals.push([s5, s18, -missWin, prev, idx, c]);
-      else if (s5 <= 7 && missWin >= 7) near.push(`${c} (5d=${s5}/5, missWin=${missWin}/10)`);
-    });
-    if (!quals.length) return { status: "WAIT", near: near[0] || "Waiting for cold winning colour" };
-    quals.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]) || (a[3] - b[3]) || (a[4] - b[4]));
-    const col = quals[0][5];
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Total Colour Win", pick: `WinCol ${col.toUpperCase()}`, colour: col, base_odds: 3.8, mult: d => d.winning_color === col ? 3.8 : 0 };
-  }
-
-  if (strategyId === "rb0_hot_exhaust") {
-    const quals = [], near = [];
-    COLS.forEach((c, idx) => {
-      const s6 = sumColWin(drawsChrono, end, 6, c);
-      const s12 = sumColWin(drawsChrono, end, 12, c);
-      const gap6 = colGap(drawsChrono, end, 6, c);
-      const miss0 = streakTail(drawsChrono, end, d => colCount(d, c) > 0);
-      const prev = colCount(last, c);
-      if (s6 <= 9 && s12 <= 15 && gap6 >= 2 && miss0 >= 4 && prev <= 2) quals.push([s6, s12, -miss0, idx, c]);
-      else if (s6 <= 10 && miss0 >= 3) near.push(`${c} (6d=${s6}/9, 12d=${s12}/15, miss0=${miss0}/4)`);
-    });
-    if (!quals.length) return { status: "WAIT", near: near[0] || "Waiting for RB0 cold drop" };
-    quals.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]) || (a[3] - b[3]));
-    const col = quals[0][4];
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Rainbow 0", pick: `RB0 ${col.toUpperCase()}`, colour: col, base_odds: 12.0, mult: d => colCount(d, col) === 0 ? 12.0 : 0 };
-  }
-
-  if (strategyId === "rb2_vault_sniper") {
-    const quals = [], near = [];
-    COLS.forEach((c, idx) => {
-      const s6 = sumColWin(drawsChrono, end, 6, c);
-      const s24 = sumColWin(drawsChrono, end, 24, c);
-      const gap6 = colGap(drawsChrono, end, 6, c);
-      const miss2 = streakTail(drawsChrono, end, d => colCount(d, c) < 2);
-      const prev = colCount(last, c);
-      if (s6 <= 8 && s24 <= 34 && gap6 >= 4 && miss2 >= 1 && prev <= 1) quals.push([s6, s24, -miss2, idx, c]);
-      else if (s6 <= 9 && s24 <= 36) near.push(`${c} (6d=${s6}/8, 24d=${s24}/34, gap=${gap6}/4)`);
-    });
-    if (!quals.length) return { status: "WAIT", near: near[0] || "Waiting for RB2+ bounce" };
-    quals.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]) || (a[3] - b[3]));
-    const col = quals[0][4];
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Rainbow 2+", pick: `RB2+ ${col.toUpperCase()}`, colour: col, base_odds: 1.5, mult: d => colCount(d, col) >= 2 ? 1.5 : 0 };
-  }
-
-  if (strategyId === "rb2_daily_bank_pro") {
-    const quals = [], near = [];
-    COLS.forEach((c, idx) => {
-      const s10 = sumColWin(drawsChrono, end, 10, c);
-      const s18 = sumColWin(drawsChrono, end, 18, c);
-      const gap10 = colGap(drawsChrono, end, 10, c);
-      const miss2 = streakTail(drawsChrono, end, d => colCount(d, c) < 2);
-      const prev = colCount(last, c);
-      if (s10 <= 13 && s18 <= 30 && gap10 >= 4 && miss2 >= 3 && prev === 0) quals.push([s10, s18, -miss2, idx, c]);
-      else if (s10 <= 15 && miss2 >= 2) near.push(`${c} (10d=${s10}/13, miss2=${miss2}/3, prev=${prev})`);
-    });
-    if (!quals.length) return { status: "WAIT", near: near[0] || "Waiting for RB2 Daily Bank trigger" };
-    quals.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]) || (a[3] - b[3]));
-    const col = quals[0][4];
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Rainbow 2+", pick: `RB2+ ${col.toUpperCase()}`, colour: col, base_odds: 1.5, mult: d => colCount(d, col) >= 2 ? 1.5 : 0 };
-  }
-
-  if (strategyId === "rb4_hot_surge") {
-    const quals = [], near = [];
-    COLS.forEach((c, idx) => {
-      const s15 = sumColWin(drawsChrono, end, 15, c);
-      const miss4 = streakTail(drawsChrono, end, d => colCount(d, c) < 4);
-      const prev = colCount(last, c);
-      if (s15 >= 33 && miss4 >= 18 && prev >= 3) quals.push([-s15, -miss4, -prev, idx, c]);
-      else if (s15 >= 30 && prev >= 2) near.push(`${c} (15d=${s15}/33, miss4=${miss4}/18, prev=${prev}/3)`);
-    });
-    if (!quals.length) return { status: "WAIT", near: near[0] || "Waiting for RB4+ hot surge" };
-    quals.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]) || (a[3] - b[3]));
-    const col = quals[0][4];
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Rainbow 4+", pick: `RB4+ ${col.toUpperCase()}`, colour: col, base_odds: 12.0, mult: d => colCount(d, col) >= 4 ? 12.0 : 0 };
-  }
-
-  if (strategyId === "betzero3_sum_fade") {
-    const quals = scanBzBalls(drawsChrono, end, { minSt: 1, h12Min: 3, h24Min: 4, h24Max: 6, h55Min: 7, h89Min: 12 });
-    if (quals.length < 3 || quals[0].st < 3) {
-      const topTxt = quals.length ? `#${quals[0].ball}(${quals[0].st}st)` : "0 quals";
-      return { status: "WAIT", near: `${quals.length}/3 balls (${topTxt}, need top st>=3)` };
-    }
-    const picked = quals.slice(0, 3).map(x => x.ball);
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Bet Zero 3", pick: `BZ3 [${picked.join(", ")}]`, balls: picked, base_odds: 1.45, mult: d => picked.every(b => !d.balls.includes(b)) ? 1.45 : 0 };
-  }
-
-  if (strategyId === "betzero2_dual_exhaust") {
-    const quals = scanBzBalls(drawsChrono, end, { minSt: 1, h12Min: 3, h24Min: 3, h24Max: 6, h55Min: 10, sortMode: "h12_first" });
-    if (quals.length < 2 || quals[0].st < 3) {
-      const topTxt = quals.length ? `#${quals[0].ball}(${quals[0].st}st)` : "0 quals";
-      return { status: "WAIT", near: `${quals.length}/2 balls (${topTxt}, need top st>=3)` };
-    }
-    const picked = quals.slice(0, 2).map(x => x.ball);
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Bet Zero 2", pick: `BZ2 [${picked.join(", ")}]`, balls: picked, base_odds: 1.25, mult: d => picked.every(b => !d.balls.includes(b)) ? 1.25 : 0 };
-  }
-
-  if (strategyId === "betzero2_hotcol_exhaust") {
-    const hotCols = COLS.filter(c => sumColWin(drawsChrono, end, 15, c) >= 30);
-    if (!hotCols.length) return { status: "WAIT", near: "No colour at 15d>=30" };
-    const allowed = [];
-    for (const c of hotCols) {
-      const rem = c === "Red" ? 1 : (c === "Blue" ? 2 : 0);
-      for (let n = 1; n <= 48; n++) if (n % 3 === rem) allowed.push(n);
-    }
-    const quals = scanBzBalls(drawsChrono, end, { minSt: 2, h24Min: 5, h24Max: 7, h55Min: 10, allowedBalls: allowed });
-    if (quals.length < 2) return { status: "WAIT", near: `Hot ${hotCols.join("/")}: ${quals.length}/2 balls qualified` };
-    const picked = quals.slice(0, 2).map(x => x.ball);
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Bet Zero 2", pick: `BZ2 ${hotCols.join("/").toUpperCase()} [${picked.join(", ")}]`, balls: picked, base_odds: 1.25, mult: d => picked.every(b => !d.balls.includes(b)) ? 1.25 : 0 };
-  }
-
-  if (strategyId === "betzero4_quad_exhaust") {
-    const quals = scanBzBalls(drawsChrono, end, { minSt: 1, h12Min: 2, h24Min: 4, h24Max: 6, h55Min: 8 });
-    if (quals.length < 4 || quals[0].st < 3) {
-      const topTxt = quals.length ? `#${quals[0].ball}(${quals[0].st}st)` : "0 quals";
-      return { status: "WAIT", near: `${quals.length}/4 balls (${topTxt}, need top st>=3)` };
-    }
-    const picked = quals.slice(0, 4).map(x => x.ball);
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Bet Zero 4", pick: `BZ4 [${picked.join(", ")}]`, balls: picked, base_odds: 1.65, mult: d => picked.every(b => !d.balls.includes(b)) ? 1.65 : 0 };
-  }
-
-  if (strategyId === "betzero3_daytime_banker") {
-    const quals = scanBzBalls(drawsChrono, end, { minSt: 1, h12Min: 2, h24Min: 3, h24Max: 6, h55Min: 7 });
-    if (quals.length < 3 || quals[0].st < 3) {
-      const topTxt = quals.length ? `#${quals[0].ball}(${quals[0].st}st)` : "0 quals";
-      return { status: "WAIT", near: `${quals.length}/3 balls (${topTxt}, need top st>=3)` };
-    }
-    const picked = quals.slice(0, 3).map(x => x.ball);
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Bet Zero 3", pick: `BZ3 Daytime [${picked.join(", ")}]`, balls: picked, base_odds: 1.45, mult: d => picked.every(b => !d.balls.includes(b)) ? 1.45 : 0 };
-  }
-
-  if (strategyId === "betzero2_ultra_exhaust") {
-    const quals = scanBzBalls(drawsChrono, end, { minSt: 1, h12Min: 3, h24Min: 3, h24Max: 6, h55Min: 10, h89Min: 14, sortMode: "h12_first" });
-    if (quals.length < 2 || quals[0].st < 3) {
-      const topTxt = quals.length ? `#${quals[0].ball}(${quals[0].st}st)` : "0 quals";
-      return { status: "WAIT", near: `${quals.length}/2 balls (${topTxt}, need top st>=3)` };
-    }
-    const picked = quals.slice(0, 2).map(x => x.ball);
-    return { status: "BET", strategy_id, strategy_name: meta.name, market: "Bet Zero 2", pick: `BZ2 Ultra [${picked.join(", ")}]`, balls: picked, base_odds: 1.25, mult: d => picked.every(b => !d.balls.includes(b)) ? 1.25 : 0 };
-  }
-
-  return { status: "WAIT", near: "No trigger" };
-}
-
-function computeStake(cfg, stratId, bank, startBank, peakBank, losses) {
-  const meta = STRATEGY_MAP[stratId] || { max_dd_guard: 28.5, rec_pct: 1.0, odds: 1.5, category: "Dragon 15" };
-  const baseUnit = snapNearest(Math.max(50, Number(cfg.base || 100)));
-  const mode = cfg.mode || "auto";
-  const smart = cfg.smart !== false;
-  const recPct = Number(meta.rec_pct || 1.0);
-  const isLongshot = Number(meta.odds || 1.5) >= 10.0;
-  const isDragon = meta.category === "Dragon 15";
-  const curDdPct = peakBank > 0 ? ((peakBank - bank) / peakBank) * 100.0 : 0.0;
-  const ddGuard = Number(meta.max_dd_guard || 28.5);
-
-  let stake = baseUnit;
-  if (mode === "flat") {
-    stake = baseUnit;
-  } else if (mode === "comp") {
-    stake = Math.max(50, snapFloor(bank * (recPct / 100.0)));
-  } else if (mode === "prog") {
-    if (isDragon) {
-      const mult = Math.min(6.0, 1.0 + 0.5 * Math.floor(losses / 2));
-      stake = snapCeil(baseUnit * mult);
-    } else {
-      const effOdds = Math.max(1.15, Number(meta.odds || 1.5));
-      const mult = Math.min(6.0, (1.0 + losses * 0.85) / Math.max(0.25, effOdds - 1.0));
-      stake = Math.max(baseUnit, snapCeil(baseUnit * mult));
-    }
-  } else if (mode === "turbo") {
-    if (isLongshot) {
-      const safePct = Math.min(0.3, recPct * 2.5) / 100.0;
-      stake = Math.max(50, snapNearest(bank * safePct));
-    } else {
-      const mult = losses === 0 ? 1.5 : (losses === 1 ? 2.0 : 0.75);
-      stake = snapNearest(baseUnit * mult);
-    }
-  } else if (mode === "maxwin") {
-    if (isLongshot) {
-      const safePct = Math.min(0.3, recPct * 2.5) / 100.0;
-      stake = Math.max(50, snapNearest(bank * safePct));
-    } else if (isDragon) {
-      if (curDdPct >= ddGuard) stake = Math.max(50, snapFloor(baseUnit * 0.5));
-      else stake = snapNearest(baseUnit * Math.min(6.0, 1.0 + 0.5 * Math.min(4, Math.floor(losses / 2))));
-    } else {
-      const mult = losses === 1 ? 1.25 : (losses >= 2 ? 0.7 : 1.0);
-      stake = Math.max(50, snapNearest(bank * (Math.max(recPct, 1.0) / 100.0) * mult));
-    }
-  } else {
-    if (curDdPct >= ddGuard) stake = Math.max(50, snapFloor(baseUnit * 0.5));
-    else if (isLongshot) {
-      const safePct = Math.min(0.3, recPct * 2.5) / 100.0;
-      stake = Math.max(50, snapNearest(bank * safePct));
-    } else {
-      stake = Math.max(baseUnit, snapNearest(bank * (recPct / 100.0)));
-    }
-  }
-
-  if (smart && curDdPct >= ddGuard) {
-    stake = Math.min(stake, Math.max(50, snapFloor(baseUnit * 0.5)));
-  }
-
-  const maxCap = snapFloor(bank * 0.25);
-  stake = Math.min(stake, maxCap, snapFloor(bank));
-  return Math.max(50, stake);
-}
-
-let drawsDesc = [];
-let drawsChrono = [];
-let sessionStartIndex = 0;
-let ledger = [];
-let lastSignal = null;
-
-function getActiveDrawsChrono() {
-  return drawsChrono.slice(sessionStartIndex);
-}
-
-function getConfig() {
+function getGuardrails() {
   return {
-    bank: Math.max(50, Number(document.getElementById("cfg-bank").value || 50000)),
-    base: Math.max(50, Number(document.getElementById("cfg-base").value || 100)),
-    mode: document.getElementById("cfg-mode").value || "auto",
-    smart: document.getElementById("cfg-smart").value === "true",
-    stoploss: Math.max(1, Number(document.getElementById("cfg-stoploss").value || 28.5)),
+    maxPctStake: Math.max(0, parseFloat(document.getElementById("guard-max-pct-stake").value) || 0),
+    vaultSweepPct: Math.min(90, Math.max(0, parseFloat(document.getElementById("guard-vault-sweep").value) || 0)),
+    sessionTpAmt: Math.max(0, parseFloat(document.getElementById("guard-session-tp").value) || 0),
   };
 }
 
-function onConfigChange() {
-  refreshAdvisor();
+function resolveMode(s, modeSel) {
+  return modeSel === "auto" ? s.bestMode : modeSel;
 }
 
-function switchTab(name) {
-  ["advisor", "backtest", "draws"].forEach(t => {
-    document.getElementById(`tab-${t}`).classList.toggle("active", t === name);
-    document.getElementById(`panel-${t}`).classList.toggle("active", t === name);
+function getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit, maxPctStake = 0) {
+  const baseTicket = snapNearest(Math.max(50, baseBet));
+  if (mode === "flat") return { stakeTick: baseTicket, label: "Flat" };
+  if (mode === "prog") {
+    let tk = progTicket;
+    if (s.isDragon) tk = Math.min(tk, snapCeil(baseTicket * (s.maxProgMult || 6.0)));
+    if (maxPctStake > 0) tk = Math.min(tk, Math.max(50, snapFloor(maxPctStake / s.picks)));
+    return { stakeTick: tk, label: s.isDragon ? `Dragon Step ${progStep} (≤6×)` : `Step ${progStep}` };
+  }
+  if (mode === "comp") {
+    let tk = Math.max(50, snapFloor((bankroll * (s.compPct / 100)) / s.picks));
+    if (maxPctStake > 0) tk = Math.min(tk, Math.max(50, snapFloor(maxPctStake / s.picks)));
+    return { stakeTick: tk, label: `${s.compPct}% Comp` };
+  }
+
+  const cfg = mode === "turbo" ? s.turbo : s.mw;
+  let pct = cfg.basePct || 1.0;
+  let label = mode === "turbo" ? "Turbo" : "Max-Win";
+
+  if (cfg.type === "rebound_eq") {
+    const k = Math.min(curL, cfg.capL || 2);
+    if (k > 0) { const m = Math.pow(cfg.mult || 1.5, k); pct = cfg.basePct * m; label = `Bounce (${m.toFixed(2).replace(/\.00$/, "")}×)`; }
+  } else if (cfg.type === "paroli_eq") {
+    const step = curW % (cfg.capW || 3);
+    if (step > 0) { const m = Math.pow(cfg.mult || 2.0, step); pct = cfg.basePct * m; label = `Press (${m.toFixed(2).replace(/\.00$/, "")}×)`; }
+  } else if (cfg.type === "pos_cycle_eq") {
+    const lad = cfg.ladder || [1, 2, 1.5, 3];
+    const m = lad[posIdx % lad.length];
+    pct = cfg.basePct * m;
+    label = `Ladder (${m}×)`;
+  } else if (cfg.type === "oscars_eq") {
+    pct = cfg.basePct * oscUnit;
+    label = `Oscar ${oscUnit}u`;
+  } else if (cfg.type === "regime_adapt") {
+    if (curL >= 2) { pct = cfg.basePct * (cfg.coldMult || 0.7); label = `Cold (${cfg.coldMult || 0.7}×)`; }
+    else if (curW > 0) { const m = 1 + (cfg.hotAdd || 0.2) * Math.min(curW, cfg.maxHotW || 3); pct = cfg.basePct * m; label = `Hot (${m.toFixed(2)}×)`; }
+  } else if (cfg.type === "hybrid_surge") {
+    if (curL === 1) { pct = cfg.basePct * (cfg.rec1Mult || 1.5); label = `Bounce (${cfg.rec1Mult || 1.5}×)`; }
+    else if (curL >= 2) { pct = cfg.basePct * (cfg.cold2Mult || 0.7); label = `Shield (${cfg.cold2Mult || 0.7}×)`; }
+    else if (curW > 0) { const m = 1 + (cfg.winAdd || 0.25) * Math.min(curW, cfg.maxWinBoost || 3); pct = cfg.basePct * m; label = `Surge (${m.toFixed(2)}×)`; }
+  } else if (cfg.type === "dd_ratchet") {
+    const curDD = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
+    if (curDD >= (cfg.ddTrig || 12)) { pct = cfg.basePct * (cfg.shieldMult || 0.5); label = `DD-Lock (${cfg.shieldMult || 0.5}×)`; }
+    else if (curL === 1) { pct = cfg.basePct * (cfg.rec1Mult || 1.5); label = `Bounce (${cfg.rec1Mult || 1.5}×)`; }
+    else if (curL >= 2) { pct = cfg.basePct * (cfg.cold2Mult || 0.7); label = `Shield (${cfg.cold2Mult || 0.7}×)`; }
+    else if (curW > 0) { const m = 1 + (cfg.winAdd || 0.25) * Math.min(curW, cfg.maxWinBoost || 3); pct = cfg.basePct * m; label = `Surge (${m.toFixed(2)}×)`; }
+  } else if (cfg.type === "linear_step_eq") {
+    const m = 1 + Math.min(curL, cfg.maxCapL || 4) * (cfg.stepAdd || 0.4);
+    pct = cfg.basePct * m;
+    label = curL > 0 ? `Dip (${m.toFixed(1)}×)` : "Base";
+  }
+
+  // Longshot 12.0x cap: <= max(0.3%, compoundPct * 2.5)
+  if (s.isLongshot12x) {
+    const lsCap = Math.max(0.3, (s.compPct || 0.25) * 2.5);
+    pct = Math.min(pct, lsCap);
+  }
+
+  let snapped = snapNearest((bankroll * (pct / 100)) / s.picks);
+  if (maxPctStake > 0) snapped = Math.min(snapped, Math.max(50, snapFloor(maxPctStake / s.picks)));
+  const safeCap = Math.max(50, snapFloor((bankroll * 0.55) / s.picks));
+  const capAff = snapFloor(bankroll / s.picks);
+  return { stakeTick: capAff >= 50 ? Math.min(capAff, safeCap, snapped) : snapped, label };
+}
+
+function nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery) {
+  if (s.isDragon) {
+    const capMult = s.maxProgMult || 6.0;
+    return Math.max(baseTicket, snapCeil(baseTicket * Math.min(capMult, 1.0 + 0.5 * Math.floor((progStep - 1) / 2))));
+  }
+  const targetProfit = baseTicket * s.picks;
+  let recL = 1, recP = 1;
+  if (smartRecovery) {
+    const dd = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
+    if (dd <= 5) { recL = 1.0; recP = 1.0; }
+    else if (dd <= 15) { recL = 0.65; recP = 0.5; }
+    else if (dd <= 30) { recL = 0.4; recP = 0.25; }
+    else { recL = 0.2; recP = 0.0; }
+  }
+  const rawNeeded = (cumLoss * recL + targetProfit * recP) / Math.max(0.15, s.odds - 1);
+  let nextTick = Math.max(baseTicket, snapCeil(Math.ceil(rawNeeded) / s.picks));
+  if (smartRecovery) {
+    nextTick = Math.min(nextTick, Math.max(baseTicket, snapFloor(Math.min(0.25 * bankroll, 0.15 * startBank) / s.picks)));
+  }
+  return nextTick;
+}
+
+// Strict zero look-ahead simulation: signal at index i uses strictly draws[0 .. i-1], resolved against draw[i]
+function simulateStrategy(s, drawsChrono, mode, startBank, baseBet, smartRecovery = true, collectLogs = true, guardrails = getGuardrails()) {
+  const baseTicket = snapNearest(Math.max(50, baseBet));
+  let bankroll = startBank, peak = startBank, vaultAmt = 0, vaultSwept = false;
+  let maxDD = 0, bets = 0, wins = 0, losses = 0, curW = 0, curL = 0, busted = false, tpHit = false;
+  let cumLoss = 0, progStep = 1, progTicket = baseTicket, dalUnits = 1, posIdx = 0, oscUnit = 1, oscPnl = 0;
+  const activeCfg = mode === "turbo" ? s.turbo : s.mw;
+  const logs = [];
+
+  for (let i = 0; i < drawsChrono.length; i++) {
+    if (guardrails.sessionTpAmt > 0 && (bankroll + vaultAmt - startBank) >= guardrails.sessionTpAmt) {
+      tpHit = true;
+      break;
+    }
+    const sig = s.eval(drawsChrono, i);
+    if (sig && sig.status === "BET" && !busted) {
+      const stInfo = getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit, guardrails.maxPctStake);
+      let stakeTick = stInfo.stakeTick;
+      let totalStake = stakeTick * s.picks;
+      if (totalStake > bankroll) {
+        const maxAff = snapFloor(bankroll / s.picks);
+        if (maxAff < 50) busted = true;
+        else { stakeTick = maxAff; totalStake = stakeTick * s.picks; }
+      }
+      if (!busted) {
+        bets++;
+        bankroll -= totalStake;
+        const d = drawsChrono[i];
+        const m = sig.mult(d);
+        const won = m > 0;
+        const payout = totalStake * m;
+        const roundPnl = payout - totalStake;
+        bankroll += payout;
+
+        if (won) {
+          wins++; curW++; curL = 0;
+          dalUnits = Math.max(1, dalUnits - 1);
+          posIdx = (posIdx + 1) % (activeCfg.ladder ? activeCfg.ladder.length : 1);
+          if (mode === "prog") {
+            if (s.isDragon || !smartRecovery || roundPnl >= cumLoss) {
+              cumLoss = 0; progStep = 1; progTicket = baseTicket;
+            } else {
+              cumLoss = Math.max(0, cumLoss - roundPnl);
+              progStep = Math.max(1, progStep - 1);
+              progTicket = nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery);
+            }
+          } else if ((mode === "maxwin" || mode === "turbo") && activeCfg.type === "oscars_eq") {
+            oscPnl += roundPnl;
+            const unitGoal = 0.8 * snapNearest(Math.max(50, bankroll * (activeCfg.basePct / 100)));
+            if (oscPnl >= unitGoal) { oscUnit = 1; oscPnl = 0; }
+            else oscUnit = Math.min(activeCfg.maxUnits || 5, oscUnit + 1);
+          }
+        } else {
+          losses++; curL++; curW = 0;
+          dalUnits = Math.min(activeCfg.maxUnits || 5, dalUnits + 1);
+          posIdx = 0;
+          if (mode === "prog") {
+            cumLoss += Math.abs(roundPnl);
+            progStep++;
+            progTicket = nextProgTicket(s, baseTicket, bankroll, peak, startBank, cumLoss, progStep, smartRecovery);
+          } else if ((mode === "maxwin" || mode === "turbo") && activeCfg.type === "oscars_eq") {
+            oscPnl += roundPnl;
+          }
+        }
+
+        if (bankroll > peak) peak = bankroll;
+        if (guardrails.vaultSweepPct > 0 && !vaultSwept && bankroll >= startBank * 1.5) {
+          const gains = Math.max(0, bankroll - startBank);
+          const sweep = gains * (guardrails.vaultSweepPct / 100);
+          vaultAmt += sweep;
+          bankroll -= sweep;
+          vaultSwept = true;
+        }
+        const ddNow = peak > 0 ? ((peak - bankroll) / peak) * 100 : 0;
+        if (ddNow > maxDD) maxDD = ddNow;
+
+        if (collectLogs) {
+          logs.push({
+            id: d.draw_id,
+            pick: sig.pick,
+            stateLabel: stInfo.label,
+            totalStake,
+            won,
+            roundPnl,
+            bankroll,
+          });
+        }
+      }
+    }
+  }
+
+  // Evaluate NEXT draw strictly from full drawsChrono[0 .. drawsChrono.length - 1]
+  const nextEval = s.eval(drawsChrono, drawsChrono.length);
+  const nextStakeInfo = getStakeAndLabel(s, mode, bankroll, peak, startBank, baseBet, progTicket, progStep, curW, curL, dalUnits, posIdx, oscUnit, guardrails.maxPctStake);
+  const nextTotalStake = (busted || tpHit) ? 0 : Math.min(bankroll, nextStakeInfo.stakeTick * s.picks);
+
+  return {
+    strategy: s,
+    mode,
+    bets,
+    wins,
+    losses,
+    winRate: bets > 0 ? (wins / bets) * 100 : 0,
+    maxDD,
+    busted,
+    tpHit,
+    finalBank: bankroll,
+    vaultAmt,
+    totalEquity: bankroll + vaultAmt,
+    logs: collectLogs ? logs.reverse() : [],
+    nextEval,
+    nextLabel: nextStakeInfo.label,
+    nextTotalStake,
+  };
+}
+
+function switchSpace(id) {
+  document.querySelectorAll(".space-panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".space-tab").forEach(t => t.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelector(`.space-tab[data-space="${id}"]`).classList.add("active");
+}
+
+function setLedgerFilter(f) {
+  ledgerFilter = f;
+  ["all", "win", "loss"].forEach(x => {
+    document.getElementById(`flt-${x}`).classList.toggle("active", x === f);
   });
-  if (name === "draws") renderDrawsSpace(drawsDesc);
+  refreshAdvisor();
 }
 
-function populateStrategySelects() {
-  const sel = document.getElementById("sel-strategy");
-  const bt = document.getElementById("bt-strategy");
-  sel.innerHTML = "";
-  bt.innerHTML = "";
+function populateDropdowns() {
+  const advSel = document.getElementById("adv-strat");
+  const btSel = document.getElementById("bt-strat");
+  const opts = STRATEGIES.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+  if (!advSel.innerHTML) advSel.innerHTML = opts;
+  if (!btSel.innerHTML) btSel.innerHTML = opts;
+  populateBacktestPoolOptions();
+}
 
-  const autoOpt = document.createElement("option");
-  autoOpt.value = "auto_best";
-  autoOpt.textContent = "Auto-Scan All 18 Strategies";
-  sel.appendChild(autoOpt);
+function buildBacktestIntervals(maxDraws) {
+  const cap = Math.max(2000, Math.min(100000, maxDraws || 100000));
+  const list = [];
+  for (let v = 2000; v <= Math.min(10000, cap); v += 2000) list.push(v);
+  for (let v = 15000; v <= cap; v += 5000) list.push(v);
+  if (!list.includes(cap)) list.push(cap);
+  return list;
+}
 
-  for (const s of STRATEGIES) {
-    const o1 = document.createElement("option");
-    o1.value = s.id;
-    o1.textContent = s.name;
-    sel.appendChild(o1);
-
-    const o2 = document.createElement("option");
-    o2.value = s.id;
-    o2.textContent = s.name;
-    bt.appendChild(o2);
+function populateBacktestPoolOptions() {
+  const sel = document.getElementById("bt-pool");
+  if (!sel) return;
+  const prev = sel.value;
+  const totalLoaded = cachedAllChrono.length;
+  const steps = buildBacktestIntervals(totalLoaded > 0 ? totalLoaded : 100000);
+  sel.innerHTML = steps.map(v => {
+    const isCurrent = totalLoaded > 0 && v === totalLoaded;
+    const label = isCurrent ? `Current Draw (${v.toLocaleString()})` : `Last ${v.toLocaleString()}`;
+    return `<option value="${v}">${label}</option>`;
+  }).join("");
+  if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+    sel.value = prev;
+  } else if (sel.options.length) {
+    sel.value = sel.options[sel.options.length - 1].value;
   }
-
-  const custOpt = document.createElement("option");
-  custOpt.value = "custom";
-  custOpt.textContent = "Custom Colour Strategy";
-  sel.appendChild(custOpt);
 }
 
-function setDaytimeSafe() {
-  document.getElementById("sel-strategy").value = "betzero2_dual_exhaust";
-  document.getElementById("cfg-mode").value = "auto";
-  document.getElementById("cfg-smart").value = "true";
-  refreshAdvisor();
-  showToast("Switched to Daytime Safe (#14 BZ2 Vault, Auto DD Guard)");
+function getPool(limit) {
+  const n = Number(limit) || cachedAllChrono.length;
+  if (cachedAllChrono.length <= n) return cachedAllChrono;
+  return cachedAllChrono.slice(cachedAllChrono.length - n);
 }
 
-function setAll18Auto() {
-  document.getElementById("sel-strategy").value = "auto_best";
-  document.getElementById("cfg-mode").value = "auto";
-  refreshAdvisor();
-  showToast("Auto-scanning all 18 strategies");
-}
-
-function toggleSessionIsolator() {
-  const btn = document.getElementById("session-isolator-btn");
-  if (sessionStartIndex === 0 && drawsChrono.length > 0) {
-    sessionStartIndex = Math.max(0, drawsChrono.length - 1);
-    btn.textContent = `Session Start: Draw #${drawsChrono[sessionStartIndex].draw_id}`;
-    btn.className = "btn-ok";
-    showToast("Session anchor set to latest draw");
-  } else {
-    sessionStartIndex = 0;
-    btn.textContent = "Session Start: Full History";
-    btn.className = "";
-    showToast("Using full draw history");
-  }
-  refreshAdvisor();
-}
-
-function getCustomCfg() {
-  return {
-    market: document.getElementById("cust-market").value,
-    window_short: Number(document.getElementById("cust-win").value || 6),
-    max_short: Number(document.getElementById("cust-max").value || 8),
-    min_gap: Number(document.getElementById("cust-gap").value || 3),
-  };
+function renderLive18Scanner(pool) {
+  const box = document.getElementById("live-18-scanner");
+  box.innerHTML = STRATEGIES.map(s => {
+    const ev = s.eval(pool, pool.length);
+    const isBet = ev.status === "BET";
+    return `<div class="scan-item ${isBet ? "is-bet" : ""}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <strong>${s.name}</strong>
+        <span class="sig-badge ${isBet ? "sig-bet" : "sig-wait"}">${ev.status}</span>
+      </div>
+      <div class="muted" style="margin-top:4px;">
+        ${isBet ? `<strong>${ev.pick}</strong> · ` : ""}${ev.reason}
+      </div>
+    </div>`;
+  }).join("");
 }
 
 function refreshAdvisor() {
-  const stratVal = document.getElementById("sel-strategy").value;
-  document.getElementById("custom-box").style.display = stratVal === "custom" ? "block" : "none";
+  populateDropdowns();
+  const limit = parseInt(document.getElementById("st-pool").value, 10) || 400;
+  const pool = getPool(limit);
+  rebuildPrefixes(pool);
 
-  const activeDraws = getActiveDrawsChrono();
-  const cfg = getConfig();
-  const sig = evaluateStrategy(stratVal, activeDraws, stratVal === "custom" ? getCustomCfg() : null);
-  lastSignal = sig;
+  const sId = document.getElementById("adv-strat").value;
+  const s = STRATEGIES.find(x => x.id === sId) || STRATEGIES[0];
+  const bank = parseFloat(document.getElementById("st-bank").value) || 30000;
+  const base = parseFloat(document.getElementById("st-base").value) || 100;
+  const modeSel = document.getElementById("st-mode").value;
+  const smart = document.getElementById("st-smart").checked;
+  const guardrails = getGuardrails();
+  const mode = resolveMode(s, modeSel);
 
-  const box = document.getElementById("live-signal-box");
-  const badge = document.getElementById("sig-badge");
-  const metaEl = document.getElementById("sig-meta");
-  const pickEl = document.getElementById("sig-pick");
-  const detailEl = document.getElementById("sig-detail");
-  const ballsEl = document.getElementById("sig-balls");
+  document.getElementById("adv-pool").textContent =
+    `Pool: ${pool.length.toLocaleString()} draws · Mode: ${mode.toUpperCase()} · DD Guard: ${s.maxDDGuard}% · ${s.verifiedLabel}`;
 
-  const resolvedId = sig.strategy_id || (stratVal === "auto_best" ? "dragon_cold_colour_15" : stratVal);
-  const meta = STRATEGY_MAP[resolvedId] || { max_dd_guard: 28.5, rec_pct: 1.0, odds: 1.5 };
+  const sim = simulateStrategy(s, pool, mode, bank, base, smart, true, guardrails);
+  const ev = sim.nextEval;
+  const isBet = ev.status === "BET";
 
-  let bank = cfg.bank;
-  let peak = cfg.bank;
-  let losses = 0;
-  for (const row of ledger) {
-    bank += row.pnl;
-    if (bank > peak) peak = bank;
-    if (row.result === "LOSS") losses++;
-    else if (row.result === "WIN") losses = 0;
-  }
-
-  const stake = computeStake(cfg, resolvedId, bank, cfg.bank, peak, losses);
-  document.getElementById("kpi-stake").textContent = fmtN(stake);
-  document.getElementById("kpi-ddguard").textContent = `${Number(meta.max_dd_guard).toFixed(1)}%`;
-  document.getElementById("kpi-recpct").textContent = `${Number(meta.rec_pct).toFixed(2)}%`;
-  document.getElementById("kpi-odds").textContent = meta.category === "Dragon 15" ? "1.5x–175x" : `${Number(sig.base_odds || meta.odds).toFixed(2)}x`;
-
-  if (sig.status === "BET") {
-    box.className = "signal-box bet";
-    badge.className = "badge ok";
-    badge.textContent = "ACTIVE SIGNAL";
-    metaEl.textContent = `${sig.strategy_name || resolvedId} · ${sig.market || ""}`;
-    pickEl.textContent = sig.pick;
-    detailEl.textContent = `Stake ${fmtN(stake)} (${cfg.mode.toUpperCase()}) · Base ${sig.base_odds}x`;
-    if (Array.isArray(sig.balls) && sig.balls.length) {
-      ballsEl.innerHTML = sig.balls.map(b => `<span class="${ballBadgeClass(b)}">${b}</span>`).join("");
-    } else {
-      ballsEl.innerHTML = "";
-    }
-  } else {
-    box.className = "signal-box wait";
-    badge.className = "badge";
-    badge.textContent = "SCANNING / WAIT";
-    metaEl.textContent = `${activeDraws.length} session draws`;
-    pickEl.textContent = "No Bet Signal Yet";
-    detailEl.textContent = sig.near || "Waiting for trigger conditions";
-    ballsEl.innerHTML = "";
-  }
-
-  renderScanner18(activeDraws, resolvedId);
-  renderLedger(cfg.bank);
-}
-
-function renderScanner18(activeDraws, selectedId) {
-  const container = document.getElementById("live-18-scanner");
-  let betCount = 0;
-  container.innerHTML = STRATEGIES.map(s => {
-    const r = evaluateStrategy(s.id, activeDraws);
-    const isBet = r.status === "BET";
-    if (isBet) betCount++;
-    const selClass = s.id === selectedId ? "selected" : "";
-    return `
-      <div class="scan-item ${isBet ? "bet" : ""} ${selClass}" onclick="selectStrategyFromScanner('${s.id}')">
-        <div class="row" style="justify-content:space-between">
-          <strong style="font-size:0.78rem">${s.name}</strong>
-          <span class="badge ${isBet ? "ok" : ""}">${isBet ? "BET" : "WAIT"}</span>
-        </div>
-        <div class="muted" style="margin-top:4px">${isBet ? r.pick : (r.near || "Scanning...")}</div>
+  document.getElementById("adv-next-card").innerHTML = `
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div>
+        <span class="sig-badge ${isBet ? "sig-bet" : "sig-wait"}">${ev.status}</span>
+        <strong>${isBet ? ev.pick : s.name}</strong>
+        <div class="muted" style="margin-top:4px;">${ev.reason}</div>
       </div>
-    `;
+      <div style="text-align:right;">
+        <strong>${isBet ? `Stake: ${fmtN(sim.nextTotalStake)}` : "No Stake (WAIT)"}</strong>
+        <div class="muted">Approach: ${sim.nextLabel} (${mode.toUpperCase()})</div>
+      </div>
+    </div>`;
+
+  renderLive18Scanner(pool);
+
+  const filtered = sim.logs.filter(r => {
+    if (ledgerFilter === "win") return r.won;
+    if (ledgerFilter === "loss") return !r.won;
+    return true;
+  }).slice(0, 120);
+
+  const net = sim.totalEquity - bank;
+  const roi = bank > 0 ? (net / bank) * 100 : 0;
+  document.getElementById("ledger-subtitle").textContent =
+    `${s.name} (${mode.toUpperCase()}) · ${sim.bets} trades · ${sim.winRate.toFixed(1)}% WR · Net ${net >= 0 ? "+" : ""}${fmtN(net)} (${roi.toFixed(1)}%) · MaxDD ${sim.maxDD.toFixed(1)}% (Guard ${s.maxDDGuard}%)`;
+
+  document.getElementById("adv-ledger").innerHTML = `
+    <table>
+      <thead>
+        <tr><th>Draw</th><th>Selection</th><th>Staking</th><th>Stake</th><th>Result</th><th>P&L</th><th>Bankroll</th></tr>
+      </thead>
+      <tbody>
+        ${filtered.map(r => `<tr>
+          <td>#${r.id}</td>
+          <td>${r.pick}</td>
+          <td>${r.stateLabel}</td>
+          <td>${fmtN(r.totalStake)}</td>
+          <td class="${r.won ? "win-txt" : "loss-txt"}">${r.won ? "WIN" : "LOSS"}</td>
+          <td class="${r.roundPnl >= 0 ? "win-txt" : "loss-txt"}">${r.roundPnl >= 0 ? "+" : ""}${fmtN(r.roundPnl)}</td>
+          <td>${fmtN(r.bankroll)}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table>`;
+}
+
+function verifySelected() {
+  populateDropdowns();
+  const sId = document.getElementById("bt-strat").value;
+  const s = STRATEGIES.find(x => x.id === sId) || STRATEGIES[0];
+  const bank = parseFloat(document.getElementById("bt-bank").value) || 30000;
+  const base = parseFloat(document.getElementById("bt-base").value) || 100;
+  const limit = parseInt(document.getElementById("bt-pool").value, 10) || 2000;
+  const pool = getPool(limit);
+  rebuildPrefixes(pool);
+  const guardrails = getGuardrails();
+
+  const rows = ALL_MODES.map(m => {
+    const r = simulateStrategy(s, pool, m, bank, base, true, false, guardrails);
+    const net = r.totalEquity - bank;
+    const roi = bank > 0 ? (net / bank) * 100 : 0;
+    return { mode: m, bets: r.bets, wr: r.winRate, net, roi, maxDD: r.maxDD, eq: r.totalEquity };
+  });
+
+  const box = document.getElementById("st-results");
+  box.style.display = "block";
+  box.innerHTML = `
+    <div class="card-title">${s.name} — All 5 Modes (${pool.length} Draws · Guard ${s.maxDDGuard}%)</div>
+    <div class="muted" style="margin-top:2px;">${s.verifiedLabel}</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Mode</th><th>Bets</th><th>Win %</th><th>Net P&L</th><th>ROI</th><th>Max DD</th><th>Total Equity</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map(mr => `<tr>
+            <td><strong>${mr.mode.toUpperCase()}</strong></td>
+            <td>${mr.bets}</td>
+            <td>${mr.wr.toFixed(1)}%</td>
+            <td class="${mr.net >= 0 ? "win-txt" : "loss-txt"}">${mr.net >= 0 ? "+" : ""}${fmtN(mr.net)}</td>
+            <td>${mr.roi.toFixed(1)}%</td>
+            <td>${mr.maxDD.toFixed(1)}%</td>
+            <td>${fmtN(mr.eq)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function scanAllStrategies() {
+  populateDropdowns();
+  const bank = parseFloat(document.getElementById("bt-bank").value) || 30000;
+  const base = parseFloat(document.getElementById("bt-base").value) || 100;
+  const limit = parseInt(document.getElementById("bt-pool").value, 10) || 2000;
+  const pool = getPool(limit);
+  rebuildPrefixes(pool);
+  const guardrails = getGuardrails();
+
+  const ranked = STRATEGIES.map(s => {
+    const r = simulateStrategy(s, pool, s.bestMode, bank, base, true, false, guardrails);
+    const net = r.totalEquity - bank;
+    const roi = bank > 0 ? (net / bank) * 100 : 0;
+    return { s, mode: s.bestMode, bets: r.bets, wr: r.winRate, net, roi, maxDD: r.maxDD };
+  }).sort((a, b) => b.net - a.net);
+
+  const box = document.getElementById("all-results");
+  box.style.display = "block";
+  box.innerHTML = `
+    <div class="card-title">All ${ranked.length} Strategies Ranked (#1–#18 · ${pool.length} Draws)</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Rank</th><th>Strategy</th><th>Market</th><th>Mode</th><th>Bets</th><th>Win %</th><th>Net P&L</th><th>ROI</th><th>Max DD</th></tr>
+        </thead>
+        <tbody>
+          ${ranked.map((item, idx) => `<tr>
+            <td>#${idx + 1}</td>
+            <td><strong>${item.s.name}</strong></td>
+            <td>${item.s.market}</td>
+            <td>${item.mode.toUpperCase()}</td>
+            <td>${item.bets}</td>
+            <td>${item.wr.toFixed(1)}%</td>
+            <td class="${item.net >= 0 ? "win-txt" : "loss-txt"}">${item.net >= 0 ? "+" : ""}${fmtN(item.net)}</td>
+            <td>${item.roi.toFixed(1)}%</td>
+            <td>${item.maxDD.toFixed(1)}%</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderDrawsSpace(drawsDesc) {
+  if (!drawsDesc || !drawsDesc.length) return;
+  const latest = drawsDesc[0];
+  document.getElementById("latest-draw-id").textContent = `#${latest.draw_id}`;
+  document.getElementById("latest-meta").textContent =
+    `Sum: ${latest.total_sum} · Hi/Lo: ${latest.hilo} · Win Colour: ${latest.winCol} · R:${latest.RED} G:${latest.GREEN} B:${latest.BLUE} Gold49:${latest.GOLD}`;
+  document.getElementById("latest-balls").innerHTML = (latest.balls || []).map(b => {
+    const col = classifyBallStrict(b);
+    return `<span class="ball ${col}">${b}</span>`;
   }).join("");
-  document.getElementById("scanner-summary").textContent = `${betCount}/18 active signals · Click any to select`;
+
+  document.getElementById("draws-body").innerHTML = drawsDesc.slice(0, 40).map(d => `<tr>
+    <td><strong>#${d.draw_id}</strong></td>
+    <td>${(d.balls || []).join(" - ")}</td>
+    <td>${d.total_sum}</td>
+    <td>${d.hilo}</td>
+    <td>${d.winCol}</td>
+    <td>${d.RED} / ${d.GREEN} / ${d.BLUE} / ${d.GOLD}</td>
+    <td>${d.even_count}E / ${d.odd_count}O</td>
+  </tr>`).join("");
 }
 
-function selectStrategyFromScanner(id) {
-  document.getElementById("sel-strategy").value = id;
-  refreshAdvisor();
+function downloadPDF() {
+  const lim = document.getElementById("pdf-limit").value;
+  window.location.href = `/api/export-pdf?limit=${lim}`;
 }
 
-function recordManualResult(outcome) {
-  const cfg = getConfig();
-  let bank = cfg.bank;
-  let peak = cfg.bank;
-  let losses = 0;
-  for (const row of ledger) {
-    bank += row.pnl;
-    if (bank > peak) peak = bank;
-    if (row.result === "LOSS") losses++;
-    else if (row.result === "WIN") losses = 0;
-  }
-
-  const stratId = (lastSignal && lastSignal.strategy_id) || document.getElementById("sel-strategy").value;
-  const meta = STRATEGY_MAP[stratId] || { odds: 1.5, name: stratId };
-  const stake = computeStake(cfg, stratId, bank, cfg.bank, peak, losses);
-  const mult = outcome === "WIN" ? Number((lastSignal && lastSignal.base_odds) || meta.odds || 1.5) : 0;
-  const pnl = outcome === "WIN" ? stake * (mult - 1.0) : -stake;
-  const latestDrawId = drawsDesc.length ? drawsDesc[0].draw_id : "MANUAL";
-
-  ledger.unshift({
-    draw_id: latestDrawId,
-    pick: (lastSignal && lastSignal.status === "BET") ? lastSignal.pick : meta.name,
-    stake,
-    result: outcome,
-    pnl,
-  });
-  renderLedger(cfg.bank);
-  refreshAdvisor();
-  showToast(`Recorded ${outcome} (${fmtN(pnl)})`);
+function downloadCSV() {
+  const lim = document.getElementById("pdf-limit").value;
+  window.location.href = `/api/export-csv?limit=${lim}`;
 }
 
-function resetLedger() {
-  ledger = [];
-  refreshAdvisor();
-  showToast("Session ledger cleared");
-}
-
-function renderLedger(startBank) {
-  const tbody = document.getElementById("ledger-tbody");
-  let bank = startBank;
-  let wins = 0;
-  let totalBets = ledger.length;
-  let lossesStreak = 0;
-
-  // Compute chronologically for accurate bankroll & streak
-  const chronoRows = [...ledger].reverse().map(item => {
-    bank += item.pnl;
-    if (item.result === "WIN") {
-      wins++;
-      lossesStreak = 0;
-    } else {
-      lossesStreak++;
-    }
-    return { ...item, runningBank: bank };
-  });
-
-  const pnl = bank - startBank;
-  const wr = totalBets > 0 ? ((wins / totalBets) * 100).toFixed(1) : "0.0";
-
-  document.getElementById("ledger-count").textContent = `${totalBets} bets`;
-  document.getElementById("led-bank").textContent = fmtN(bank);
-  const pnlEl = document.getElementById("led-pnl");
-  pnlEl.textContent = fmtN(pnl);
-  pnlEl.className = `v mono ${pnl > 0 ? "pos" : (pnl < 0 ? "neg" : "")}`;
-  document.getElementById("led-wr").textContent = `${wr}% (${lossesStreak}L)`;
-
-  if (!chronoRows.length) {
-    tbody.innerHTML = `<tr><td colspan="5" class="muted">No bets recorded yet in this session.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = [...chronoRows].reverse().map(r => `
-    <tr>
-      <td class="mono">#${r.draw_id}</td>
-      <td>${r.pick}</td>
-      <td class="mono">${fmtN(r.stake)}</td>
-      <td><span class="badge ${r.result === "WIN" ? "ok" : "bad"}">${r.result}</span></td>
-      <td class="mono ${r.pnl >= 0 ? "pos" : "neg"}">${fmtN(r.pnl)}</td>
-    </tr>
-  `).join("");
-}
-
-function simulateStrategy(strategyId, poolChrono, cfg) {
-  let bank = cfg.bank;
-  const startBank = cfg.bank;
-  let peak = startBank;
-  let maxDdPct = 0;
-  let bets = 0;
-  let wins = 0;
-  let losses = 0;
-
-  for (let i = 1; i < poolChrono.length; i++) {
-    const historySlice = poolChrono.slice(0, i);
-    const sig = evaluateStrategy(strategyId, historySlice);
-    if (sig.status !== "BET" || typeof sig.mult !== "function") continue;
-
-    const stake = computeStake(cfg, strategyId, bank, startBank, peak, losses);
-    if (bank < stake) break;
-
-    const outcomeDraw = poolChrono[i];
-    const mult = Number(sig.mult(outcomeDraw) || 0);
-    const pnl = mult > 0 ? stake * (mult - 1.0) : -stake;
-
-    bank += pnl;
-    bets++;
-    if (pnl > 0) {
-      wins++;
-      losses = 0;
-    } else {
-      losses++;
-    }
-    if (bank > peak) peak = bank;
-    if (peak > 0) {
-      const dd = ((peak - bank) / peak) * 100.0;
-      if (dd > maxDdPct) maxDdPct = dd;
-    }
-    if (bank <= startBank * (1.0 - cfg.stoploss / 100.0)) break;
-  }
-
-  const netPnl = bank - startBank;
-  const roi = startBank > 0 ? (netPnl / startBank) * 100.0 : 0.0;
-  const winRate = bets > 0 ? (wins / bets) * 100.0 : 0.0;
-
-  return {
-    strategy_id: strategyId,
-    name: (STRATEGY_MAP[strategyId] && STRATEGY_MAP[strategyId].name) || strategyId,
-    endBank: bank,
-    netPnl,
-    roi,
-    bets,
-    wins,
-    losses: bets - wins,
-    winRate,
-    maxDdPct,
-  };
-}
-
-function getBacktestPool() {
-  const count = Number(document.getElementById("bt-draws-count").value || 500);
-  if (!count || count >= drawsChrono.length) return drawsChrono;
-  return drawsChrono.slice(drawsChrono.length - count);
-}
-
-function runSingleBacktest() {
-  const stratId = document.getElementById("bt-strategy").value;
-  const pool = getBacktestPool();
-  const cfg = getConfig();
-  const res = simulateStrategy(stratId, pool, cfg);
-
-  document.getElementById("bt-end-bank").textContent = fmtN(res.endBank);
-  const roiEl = document.getElementById("bt-roi");
-  roiEl.textContent = `${fmtN(res.netPnl)} (${res.roi.toFixed(1)}%)`;
-  roiEl.className = `v mono ${res.netPnl >= 0 ? "pos" : "neg"}`;
-  document.getElementById("bt-wr").textContent = `${res.winRate.toFixed(1)}% (${res.wins}W/${res.losses}L)`;
-  document.getElementById("bt-maxdd").textContent = `${res.maxDdPct.toFixed(1)}%`;
-  document.getElementById("bt-notes").textContent = `Simulated ${res.name} across ${pool.length} draws (${cfg.mode.toUpperCase()} staking, ${cfg.stoploss}% stop-loss).`;
-
-  document.getElementById("bt-thead-row").innerHTML = `
-    <th>Metric</th><th>Value</th>
-  `;
-  document.getElementById("bt-tbody").innerHTML = `
-    <tr><td>Strategy</td><td>${res.name}</td></tr>
-    <tr><td>Total Bets</td><td class="mono">${res.bets}</td></tr>
-    <tr><td>Wins / Losses</td><td class="mono">${res.wins}W / ${res.losses}L (${res.winRate.toFixed(1)}%)</td></tr>
-    <tr><td>Net Profit / Loss</td><td class="mono ${res.netPnl >= 0 ? "pos" : "neg"}">${fmtN(res.netPnl)}</td></tr>
-    <tr><td>ROI</td><td class="mono ${res.roi >= 0 ? "pos" : "neg"}">${res.roi.toFixed(2)}%</td></tr>
-    <tr><td>Max Drawdown</td><td class="mono">${res.maxDdPct.toFixed(2)}%</td></tr>
-  `;
-}
-
-function rankAll18() {
-  const pool = getBacktestPool();
-  const cfg = getConfig();
-  const rows = STRATEGIES.map(s => simulateStrategy(s.id, pool, cfg));
-  rows.sort((a, b) => (b.netPnl - a.netPnl) || (b.winRate - a.winRate));
-
-  const top = rows[0];
-  document.getElementById("bt-end-bank").textContent = top ? fmtN(top.endBank) : "---";
-  const roiEl = document.getElementById("bt-roi");
-  roiEl.textContent = top ? `${fmtN(top.netPnl)} (${top.roi.toFixed(1)}%)` : "---";
-  roiEl.className = `v mono ${top && top.netPnl >= 0 ? "pos" : "neg"}`;
-  document.getElementById("bt-wr").textContent = top ? `${top.winRate.toFixed(1)}%` : "---";
-  document.getElementById("bt-maxdd").textContent = top ? `${top.maxDdPct.toFixed(1)}%` : "---";
-  document.getElementById("bt-notes").textContent = `Ranked all 18 strategies over ${pool.length} draws (${cfg.mode.toUpperCase()} mode).`;
-
-  document.getElementById("bt-thead-row").innerHTML = `
-    <th>Rank</th>
-    <th>Strategy</th>
-    <th>Bets</th>
-    <th>Win %</th>
-    <th>Net P&amp;L</th>
-    <th>ROI %</th>
-    <th>Max DD %</th>
-  `;
-  document.getElementById("bt-tbody").innerHTML = rows.map((r, idx) => `
-    <tr>
-      <td class="mono">#${idx + 1}</td>
-      <td>${r.name}</td>
-      <td class="mono">${r.bets}</td>
-      <td class="mono">${r.winRate.toFixed(1)}%</td>
-      <td class="mono ${r.netPnl >= 0 ? "pos" : "neg"}">${fmtN(r.netPnl)}</td>
-      <td class="mono ${r.roi >= 0 ? "pos" : "neg"}">${r.roi.toFixed(1)}%</td>
-      <td class="mono">${r.maxDdPct.toFixed(1)}%</td>
-    </tr>
-  `).join("");
-}
-
-function renderDrawsSpace(listDesc) {
-  const tbody = document.getElementById("draws-tbody");
-  document.getElementById("draws-count-label").textContent = `${listDesc.length.toLocaleString()} draws loaded`;
-  const slice = listDesc.slice(0, 150);
-  if (!slice.length) {
-    tbody.innerHTML = `<tr><td colspan="5" class="muted">No draws available.</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = slice.map(d => {
-    const cc = d.color_counts || {};
-    return `
-      <tr>
-        <td class="mono">#${d.draw_id}</td>
-        <td>${(d.balls || []).map(b => `<span class="${ballBadgeClass(b)}">${b}</span>`).join("")}</td>
-        <td class="mono">${d.sum} <span class="badge">${d.hilo}</span></td>
-        <td class="mono">${cc.Red ?? 0} / ${cc.Blue ?? 0} / ${cc.Green ?? 0} / ${cc.Special49 ?? 0}</td>
-        <td><span class="badge ${d.winning_color === "Draw" ? "gold" : ""}">${d.winning_color}</span></td>
-      </tr>
-    `;
-  }).join("");
-}
-
-function parseDrawsText(rawText) {
-  const trimmed = rawText.trim();
-  const parsed = [];
-
-  if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
-    try {
-      const json = JSON.parse(trimmed);
-      const arr = Array.isArray(json) ? json : (json.draws || []);
-      for (const item of arr) {
-        const did = item.draw_id ?? item.id ?? item.draw ?? "";
-        const balls = item.balls ?? item.numbers ?? [];
-        const a = analyzeDraw(did, balls);
-        if (a) parsed.push(a);
-      }
-      return parsed;
-    } catch (_) {}
-  }
-
-  const lines = trimmed.split(/\r?\n/);
-  for (const line of lines) {
-    const nums = (line.match(/\d+/g) || []).map(Number);
-    if (nums.length >= 7) {
-      const did = nums[0];
-      const balls = nums.slice(1, 7);
-      const a = analyzeDraw(did, balls);
-      if (a) parsed.push(a);
-    } else if (nums.length === 6) {
-      const a = analyzeDraw(parsed.length + 1, nums);
-      if (a) parsed.push(a);
-    }
-  }
-  return parsed;
-}
-
-async function importDrawsFile() {
-  const inp = document.getElementById("import-file");
-  const statusEl = document.getElementById("import-status");
-  if (!inp.files || !inp.files.length) {
-    showToast("Choose a .csv, .txt, or .json file first");
-    return;
-  }
-  const text = await inp.files[0].text();
-  const incoming = parseDrawsText(text);
-  if (!incoming.length) {
-    statusEl.textContent = "Could not parse any valid 6-ball draws from file.";
-    return;
-  }
-
-  const byId = new Map();
-  for (const d of drawsChrono) byId.set(String(d.draw_id), d);
-  for (const d of incoming) byId.set(String(d.draw_id), d);
-
-  drawsChrono = Array.from(byId.values()).sort((a, b) => {
-    const na = Number(a.draw_id), nb = Number(b.draw_id);
-    if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
-    return String(a.draw_id).localeCompare(String(b.draw_id));
-  });
-  drawsDesc = [...drawsChrono].reverse();
-  sessionStartIndex = 0;
-
-  statusEl.textContent = `Imported ${incoming.length} draws · Total pool: ${drawsChrono.length} draws.`;
-  renderDrawsSpace(drawsDesc);
-  refreshAdvisor();
-  showToast(`Merged ${incoming.length} draws`);
-}
-
-function exportCSV() {
-  const limit = Number(document.getElementById("export-limit").value || 500);
-  const rows = drawsDesc.slice(0, limit);
-  const header = ["draw_id", "ball_1", "ball_2", "ball_3", "ball_4", "ball_5", "ball_6", "sum", "hilo", "winning_color"].join(",");
-  const lines = [header, ...rows.map(d => [d.draw_id, ...(d.balls || []), d.sum, d.hilo, d.winning_color].join(","))];
-  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `49ja_draws_${rows.length}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function exportPDF() {
-  window.print();
+async function forceReloadDraws() {
+  await loadDashboard();
 }
 
 async function loadDashboard() {
   try {
     const [hRes, dRes] = await Promise.all([
       fetch("/api/health"),
-      fetch("/api/draws?limit=500"),
+      fetch("/api/draws?limit=100000"),
     ]);
-    const health = hRes.ok ? await hRes.json() : {};
-    const dJson = dRes.ok ? await dRes.json() : {};
-    const rawDraws = Array.isArray(dJson) ? dJson : (dJson.draws || []);
-
-    const analyzed = rawDraws
-      .map(d => analyzeDraw(d.draw_id ?? d.id, d.balls ?? d.numbers))
-      .filter(Boolean);
-
-    if (analyzed.length) {
-      drawsDesc = [...analyzed].reverse();
-      drawsChrono = analyzed;
-    }
+    const health = await hRes.json();
+    const drawsDesc = await dRes.json();
+    cachedAllChrono = drawsDesc.slice().reverse().map(enrichDraw);
+    populateBacktestPoolOptions();
+    rebuildPrefixes(cachedAllChrono);
 
     document.getElementById("status").textContent =
-      `Live · ${(health.total_draws || drawsChrono.length || 0).toLocaleString()} draws · Latest #${health.latest_draw_id || (drawsDesc[0] && drawsDesc[0].draw_id) || "---"}`;
+      `Online · ${(health.total_draws || 0).toLocaleString()} draws · Latest #${health.latest_draw_id || "---"}`;
     document.getElementById("status").className = "pill ok";
 
     renderDrawsSpace(drawsDesc);
@@ -1465,11 +1712,9 @@ async function loadDashboard() {
   } catch (e) {
     console.error(e);
     document.getElementById("status").textContent = "Sync error";
-    document.getElementById("status").className = "pill warn";
   }
 }
 
-populateStrategySelects();
 loadDashboard();
 setInterval(loadDashboard, 15000);
 </script>

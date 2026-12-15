@@ -923,7 +923,10 @@ def parse_draws_from_text(raw_text: str) -> List[Dict[str, Any]]:
             a = analyze_draw(len(parsed) + 1, nums)
             if a:
                 parsed.append(a)
-    returdef _extract_draws_from_html_or_text(html_body: str) -> List[Dict[str, Any]]:
+    return parsed
+
+
+def _extract_draws_from_html_or_text(html_body: str) -> List[Dict[str, Any]]:
     found: List[Dict[str, Any]] = []
     seen_ids: set[str] = set()
 
@@ -1022,9 +1025,6 @@ def fetch_kurosoft_draws() -> List[Dict[str, Any]]:
         "checked_at": now_iso,
     }
     return found
-
-
-rn found
 
 
 def run_tick_cycle() -> None:

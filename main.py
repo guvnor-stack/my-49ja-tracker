@@ -37,7 +37,7 @@ STRATEGIES: List[Dict[str, Any]] = [
     {"id": "rb2_vault_sniper", "num": 10, "name": "RB2 Precision Vault (1.50x)", "category": "Rainbow 2+", "market": "Rainbow 2+", "odds": 1.5, "rec_pct": 2.0, "min_draws": 24},
     {"id": "rb2_daily_bank_pro", "num": 11, "name": "RB2 Daily Bank Pro (1.50x)", "category": "Rainbow 2+", "market": "Rainbow 2+", "odds": 1.5, "rec_pct": 2.0, "min_draws": 18},
     {"id": "rb4_hot_surge", "num": 12, "name": "RB4 Hot Surge (12.00x)", "category": "Rainbow 4+", "market": "Rainbow 4+", "odds": 12.0, "rec_pct": 0.3, "min_draws": 15},
-    {"id: "betzero3_sum_fade", "num": 13, "name": "Bet Zero 3 Trio (1.45x)", "category": "Bet Zero 3", "market": "Bet Zero 3", "odds": 1.45, "rec_pct": 3.5, "min_draws": 89},
+    {"id: "betzero3_sum_fade", "num": 13, ...}, "name": "Bet Zero 3 Trio (1.45x)", "category": "Bet Zero 3", "market": "Bet Zero 3", "odds": 1.45, "rec_pct": 3.5, "min_draws": 89},
     {"id": "betzero2_dual_exhaust", "num": 14, "name": "Bet Zero 2 Vault (1.25x)", "category": "Bet Zero 2", "market": "Bet Zero 2", "odds": 1.25, "rec_pct": 5.0, "min_draws": 89},
     {"id": "betzero2_hotcol_exhaust", "num": 15, "name": "BZ2 Hot-Col Vault (1.25x)", "category": "Bet Zero 2", "market": "Bet Zero 2", "odds": 1.25, "rec_pct": 5.0, "min_draws": 55},
     {"id": "betzero4_quad_exhaust", "num": 16, "name": "Bet Zero 4 Quad (1.65x)", "category": "Bet Zero 4", "market": "Bet Zero 4", "odds": 1.65, "rec_pct": 3.5, "min_draws": 55},

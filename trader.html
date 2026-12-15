@@ -1,204 +1,54 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>49ja Auto Trader — Dedicated Control & Ticket Spaces</title>
-<style>
-  :root {
-    --bg: #070b14;
-    --surface: #0f172a;
-    --surface-2: #162033;
-    --border: #24324d;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --green: #22c55e;
-    --amber: #f59e0b;
-    --red: #ef4444;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; max-width: 100%; }
-  html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.45;
-    padding-bottom: 44px;
-  }
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    background: rgba(7, 11, 20, 0.94);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 14px;
-  }
-  .topbar-inner {
-    max-width: 1120px;
-    margin: 0 auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .topbar h1 { font-size: 1.04rem; font-weight: 700; }
-  .btn {
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--text);
-    padding: 7px 12px;
-    border-radius: 8px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
-  .btn.success { background: #15803d; border-color: #22c55e; color: #fff; }
-  .btn.warn { background: #b45309; border-color: #f59e0b; color: #fff; }
-
-  .container { max-width: 1120px; margin: 14px auto 0; padding: 0 14px; width: 100%; }
-
-  .space-bar {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 16px;
-    width: 100%;
-  }
-  @media (max-width: 680px) {
-    .space-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  .space-tab {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--muted);
-    padding: 11px 12px;
-    border-radius: 10px;
-    text-align: left;
-    cursor: pointer;
-    min-width: 0;
-  }
-  .space-tab .t { font-size: 0.88rem; font-weight: 700; color: var(--text); display: block; }
-  .space-tab .s { font-size: 0.72rem; color: var(--muted); display: block; margin-top: 2px; }
-  .space-tab.active {
-    background: var(--surface-2);
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px rgba(56,189,248,0.25);
-  }
-  .space-tab.active .t { color: #7dd3fc; }
-
-  .space-panel { display: none; }
-  .space-panel.active { display: block; }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-    margin-bottom: 14px;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-  .card-title { font-size: 0.96rem; font-weight: 700; margin-bottom: 4px; }
-  .muted { color: var(--muted); font-size: 0.8rem; }
-
-  .grid-2 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 12px;
-    margin-top: 10px;
-    width: 100%;
-  }
-  .field { margin-bottom: 10px; min-width: 0; }
-  .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-  .field input, .field select {
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--text);
-    font-size: 0.86rem;
-  }
-  .toggle-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 10px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    margin-bottom: 8px;
-    font-size: 0.84rem;
-  }
-  .preview-box {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
-    margin-top: 10px;
-    width: 100%;
-  }
-  .table-wrap { overflow-x: auto; margin-top: 10px; width: 100%; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-  th { background: var(--surface-2); color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
-  .toast {
-    margin-top: 8px;
-    font-size: 0.82rem;
-    color: #86efac;
-    min-height: 18px;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>49ja Auto Trader — Dedicated Control &amp; Ticket Spaces</title>
+  <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="topbar">
-    <div class="topbar-inner">
-      <h1>49ja Auto Trader</h1>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <h1>49ja Auto Trader</h1>
+        <p class="muted">Server-side automated ticket engine &amp; Discord signal alerts</p>
+      </div>
+      <div class="row">
+        <input id="admin_api_key" type="password" placeholder="Admin Key (if set)" style="max-width:170px" />
         <a class="btn" href="/">← Analytics Hub</a>
-        <button class="btn warn" onclick="sendTestTicket()">Test Discord Ticket</button>
-        <button class="btn success" onclick="saveSettings()">Save All Controls</button>
+        <button class="btn-warn" onclick="sendTestTicket()">Test Discord Ticket</button>
+        <button class="btn-ok" onclick="saveSettings()">Save All Controls</button>
       </div>
     </div>
-  </div>
 
-  <div class="container">
-    <div class="space-bar">
-      <button class="space-tab active" data-space="t-space-preview" onclick="switchSpace('t-space-preview')">
-        <span class="t">1. Live Signal &amp; Engine</span>
+    <div class="tabs-4">
+      <button class="tab-btn active" data-space="t-space-preview" onclick="switchSpace('t-space-preview')">
+        1. Live Signal &amp; Engine
         <span class="s">Next draw preview &amp; bot toggle</span>
       </button>
-      <button class="space-tab" data-space="t-space-strategy" onclick="switchSpace('t-space-strategy')">
-        <span class="t">2. Strategy &amp; Custom Rule</span>
+      <button class="tab-btn" data-space="t-space-strategy" onclick="switchSpace('t-space-strategy')">
+        2. Strategy &amp; Custom Rule
         <span class="s">Select strategy or build custom rule</span>
       </button>
-      <button class="space-tab" data-space="t-space-risk" onclick="switchSpace('t-space-risk')">
-        <span class="t">3. Bankroll &amp; Risk Guards</span>
-        <span class="s">Staking, drawdown floor &amp; lock</span>
+      <button class="tab-btn" data-space="t-space-risk" onclick="switchSpace('t-space-risk')">
+        3. Bankroll &amp; Risk Guards
+        <span class="s">Staking, drawdown floor &amp; Discord</span>
       </button>
-      <button class="space-tab" data-space="t-space-tickets" onclick="switchSpace('t-space-tickets')">
-        <span class="t">4. Ticket Ledger Space</span>
+      <button class="tab-btn" data-space="t-space-tickets" onclick="switchSpace('t-space-tickets')">
+        4. Ticket Ledger Space
         <span class="s">Open, won &amp; lost ticket history</span>
       </button>
     </div>
 
     <!-- TAB 1: LIVE SIGNAL & ENGINE -->
-    <section id="t-space-preview" class="space-panel active">
+    <section id="t-space-preview" class="panel active">
       <div class="card">
-        <div class="card-title">Live Signal &amp; Auto-Trader Status</div>
-        <div class="muted">Evaluates the active strategy for the upcoming draw</div>
+        <div class="card-hd">
+          <h2 class="card-title">Live Signal &amp; Auto-Trader Status</h2>
+          <span class="muted">Evaluates the active strategy for the upcoming draw</span>
+        </div>
 
-        <div class="toggle-row" style="margin-top:12px;">
+        <div class="toggle-row">
           <span><strong>Auto-Trader Bot Enabled</strong> (creates tickets &amp; sends Discord alerts)</span>
           <input type="checkbox" id="auto_trader_enabled" />
         </div>
@@ -206,30 +56,32 @@
           <span><strong>Session Lock</strong> (halts bot when risk/target limit is hit)</span>
           <input type="checkbox" id="session_locked" />
         </div>
-        <div class="muted" id="lock-reason-display"></div>
+        <div class="muted" id="lock-reason-display" style="margin-bottom:10px"></div>
 
-        <div id="live-preview-card" class="preview-box">
-          <div id="preview-active-strategy" class="muted" style="margin-bottom:4px;">Active Strategy: ---</div>
+        <div class="signal-box wait">
+          <div id="preview-active-strategy" class="muted" style="margin-bottom:4px">Active Strategy: ---</div>
           <div id="preview-title"><strong>Loading next draw preview...</strong></div>
-          <div class="muted" id="preview-detail" style="margin-top:4px;"></div>
+          <div class="muted" id="preview-detail" style="margin-top:4px"></div>
         </div>
-        <div class="toast" id="toast-1"></div>
+        <div class="muted" id="toast-1" style="margin-top:8px;color:#86efac"></div>
       </div>
     </section>
 
     <!-- TAB 2: STRATEGY & CUSTOM RULE -->
-    <section id="t-space-strategy" class="space-panel">
+    <section id="t-space-strategy" class="panel">
       <div class="card">
-        <div class="card-title">Strategy Selection</div>
-        <div class="muted">Choose Auto Best, Custom Rule, or any of the 18 strategies</div>
-        <div class="field" style="margin-top:10px;">
+        <div class="card-hd">
+          <h2 class="card-title">Strategy Selection</h2>
+          <span class="muted">Choose Auto Best, Custom Rule, or any of the 18 strategies</span>
+        </div>
+        <div class="field">
           <label for="active_strategy_id">Active Strategy</label>
           <select id="active_strategy_id" onchange="onStrategySelectionChange()"></select>
         </div>
 
-        <div id="custom-builder-box" class="preview-box" style="display:none;">
-          <div class="card-title" style="font-size:0.88rem;">Custom Strategy Builder</div>
-          <div class="grid-2">
+        <div id="custom-builder-box" class="signal-box" style="display:none;margin-top:10px">
+          <div class="card-title" style="margin-bottom:8px">Custom Strategy Builder</div>
+          <div class="grid-2-eq">
             <div class="field">
               <label>Market</label>
               <select id="cs_market">
@@ -253,15 +105,17 @@
             </div>
           </div>
         </div>
-        <div class="toast" id="toast-2"></div>
+        <div class="muted" id="toast-2" style="margin-top:8px;color:#86efac"></div>
       </div>
     </section>
 
     <!-- TAB 3: BANKROLL & RISK GUARDS -->
-    <section id="t-space-risk" class="space-panel">
+    <section id="t-space-risk" class="panel">
       <div class="card">
-        <div class="card-title">Bankroll, Staking &amp; Drawdown Protection</div>
-        <div class="grid-2">
+        <div class="card-hd">
+          <h2 class="card-title">Bankroll, Staking &amp; Drawdown Protection</h2>
+        </div>
+        <div class="grid-2-eq">
           <div>
             <div class="field">
               <label>Start Bankroll (₦)</label>
@@ -280,8 +134,16 @@
               <select id="staking_mode">
                 <option value="auto">Auto (Strategy Recommended)</option>
                 <option value="flat">Flat Base Unit</option>
+                <option value="comp">Compounding (%)</option>
+                <option value="prog">Progression</option>
+                <option value="turbo">Turbo Boost</option>
+                <option value="maxwin">Max-Win</option>
                 <option value="scaled">Confidence Scaled</option>
               </select>
+            </div>
+            <div class="field">
+              <label>Discord Webhook URL</label>
+              <input type="password" id="discord_webhook_url" placeholder="https://discord.com/api/webhooks/..." />
             </div>
           </div>
           <div>
@@ -298,6 +160,22 @@
               <input type="number" id="stop_loss_pct" step="0.005" min="0.01" max="0.95" />
             </div>
             <div class="toggle-row">
+              <span><strong>Take-Profit Guard Enabled</strong></span>
+              <input type="checkbox" id="take_profit_enabled" />
+            </div>
+            <div class="field">
+              <label>Take-Profit Target % (e.g. 0.50 = +50%)</label>
+              <input type="number" id="take_profit_pct" step="0.05" min="0.05" max="10" />
+            </div>
+            <div class="toggle-row">
+              <span><strong>Loss Streak Halt Enabled</strong></span>
+              <input type="checkbox" id="loss_streak_enabled" />
+            </div>
+            <div class="field">
+              <label>Max Consecutive Losses</label>
+              <input type="number" id="max_consecutive_losses" step="1" min="1" max="30" />
+            </div>
+            <div class="toggle-row">
               <span><strong>Max Stake Cap Enabled</strong></span>
               <input type="checkbox" id="max_stake_enabled" />
             </div>
@@ -307,26 +185,22 @@
             </div>
           </div>
         </div>
-        <div class="toast" id="toast-3"></div>
+        <div class="muted" id="toast-3" style="margin-top:8px;color:#86efac"></div>
       </div>
     </section>
 
     <!-- TAB 4: TICKET LEDGER -->
-    <section id="t-space-tickets" class="space-panel">
+    <section id="t-space-tickets" class="panel">
       <div class="card">
-        <div class="card-title">Generated &amp; Settled Tickets</div>
-        <div class="muted">Automatic settlement when each draw arrives</div>
+        <div class="card-hd">
+          <h2 class="card-title">Generated &amp; Settled Tickets</h2>
+          <span class="muted">Automatic settlement when matching draw_id arrives</span>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Draw</th>
-                <th>Strategy</th>
-                <th>Market</th>
-                <th>Selection</th>
-                <th>Stake</th>
-                <th>Payout</th>
-                <th>Status</th>
+                <th>Draw</th><th>Strategy</th><th>Market</th><th>Selection</th><th>Stake</th><th>Payout</th><th>Status</th>
               </tr>
             </thead>
             <tbody id="tickets-tbody"></tbody>
@@ -336,206 +210,6 @@
     </section>
   </div>
 
-<script>
-  const FALLBACK_STRATEGIES = [
-    { id: "dragon_cold_colour_15", num: 1, name: "Dragon Cold 15 (1.5x-175x)", market: "Dragon 15" },
-    { id: "dragon_4d_flash_15", num: 2, name: "Dragon 4d Flash (1.5x-175x)", market: "Dragon 15" },
-    { id: "dragon_6d_surge_15", num: 3, name: "Dragon 7d Surge (1.5x-175x)", market: "Dragon 15" },
-    { id: "dragon_12d_cycle_15", num: 4, name: "Dragon 9d Cycle (1.5x-175x)", market: "Dragon 15" },
-    { id: "dragon_cold_shield_15", num: 5, name: "Dragon Shield 15 (1.5x-175x)", market: "Dragon 15" },
-    { id: "dragon_quantum_vault_15", num: 6, name: "Dragon Quantum 15 (1.5x-175x)", market: "Dragon 15" },
-    { id: "dragon_turbo_apex_15", num: 7, name: "Dragon Turbo Apex (1.5x-175x)", market: "Dragon 15" },
-    { id: "wincol_cold_snap", num: 8, name: "Win Colour Snap (3.80x)", market: "Total Colour Win" },
-    { id: "rb0_hot_exhaust", num: 9, name: "Rainbow 0 Cold (12.00x)", market: "Rainbow 0" },
-    { id: "rb2_vault_sniper", num: 10, name: "RB2 Precision Vault (1.50x)", market: "Rainbow 2+" },
-    { id: "rb2_daily_bank_pro", num: 11, name: "RB2 Daily Bank Pro (1.50x)", market: "Rainbow 2+" },
-    { id: "rb4_hot_surge", num: 12, name: "RB4 Hot Surge (12.00x)", market: "Rainbow 4+" },
-    { id: "betzero3_sum_fade", num: 13, name: "Bet Zero 3 Trio (1.45x)", market: "Bet Zero 3" },
-    { id: "betzero2_dual_exhaust", num: 14, name: "Bet Zero 2 Vault (1.25x)", market: "Bet Zero 2" },
-    { id: "betzero2_hotcol_exhaust", num: 15, name: "BZ2 Hot-Col Vault (1.25x)", market: "Bet Zero 2" },
-    { id: "betzero4_quad_exhaust", num: 16, name: "Bet Zero 4 Quad (1.65x)", market: "Bet Zero 4" },
-    { id: "betzero3_daytime_banker", num: 17, name: "BZ3 Daytime Bank (1.45x)", market: "Bet Zero 3" },
-    { id: "betzero2_ultra_exhaust", num: 18, name: "BZ2 Ultra 90% (1.25x)", market: "Bet Zero 2" },
-  ];
-
-  let _loadedStrategies = FALLBACK_STRATEGIES;
-  let _latestPreviewData = null;
-
-  function switchSpace(id) {
-    document.querySelectorAll(".space-panel").forEach(p => p.classList.remove("active"));
-    document.querySelectorAll(".space-tab").forEach(t => t.classList.remove("active"));
-    document.getElementById(id).classList.add("active");
-    document.querySelector(`.space-tab[data-space="${id}"]`).classList.add("active");
-  }
-
-  function getStrategyLabel(stratId) {
-    if (!stratId) return "Auto Best (Highest Edge)";
-    if (stratId === "auto_best") return "Auto Best (Highest Edge)";
-    if (stratId === "custom") return "Custom Rule Builder";
-    const found = _loadedStrategies.find(s => s.id === stratId);
-    if (found) return `#${found.num} ${found.name} (${found.market})`;
-    return stratId;
-  }
-
-  function updatePreviewStrategyHeader(stratId) {
-    const label = getStrategyLabel(stratId);
-    const el = document.getElementById("preview-active-strategy");
-    if (el) el.innerHTML = `Active Strategy: <strong>${label}</strong> <span class="mono">(${stratId || "auto_best"})</span>`;
-  }
-
-  function toggleCustomBuilder() {
-    const sel = document.getElementById("active_strategy_id").value;
-    document.getElementById("custom-builder-box").style.display = sel === "custom" ? "block" : "none";
-  }
-
-  function onStrategySelectionChange() {
-    toggleCustomBuilder();
-    const chosenId = document.getElementById("active_strategy_id").value;
-    updatePreviewStrategyHeader(chosenId);
-  }
-
-  function setToast(msg) {
-    document.querySelectorAll(".toast").forEach(el => el.textContent = msg);
-  }
-
-  async function loadStrategiesDropdown(selectedId) {
-    let strats = FALLBACK_STRATEGIES;
-    try {
-      const res = await fetch("/api/strategies");
-      if (res.ok) {
-        const json = await res.json();
-        const arr = Array.isArray(json) ? json : (json.strategies || []);
-        if (arr.length) strats = arr;
-      }
-    } catch (_) {}
-    _loadedStrategies = strats;
-
-    const sel = document.getElementById("active_strategy_id");
-    let opts = `<option value="auto_best">Auto Best (Highest Edge)</option><option value="custom">Custom Rule Builder</option>`;
-    opts += strats.map(s => `<option value="${s.id}">#${s.num} ${s.name} (${s.market})</option>`).join("");
-    sel.innerHTML = opts;
-    const finalVal = selectedId || "auto_best";
-    if (!Array.from(sel.options).some(o => o.value === finalVal)) {
-      const extra = document.createElement("option");
-      extra.value = finalVal;
-      extra.textContent = finalVal;
-      sel.appendChild(extra);
-    }
-    sel.value = finalVal;
-    toggleCustomBuilder();
-    updatePreviewStrategyHeader(finalVal);
-  }
-
-  function renderPreviewBlock(ctrl, prev) {
-    const activeStratId = (ctrl && ctrl.active_strategy_id) || document.getElementById("active_strategy_id").value || "auto_best";
-    updatePreviewStrategyHeader(activeStratId);
-
-    const sig = (prev && prev.signal) || {};
-    const nextDraw = (prev && prev.next_draw_id) || "---";
-    const stratDisplay = (sig && sig.strategy_name) || getStrategyLabel(activeStratId);
-
-    document.getElementById("preview-title").innerHTML =
-      `Next Draw #${nextDraw} — <strong>${sig.status || "WAIT"}</strong> (${stratDisplay})`;
-    document.getElementById("preview-detail").textContent = sig.status === "BET"
-      ? `Market: ${sig.market} | Pick: ${sig.pick} | Stake: ₦${Number(prev.recommended_stake || 0).toLocaleString()} (${prev.reason || "OK"})`
-      : (sig.near || (prev && prev.reason) || "Waiting for trigger conditions");
-  }
-
-  async function loadControlsAndPreview() {
-    const [cRes, pRes, tRes] = await Promise.all([
-      fetch("/api/controls"),
-      fetch("/api/trader/preview"),
-      fetch("/api/trader/tickets?limit=25"),
-    ]);
-    const ctrl = cRes.ok ? await cRes.json() : {};
-    const prev = pRes.ok ? await pRes.json() : {};
-    const tJson = tRes.ok ? await tRes.json() : [];
-    const tickets = Array.isArray(tJson) ? tJson : (tJson.tickets || []);
-    _latestPreviewData = prev;
-
-    await loadStrategiesDropdown(ctrl.active_strategy_id);
-
-    document.getElementById("auto_trader_enabled").checked = !!ctrl.auto_trader_enabled;
-    document.getElementById("session_locked").checked = !!ctrl.session_locked;
-    document.getElementById("lock-reason-display").textContent =
-      ctrl.lock_reason ? `Lock Reason: ${ctrl.lock_reason}` : `Stop-Loss Floor: ₦${Number(ctrl.stop_loss_floor || 0).toLocaleString()}`;
-
-    if (ctrl.start_bankroll !== undefined) document.getElementById("start_bankroll").value = ctrl.start_bankroll;
-    if (ctrl.current_bankroll !== undefined) document.getElementById("current_bankroll").value = ctrl.current_bankroll;
-    if (ctrl.base_unit !== undefined) document.getElementById("base_unit").value = ctrl.base_unit;
-    if (ctrl.staking_mode !== undefined) document.getElementById("staking_mode").value = ctrl.staking_mode;
-    document.getElementById("drawdown_enabled").checked = !!ctrl.drawdown_enabled;
-    document.getElementById("drawdown_from_peak").checked = !!ctrl.drawdown_from_peak;
-    if (ctrl.stop_loss_pct !== undefined) document.getElementById("stop_loss_pct").value = ctrl.stop_loss_pct;
-    document.getElementById("max_stake_enabled").checked = !!ctrl.max_stake_enabled;
-    if (ctrl.max_stake_amt !== undefined) document.getElementById("max_stake_amt").value = ctrl.max_stake_amt;
-
-    const cs = ctrl.custom_strategy || {};
-    document.getElementById("cs_market").value = cs.market || "Rainbow 2+";
-    document.getElementById("cs_window_short").value = cs.window_short ?? 6;
-    document.getElementById("cs_max_short").value = cs.max_short ?? 8;
-    document.getElementById("cs_min_gap").value = cs.min_gap ?? 3;
-
-    renderPreviewBlock(ctrl, prev);
-
-    document.getElementById("tickets-tbody").innerHTML = tickets.map(t => `<tr>
-      <td><strong>#${t.draw_id}</strong></td>
-      <td>${t.strategy_id}</td>
-      <td>${t.market}</td>
-      <td>${t.selection}</td>
-      <td>₦${Number(t.stake || 0).toLocaleString()}</td>
-      <td>₦${Number(t.payout || 0).toLocaleString()}</td>
-      <td><strong>${t.status}</strong></td>
-    </tr>`).join("");
-  }
-
-  async function saveSettings() {
-    const selectedStrategyId = document.getElementById("active_strategy_id").value;
-    const payload = {
-      active_strategy_id: selectedStrategyId,
-      auto_trader_enabled: document.getElementById("auto_trader_enabled").checked,
-      session_locked: document.getElementById("session_locked").checked,
-      start_bankroll: parseFloat(document.getElementById("start_bankroll").value),
-      current_bankroll: parseFloat(document.getElementById("current_bankroll").value),
-      base_unit: parseFloat(document.getElementById("base_unit").value),
-      staking_mode: document.getElementById("staking_mode").value,
-      drawdown_enabled: document.getElementById("drawdown_enabled").checked,
-      drawdown_from_peak: document.getElementById("drawdown_from_peak").checked,
-      stop_loss_pct: parseFloat(document.getElementById("stop_loss_pct").value),
-      max_stake_enabled: document.getElementById("max_stake_enabled").checked,
-      max_stake_amt: parseFloat(document.getElementById("max_stake_amt").value),
-      custom_strategy: {
-        market: document.getElementById("cs_market").value,
-        window_short: parseInt(document.getElementById("cs_window_short").value, 10),
-        max_short: parseInt(document.getElementById("cs_max_short").value, 10),
-        min_gap: parseInt(document.getElementById("cs_min_gap").value, 10),
-      },
-    };
-    const res = await fetch("/api/controls", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) {
-      const saved = await res.json();
-      const persistedId = (saved && saved.active_strategy_id) || selectedStrategyId;
-      document.getElementById("active_strategy_id").value = persistedId;
-      updatePreviewStrategyHeader(persistedId);
-      setToast(`Saved controls (${getStrategyLabel(persistedId)}).`);
-      await loadControlsAndPreview();
-    } else {
-      setToast(`Save error (${res.status}).`);
-    }
-  }
-
-  async function sendTestTicket() {
-    const res = await fetch("/api/trader/test-ticket", { method: "POST" });
-    const data = await res.json();
-    setToast(data.sent ? `Test ticket sent for Draw #${data.ticket.draw_id}` : "Could not send test ticket");
-  }
-
-  loadControlsAndPreview();
-  setInterval(loadControlsAndPreview, 15000);
-</script>
+  <script src="/static/trader.js"></script>
 </body>
 </html>
